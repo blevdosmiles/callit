@@ -342,15 +342,14 @@
      photo et les traits du lien. « Envoyer » rapporte les traits à la page, qui les ajoute aux avis (lien-avis.js, retourAppli) :
      rien n'est rangé dans l'appli du visiteur. */
   let lienLu = '';
-  addEventListener('hashchange', () => { if (!/^#\/centrage/.test(location.hash)) lienLu = ''; }); // quitté : le même centrage se rouvre
   const lienTraits = v => { const t = String(v || '').split('_').map(Number); return t.length === 8 && t.every(x => x >= -4 && x <= 104) ? t : null; };
   async function lienOuvre(q) {
-    const code = q.get('lien'), M = q.get('m') === '4' ? 4 : 0, face = q.get('face') === 'verso' ? 'verso' : 'recto', page = lienPage(code), T = {}, ph = {};
+    const code = q.get('lien'), M = q.get('m') === '4' ? 4 : 0, face = q.get('face') === 'verso' ? 'verso' : 'recto', page = `/${code}?l=${UI}`, T = {}, ph = {};
     FACES.forEach(f => { T[f] = lienTraits(q.get(f)); });
     if (!/^[a-z2-9]{5}$/.test(code) || !T[face]) { location.replace(/^[a-z2-9]{5}$/.test(code) ? page : '#/centrage'); return; }
     await Promise.all(FACES.map(async f => { if (T[f]) ph[f] = await lienPhoto(code, f); }));
     if (parseHash().q.get('lien') !== code) return; // parti ailleurs entre-temps
-    if (!ph[face]) { toast(F('Lecture impossible. Vérifie ta connexion.')); setTimeout(() => lienRetour(page, true), 1800); return; }
+    if (!ph[face]) { toast(F('Lecture impossible. Vérifie ta connexion.')); setTimeout(() => location.replace(page), 1800); return; }
     ctrRepart(); CTR.key = ''; CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = ph[face]; CTR.L = lienSur(T[face], M); CTR.asp = 63 / 88;
     const a = face === 'recto' ? 'verso' : 'recto'; if (ph[a]) CTR.faces[a] = { img: ph[a], L: lienSur(T[a], M) };
     CTR.lien = { code, M, page, avant: Object.fromEntries(FACES.map(f => [f, (LOf(f) || []).join()])) }; render(); window.scrollTo(0, 0);
@@ -358,9 +357,9 @@
   function lienEnvoie() {
     const { code, M, page, avant } = CTR.lien, l = {};
     presentes().forEach(f => { const L = LOf(f), r = ctrResult(L, f); if (r && !r.bad && L.join() !== avant[f]) l[f] = L.map(v => Math.round((v * (100 + 2 * M) / 100 - M) * 100) / 100); });
-    if (!Object.keys(l).length) { lienRetour(page); return; } // aucun trait déplacé : ce n'est pas une correction
+    if (!Object.keys(l).length) { location.href = page; return; } // aucun trait déplacé : ce n'est pas une correction
     try { sessionStorage.setItem('callit.centrageLien', JSON.stringify({ code, face: CTR.side, l })); } catch (e) { toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
-    lienRetour(page);
+    location.href = page;
   }
   /* Le propriétaire (30/12/2026 : « pq y a encore écrit partager mon centrage ? ») : son lien est déjà partagé, un seul bouton
      y met ses nouveaux traits. La photo du lien ne change pas, les avis des visiteurs gardent donc leur place. */
@@ -378,11 +377,11 @@
     // L'aperçu du lien (Facebook) montre les nouveaux chiffres. L'une après l'autre : chaque envoi réécrit la fiche du lien.
     // Carte inconnue de l'appli ouverte : son image perdrait son nom, l'ancienne reste.
     if (!l.carte || CTR.key === l.carte) for (const [x, im] of await images) if (im) await fetch(`${SHARE_API}/api/analyse/${l.code}/image?cle=${encodeURIComponent(l.cle)}&lang=${x}${x === UI ? '' : '&main=0'}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: im }).catch(() => null);
-    lienRetour(page);
+    location.href = page;
   }
   document.addEventListener('callit-ctr-repart', () => { CTR.lien = null; CTR.repris = false; });
   document.addEventListener('click', e => { // la flèche ramène au lien, sans rien envoyer
-    if (CTR.lien && parseHash().parts[0] === 'centrage' && e.target.closest && e.target.closest('[data-act="back"]')) { e.preventDefault(); e.stopPropagation(); lienRetour(CTR.lien.page); }
+    if (CTR.lien && parseHash().parts[0] === 'centrage' && e.target.closest && e.target.closest('[data-act="back"]')) { e.preventDefault(); e.stopPropagation(); location.href = CTR.lien.page; }
   }, true);
 
   /* ---------- « Ajuster le centrage » d'une analyse (31/12/2026) ---------- */

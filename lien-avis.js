@@ -6,7 +6,6 @@
 (function () {
   'use strict';
   const cfgEl = document.getElementById('avis-cfg'); if (!cfgEl) return;
-  const aller = u => { if (window.CallItAller) window.CallItAller(u); else location.href = u; }; // dans l'appli du téléphone, c'est elle qui ouvre ses écrans (lien-appli.js)
   const C = JSON.parse(cfgEl.textContent), T = C.T, root = document.getElementById('t-pub');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const fmt = (s, ...v) => s.replace(/\{(\d)\}/g, (m, i) => v[+i]);
@@ -60,7 +59,7 @@
      réunies quand elles se ressemblent ; en toucher une montre ses traits en bleu. */
   const vote = document.getElementById('t-vote');
   let gagne = 0, choix = -1, compte = null, autres = false; const essais = {};
-  const mien = 'mien' in document.documentElement.dataset || (() => { try { return (JSON.parse(localStorage.getItem('callit.v1.liensAvis') || '[]') || []).some(x => x.code === C.code && x.cle); } catch (e) { return false; } })();
+  const mien = (() => { try { return (JSON.parse(localStorage.getItem('callit.v1.liensAvis') || '[]') || []).some(x => x.code === C.code && x.cle); } catch (e) { return false; } })();
   // Propriétaire : la même question (30/12/2026 : « la priorité c'est valider ou non le centrage »). Son oui reste sur cet
   // appareil, pour ne pas gonfler l'avis des visiteurs ; son non ouvre le réglage, puis l'appli avec les nouveaux traits.
   const VAL = 'callit.v1.centrageValide', valides = () => { try { const l = JSON.parse(localStorage.getItem(VAL) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
@@ -119,8 +118,8 @@
      un visiteur y règle les traits, puis revient ici, où sa correction part (retourAppli). */
   const suite = f => liste(traits(f)).join('_');
   function ajuster() {
-    if (mien) { aller(`/#/analyses?reprendre=${C.code}&face=${face}&l=${suite(face)}`); return; }
-    aller(`/#/centrage?lien=${C.code}&face=${face}&m=${M}&lang=${C.lang}` + ['recto', 'verso'].filter(k => k === face || (C.appli || {})[k]).map(k => `&${k}=${suite(k)}`).join(''));
+    if (mien) { location.href = `/#/analyses?reprendre=${C.code}&face=${face}&l=${suite(face)}`; return; }
+    location.href = `/#/centrage?lien=${C.code}&face=${face}&m=${M}&lang=${C.lang}` + ['recto', 'verso'].filter(k => k === face || (C.appli || {})[k]).map(k => `&${k}=${suite(k)}`).join('');
   }
   const RETOUR = 'callit.centrageLien';
   async function retourAppli() {
@@ -199,7 +198,7 @@
      (defauts.js, lienOuvre), qui revient ici avec les réponses. Le propriétaire voit le compte, sans voter sur sa propre carte. */
   const bd = C.defs && document.getElementById('t-def');
   const cleAjout = d => [d.f, d.x, d.y, d.t, d.a || ''].join('|');
-  const ecranDef = s => { try { sessionStorage.setItem('callit.defautsMoi', JSON.stringify({ code: C.code, e: moi.e, et: moi.et, d: moi.d.filter(Boolean) })); } catch (e) { /* stockage coupé */ } aller(`/#/defauts?lien=${C.code}&lang=${C.lang}${mien ? '&voir=1' : ''}${s}`); };
+  const ecranDef = s => { try { sessionStorage.setItem('callit.defautsMoi', JSON.stringify({ code: C.code, e: moi.e, et: moi.et, d: moi.d.filter(Boolean) })); } catch (e) { /* stockage coupé */ } location.href = `/#/defauts?lien=${C.code}&lang=${C.lang}${mien ? '&voir=1' : ''}${s}`; };
   function defDessine() {
     if (!bd) return;
     const J = R.juges || {}, n = R.cache ? 0 : R.nJ || 0, dit = Object.keys(moi.e || {}).length, D = R.cache ? [] : R.defauts || [];

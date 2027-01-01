@@ -33,8 +33,6 @@
     return '';
   }
 
-  window.CallItEcranDuSite = ecranDuSite; // aussi pour la page partagée (lien-appli.js)
-
   /* ---------- Lecture ---------- */
   const PAGES = new Map(), hauteurs = new Map(); // page lue → prête à afficher ; sa hauteur, pour retrouver sa place au retour
   const texte = u => fetch(u, { signal: AbortSignal.timeout(15000) }).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.text(); });
