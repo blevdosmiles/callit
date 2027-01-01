@@ -47,5 +47,21 @@
       return e >= ECRIT_ASIE ? 'ja' : e <= ECRIT_LATIN ? 'en' : '';
     } catch (e) { return ''; }
   }
-  window.CallItSignature = { load, lire, coins, ecriture, on: () => pret };
+  /* Le numéro écrit sur une carte déjà remise droite (01/01/2027) : { a: '187', b: '132', p } ou null. a sans ses zéros de tête, b vide
+     pour une promo sans total, p : la probabilité que tout soit juste. Deux coins à regarder : en bas à gauche (depuis Soleil et
+     Lune), en bas à droite (avant). Fait pour ces seuls chiffres, il remplace plusieurs lectures du lecteur de texte. */
+  const NUM_X = [80 / 1800, 1280 / 1800], NUM_Y = 0.84 + 185 / 402 * 0.16, NUM_L = 480 / 1800, NUM_H = NUM_L * 96 / 224 * 63 / 88, NUM_MIN = 0.4;
+  async function numero(carte) {
+    if (!pret) return null; const W = carte.naturalWidth, H = carte.naturalHeight, o = { resizeWidth: 224, resizeHeight: 96, resizeQuality: 'high' };
+    try {
+      // Rien de lisible : la carte est peut-être mal cadrée, son numéro un peu plus haut (30 ms par essai)
+      for (const haut of [0, 0.045, 0.09]) {
+        const lus = await Promise.all(NUM_X.map(async x => { const im = await createImageBitmap(carte, x * W, (NUM_Y - haut) * H, NUM_L * W, NUM_H * H, o); return envoyer({ im, num: true }, [im]); }));
+        const net = lus.map(({ t, p }) => { const m = /^([A-Z]{0,4}\d{1,4})(?:\/([A-Z]{0,2}\d{1,3}))?$/.exec(t), z = x => (x || '').replace(/^([A-Z]*)0+(?=\d)/, '$1'); return m && (m[2] || m[1].length > 2) && { a: z(m[1]), b: z(m[2]), p }; }).filter(Boolean).sort((a, b) => b.p - a.p)[0];
+        if (net && net.p >= NUM_MIN) return net;
+      }
+    } catch (e) { /* rien lu */ }
+    return null;
+  }
+  window.CallItSignature = { load, lire, coins, ecriture, numero, on: () => pret };
 })();

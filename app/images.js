@@ -67,9 +67,9 @@ function cimg(c, opts = {}) {
   return `<div class="cimg" data-want="${esc(want)}"><img loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" alt="${label}" src="${imgSrc(c, first, q)}" data-key="${esc(c.key)}" data-q="${q}" data-lang="${esc(first)}" data-order="${esc(order.join(','))}">${badge}<div class="ph">${label}</div><span class="fallback"></span>${max}</div>`;
 }
 // L'image seule, sans le cadre de cimg (petites vignettes) : mêmes secours, une autre langue puis une autre source (24/12/2026)
-function imgNue(c, plus = ' alt=""') {
-  const o = imgOrder(c, PKM ? prefLang(c) : 'x'); if (!o.length) return '';
-  return `<img src="${esc(imgSrc(c, o[0], 'low'))}" loading="lazy" decoding="async" data-key="${esc(c.key)}" data-q="low" data-lang="${esc(o[0])}" data-order="${esc(o.join(','))}"${plus}>`;
+function imgNue(c, plus = ' alt=""', q = 'low', langue) {
+  const o = imgOrder(c, PKM ? langue || prefLang(c) : 'x'); if (!o.length) return '';
+  return `<img src="${esc(imgSrc(c, o[0], q))}" loading="lazy" decoding="async" data-key="${esc(c.key)}" data-q="${q}" data-lang="${esc(o[0])}" data-order="${esc(o.join(','))}"${plus}>`;
 }
 // Sets japonais dont CardCorpus n'a que les images chinoises (30 ans, vérifié à l'œil le 26/12/2026) : le Dracaufeu chinois était marqué japonais
 const CC_LANGUE = { M6a: 'zh-cn' };

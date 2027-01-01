@@ -222,7 +222,7 @@
   const TEXTES = '#app .ex-n, #app .tdc-n, #app .tdc-pc, #app .ih-name, #app .ih-sub, #app .ih-max, #app .ih-row .num, #app .ih-n, #app .ih-s';
   const charge = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(ok => { im.addEventListener('load', ok, { once: true }); setTimeout(ok, 900); });
   const RANGEES = ['#app .srch-ligne > .face', '#app > .set-tete > .chips'];
-  const liste = () => { const y = document.querySelector('#app > .seal-year'), p = y && y.previousElementSibling; return !y ? null : p && !p.matches('.chips, .sect') ? p : y; };
+  const liste = () => { const y = document.querySelector('#app > :is(.seal-year, .set-an)'), p = y && y.previousElementSibling; return !y ? null : p && !p.matches('.chips, .sect') ? p : y; };
   // Un nom laisse la place au suivant pendant que sa carte tourne : l'ancien s'efface en montant, le nouveau arrive derrière lui
   function relaie(avant, jeu) {
     const rang = new Map();
@@ -299,7 +299,7 @@
     relaie(avant, jeu);
     if (jeu) rangees(avant);
     tourneBoites(avant.boites);
-    if (jeu) monte([...document.querySelectorAll('#app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
+    if (jeu) monte([...document.querySelectorAll('#app :is(.seal-coll .mid, .set-nom)')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
     const rang = new Map(), l = [];
     for (const c of vues()) { const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1); if (![...pareils].some(el => el.contains(c))) l.push([c, (avant.m.get(g) || [])[i] || (jeu ? DOS : '')]); } // plus de cartes qu'avant : elles sortent aussi du dos
     releve(l);

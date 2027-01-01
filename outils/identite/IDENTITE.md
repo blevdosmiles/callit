@@ -35,10 +35,10 @@ Tiré des choix déjà faits et confirmé point par point le 01/01/2027. Une id�
 | **Des images travaillées** : matière, volume, détails dès le premier jet | guides et villes d'En voyage gardés ; « trop dessiné en 2D », « trop peu détaillés » refusés |
 | **Un passage par geste**, très court | « pas pareil » de changer de page, passer par le menu, ouvrir, toucher un bouton ; 5 effets refusés ; du mouvement sur les pictos, les boutons, les courbes |
 | **La même disposition partout** | Illustrateurs : « même disposition » choisie plutôt que des cartes à faire glisser ; nom et set sous chaque carte |
-| **Se distinguer** : avant de dessiner, écarter la première idée qu'on voit dans toutes les applis, partir de ce qui est à CallIt! ou aux cartes (logos, vraies boîtes, illustrations) | trois cartes en éventail pour une collection : « on le voit partout », « pas forcément mauvais », mais « j'aimerais bien qu'on se distingue un peu » |
+| **Se distinguer** : avant de dessiner, écarter la première idée qu'on voit dans toutes les applis, partir de ce qui est à CallIt! ou aux cartes (logos, vraies boîtes, illustrations) | trois cartes en éventail pour une collection : « on le voit partout », « pas forcément mauvais », mais « j'aimerais bien qu'on se distingue un peu ». Choisi : une seule illustration en grand, le logo dessus, la vraie boîte à cheval |
 | **Seulement l'essentiel** | étiquettes rangées derrière un « + », « trop de boutons », « beaucoup de texte en petits caractères », noms sur une ligne |
 
-Une image animée (guides) joue son mouvement une fois, puis reste immobile. Pas encore tranché : la liste « Par collection » de la recherche.
+Une image animée (guides) joue son mouvement une fois, puis reste immobile.
 
 ### Un écran aéré et compact
 **La règle : le moins possible**, de boutons, de blocs, de mots (01/01/2027, « less is more »). Chaque élément ajouté se justifie ; si l'écran se comprend sans lui, il part. Les chiffres
@@ -130,6 +130,9 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 - Dessins plats ou géométriques, halos et dégradés « néon » gratuits, badges brillants : vrai volume, vraies cartes, courbes travaillées.
 - Un premier jet trop peu détaillé (01/01/2027) : un objet en couleur unie. Le carton a son scotch, ses plis, une couleur qui évolue ; un objet qui entre dans un autre passe derrière son bord, jamais à travers.
 - Deux chiffres de même couleur côte à côte (mettre le pourcentage en pastille) ; un grand vide à côté d'un bloc ; des noms sur deux lignes.
+- Sur une illustration (01/01/2027) : un nom posé sur un fond flou ou teinté, une bande de couleur dessous, les textes de la carte qui passent derrière. Cadrer le dessin seul, sous le nom et
+  au-dessus de la première attaque, sans la bordure ; le nom et le prix dessous, sans fond. Morceau à reprendre : `.set-t` (app/tuiles-set.js) ; un nom trop long finit par « … ».
+- Une boîte inclinée par le navigateur (bords crénelés) ou redressée (elle paraît aplatie) : une image de trois quarts, `outils/boites_trois_quarts.py`.
 - Le prix à droite d'un gros bouton aligné à gauche.
 - Une limite de prix en gris fin sous la carte (« très laid, sans relief, on comprend pas ») ; des displays aplaties ; plusieurs sets à la suite sans séparation.
 - Une capture sans nébuleuse là où l'appli en a une ; un texte d'analyse inventé dans un aperçu.
