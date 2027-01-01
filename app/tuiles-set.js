@@ -15,18 +15,18 @@ const TUILE_ART = { en: {
   col1: 'SL7', bw1: '113', bwp: 'BW98', '2011bw': '9', bw2: '97', 'tk-bw-e': '30', 'tk-bw-z': '17', bw3: '98', bw4: '95', bw5: '106', '2012bw': '10', bw6: '120',
   dv1: '21', bw7: '146', bw8: '134', bw9: '112', bw10: '100', xyp: 'XY150a', '2013bw': '9', bw11: 'RC22', xy0: '26', xy1: '142', 'tk-xy-n': '20', 'tk-xy-sy': '15',
   xy2: '100', '2014xy': '5', xy3: '107', 'tk-xy-b': '12', 'tk-xy-w': '11', xy4: '114', xy5: '150', dc1: '6', 'tk-xy-latia': '30', 'tk-xy-latio': '30', xy6: '104',
-  xy7: '94', xy8: '157', '2015xy': '5', xy9: '117', g1: 'RC28', 'tk-xy-p': '13', 'tk-xy-su': '4', xy10: '119', xy11: '111', '2016xy': '6', xy12: '11 1.3 .135',
-  sm1: '147 1.16 .155', smp: 'SM191 1.2 .168', 'tk-sm-l': '16', 'tk-sm-r': '14', sm2: '140 1.16 .15', '2017sm': '5', sm3: '142', 'sm3.5': '40 1.4 .115',
-  sm4: '110 1.16 .15', sm5: '151', sm6: '122 1.16 .15', '2018sm-fr': '10', sm7: '164', 'sm7.5': '70 1.16 .155', '2018sm': '2', sm8: '207 1.24 .14', sm9: '170',
-  det1: '5 1.38 .145', sm10: '201', sm11: '226', sm115: '9 1.2 .15', sma: 'SV49 1.16 .15', '2019sm': '6', '2019sm-fr': '30', sm12: '221', swshp: 'SWSH177',
-  swsh1: '142 1.2 .165', swsh2: '189', swsh3: '20 1.2 .165', fut2020: '1 1.38 .118 -.05', 'swsh3.5': '23 1.2 .165', swsh4: '138', '2021swsh': '25', 'swsh4.5': '72',
-  'swsh4.5sv': 'SV107 1.2 .165', swsh5: '148', swsh6: '177', swsh7: '192', cel25: '8 1.22 .14', cel25cc: 'CC002 1.32 .15', swsh8: '245', swsh9: '154',
-  swsh9tg: 'TG16', swsh10: '172', swsh10tg: 'TG13', 'swsh10.5': '072', '2022swsh': '7', swsh11: '186', swsh11tg: 'TG16', swsh12: '186', swsh12tg: 'TG13',
-  'swsh12.5': '149', 'swsh12.5gg': 'GG44', sv01: '245 1.18 .158', sve: '010 1.14 .32', svp: '085', sv02: '203', '2023sv': '6', sv03: '223 1.26 .165',
-  'sv03.5': '199 1.18 .158', mfb: '17', sv04: '199', 'sv04.5': '232 1.14 .105', sv05: '177', sv06: '214 1.2 .178', 'sv06.5': '078 1.18 .158', sv07: '148',
-  sv08: '238 1.3 .16', '2024sv': '1 1.36 .118', 'sv08.5': '161 1.2 .178', sv09: '184', sv10: '231', 'sv10.5b': '166', 'sv10.5w': '166', mee: '013 1.14 .3',
-  me01: '179', mep: '028', me02: '125', 'me02.5': '276', me03: '121', me04: '116 1.16 .15', me05: '116', '30th': '152', '30th-c': '029 1.3 .136', me06: '138',
-  '2026me': '1',
+  xy7: '94', xy8: '157', '2015xy': '5', xy9: '117', g1: 'RC28', 'tk-xy-p': '13 1.3 .145', 'tk-xy-su': '4', xy10: '119', xy11: '111', '2016xy': '6',
+  xy12: '11 1.3 .135', sm1: '147 1.16 .155', smp: 'SM191 1.2 .168', 'tk-sm-l': '16', 'tk-sm-r': '14', sm2: '140 1.16 .15', '2017sm': '5', sm3: '142',
+  'sm3.5': '40 1.4 .115', sm4: '110 1.16 .15', sm5: '151', sm6: '122 1.16 .15', '2018sm-fr': '10', sm7: '164', 'sm7.5': '70 1.16 .155', '2018sm': '2',
+  sm8: '207 1.24 .14', sm9: '170', det1: '5 1.38 .145', sm10: '201', sm11: '226', sm115: '9 1.2 .15', sma: 'SV49 1.16 .15', '2019sm': '6', '2019sm-fr': '30',
+  sm12: '221', swshp: 'SWSH177', swsh1: '142 1.2 .165', swsh2: '189', swsh3: '20 1.2 .165', fut2020: '1 1.38 .118 -.05', 'swsh3.5': '23 1.2 .165', swsh4: '138',
+  '2021swsh': '25', 'swsh4.5': '72', 'swsh4.5sv': 'SV107 1.2 .165', swsh5: '148', swsh6: '177', swsh7: '192', cel25: '8 1.22 .14', cel25cc: 'CC002 1.32 .15',
+  swsh8: '245', swsh9: '154', swsh9tg: 'TG16', swsh10: '172', swsh10tg: 'TG13', 'swsh10.5': '072', '2022swsh': '7', swsh11: '186', swsh11tg: 'TG16', swsh12: '186',
+  swsh12tg: 'TG13', 'swsh12.5': '149', 'swsh12.5gg': 'GG44', sv01: '245 1.18 .158', sve: '010 1.14 .32', svp: '085', sv02: '203', '2023sv': '6',
+  sv03: '223 1.26 .165', 'sv03.5': '199 1.2 .163', mfb: '17', sv04: '199', 'sv04.5': '232 1.14 .105', sv05: '177', sv06: '214 1.2 .178', 'sv06.5': '078 1.18 .158',
+  sv07: '148', sv08: '238 1.3 .16', '2024sv': '1 1.36 .118', 'sv08.5': '161 1.2 .178', sv09: '184', sv10: '231', 'sv10.5b': '166', 'sv10.5w': '166',
+  mee: '013 1.14 .3', me01: '179', mep: '028', me02: '125', 'me02.5': '276', me03: '121', me04: '116 1.16 .15', me05: '116', '30th': '152',
+  '30th-c': '029 1.3 .136', me06: '138', '2026me': '1',
 }, ja: {
   PMCG1: '053', PMCG2: '003', PMCG3: '003', PMCG4: '053 1.34 .178', PMCG5: '053 1.34 .178', PMCG6: '053 1.34 .178', neo1: '053', neo2: '040', neo3: '021',
   neo4: '053', VS1: '053', web1: '003', E1: '087', E2: '053', E3: '053', E4: '053', E5: '053', ADV1: '026', PCG1: '053', PCG2: '053', PCG3: '053', PCG4: '053',
@@ -58,7 +58,8 @@ function tuileRang(c, p) {
   return r + p;
 }
 /* Le cadrage : [zoom, haut de la fenêtre (en part de la hauteur de la carte), décalage vers la droite], entre le nom et la première attaque, sans la bordure */
-const TUILE_JEUX = { mtg: [1.14, .115] };
+// Autres jeux : sous le coût et le nom, au-dessus du mot « SAMPLE » des images officielles (One Piece, Digimon)
+const TUILE_JEUX = { mtg: [1.18, .125], ygo: [1.38, .205], op: [1.4, .095, .03], dg: [1.5, .118, .05], gun: [1.3, .15], fab: [1.24, .14], rb: [1.32, .14, .05], lor: [1.14, .12] };
 function tuileCadre(c) {
   if (!PKM) return TUILE_JEUX[GAME] || [1.14, .12];
   const st = c.set, a = ((TUILE_ART[st.reg] || {})[st.id] || '').split(' '); if (a[0] === c.num && a[1]) return a.slice(1).map(Number);
@@ -78,9 +79,10 @@ function tuileStyle(c) {
 }
 
 /* ---------- Une collection ---------- */
+// L'image anglaise d'abord, quelle que soit la langue : seul le dessin se voit, et c'est sur elle que chaque cadrage a été réglé
 function tuileSet(st, i, t, nom) {
   const ix = setIndex(i), mere = PKM && st.reg === 'en' ? tuileMere(st.id) : st.id, logo = setLogoImg(mere === st.id ? st : { ...st, id: mere });
   const prix = ix && ix.full.n >= 3 ? F('{0} le set', eur(ix.full.v)) + (ix.full.ch == null ? '' : ' ' + pct(ix.full.ch)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n);
-  return `<a class="set-t" href="#/recherche?set=${i}"><span class="set-il"${t.il ? ` style="${tuileStyle(t.il)}"` : ''}>${t.il ? imgNue(t.il, undefined, 'high') : ''}</span>
+  return `<a class="set-t" href="#/recherche?set=${i}"><span class="set-il"${t.il ? ` style="${tuileStyle(t.il)}"` : ''}>${t.il ? imgNue(t.il, undefined, 'high', 'en') : ''}</span>
     <span class="set-bas"><span class="set-nom">${logo ? `<span class="seal-sect-logo">${logo}</span>` : ''}<b>${esc(nom)}</b><span>${prix}</span></span>${PKM && st.reg === 'en' && TUILE_BOITES.has(mere) ? `<img class="set-boite" src="${surSite('boites34/' + mere + '.webp')}" alt="" loading="lazy" decoding="async">` : ''}</span></a>`;
 }

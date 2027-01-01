@@ -299,7 +299,7 @@
     relaie(avant, jeu);
     if (jeu) rangees(avant);
     tourneBoites(avant.boites);
-    if (jeu) monte([...document.querySelectorAll('#app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
+    if (jeu) monte([...document.querySelectorAll('#app :is(.seal-coll .mid, .set-nom)')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
     const rang = new Map(), l = [];
     for (const c of vues()) { const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1); if (![...pareils].some(el => el.contains(c))) l.push([c, (avant.m.get(g) || [])[i] || (jeu ? DOS : '')]); } // plus de cartes qu'avant : elles sortent aussi du dos
     releve(l);
