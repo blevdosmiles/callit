@@ -107,6 +107,19 @@
     if (typeof ctrNoteGarde === 'function') ctrNoteGarde(); // la note gardée avec l'exemplaire suit la correction
   }
 
+  /* Même photo relue, ou photo de détail en plus (1/1/2027) : la liste des défauts change d'ordre. Chaque correction suit son défaut,
+     même sorte au même endroit de la carte. Un coin ou un bord vu plus abîmé qu'avant est à revoir : sa correction s'efface. */
+  function suivre(img, avant, apres) {
+    const c = lire(img), A = (avant || {}).zones || [], B = (apres || {}).zones || []; if (!Object.keys(c.z).length) return;
+    const [ba, bb] = [avant, apres].map(j => ((j || {}).zones_lues || {}).box), place = (q, b) => ba && bb ? [(q.x - b[0]) / b[2] * 100, (q.y - b[1]) / b[3] * 100] : [q.x, q.y], z = {};
+    Object.entries(c.z).forEach(([i, e]) => {
+      const a = A[i]; if (!a) return; const [x, y] = place(a, ba);
+      const k = B.findIndex((b, n) => { if (!b || z[n] || b.critere !== a.critere || b.type !== a.type || (a.critere !== 'surface' && JSON.stringify(b.quoi) !== JSON.stringify(a.quoi))) return false; const [u, v] = place(b, bb); return Math.hypot(u - x, v - y) < 3; });
+      if (k >= 0) z[k] = e;
+    });
+    garder(img, { z, add: c.add });
+  }
+
   /* La réponse de l'analyse d'une face, avec les corrections du propriétaire (copie : la réponse d'origine ne change jamais).
      - Un défaut retiré : la face est relue sans lui, avec les comptes de l'analyse.
      - Tous les défauts d'une partie (coins, bords ou surface) retirés : cette partie redevient parfaite (5/5).
@@ -816,5 +829,5 @@
   const kDe = (x, y) => { const a = Math.min(x, 100 - x) < 10, b = Math.min(y, 100 - y) < 8; return a && b ? 'coins' : a || b ? 'bords' : 'surface'; };
   const vueLien = q => { if (lienLu !== location.hash) { lienLu = location.hash; lienOuvre(q); } return `<div class="top top-start"><h1 class="title">${F('Défauts')}</h1></div><div class="pad small">${F('Chargement…')}</div>`; };
 
-  window.CallItDefauts = { vueLien, avis, corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _garder: garder, _lire: lire };
+  window.CallItDefauts = { vueLien, avis, corrige, suivre, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _garder: garder, _lire: lire };
 })();

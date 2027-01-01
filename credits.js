@@ -86,6 +86,9 @@
     if (data.ok) { if (etat) { etat.reste = data.reste; etatAt = 0; } CallItIA.ticket(data.ticket); setTimeout(() => CallItIA.rafraichir && CallItIA.rafraichir(), 4000); }
     return data;
   }
+  /* n photos ajoutées à une carte déjà analysée (1/1/2027) : 10 crédits chacune, comme avant l'analyse. Le ticket d'une analyse avec
+     n - 1 photos a ce prix, et 2 faces lui laissent assez de lectures pour refaire une face entière si la première ne peut pas servir. */
+  const details = n => ({ mode: 'rapide', photos: n - 1, faces: 2 });
   const couts = () => (etat && etat.couts) || { live: 1, rapide: 10, precise: 80, photo: 10 };
   // Coût d'une analyse, pour l'écrire à côté du bouton
   const cout = (mode, photos) => (mode === 'precise' ? couts().precise : couts().rapide) + (photos || 0) * couts().photo;
@@ -153,5 +156,5 @@
 
   // Code du membre connecté (ou '') : rangé avec l'analyse partagée, pour que son lien court reste sans ?p= (30/11/2026)
   const code = () => (etat && etat.code && uid() ? etat.code : '');
-  window.CallItCredits = { statut, analyse, lien, code, cout, refus, raison, debloque, bloc, etat: () => etat };
+  window.CallItCredits = { statut, analyse, details, lien, code, cout, refus, raison, debloque, bloc, etat: () => etat };
 })();
