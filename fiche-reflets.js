@@ -30,7 +30,7 @@
       if (R('special illustration|illustration rare|full art|character (super )?rare|shiny ultra|ultra rare|triple rare|black white rare|mega attack|rgb').test(r)) return 'texture';
       if (R('shiny').test(r)) return 'paillettes';
       if (R('double rare|holo rare v|vmax|vstar|lv\\.x|prime|legend|ace spec|futuristic|pikachu rare|classic collection').test(r)) return 'pleine';
-      if (R('holo').test(r) || (c.f & 1)) return 'holo';
+      if (R('holo').test(r) || (c.f & 1)) return /[ -](EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(c.n && c.n.en || '') ? 'pleine' : 'holo'; // promos EX, GX, V : foil sur toute la carte
       return '';
     }
     // Autres jeux : d'après le nom de la rareté

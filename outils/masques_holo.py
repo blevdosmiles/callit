@@ -34,6 +34,9 @@ def fenetre(s):
     return FEN['wotc'] if (s.get('date') or '9') < '2003-06' else FEN['sv']
 
 
+PLEINES = re.compile(r'[ -](EX|GX|V|VMAX|VSTAR|V-UNION)$')  # foil sur toute la carte : pas de fenêtre à détourer
+
+
 def est_holo(r, f):
     """Comme finition() dans fiche-reflets.js : les holos « illustration seule », pas les V, ex, pleines illustrations…"""
     r = (r or '').lower()
@@ -68,7 +71,7 @@ def sujet(im, fen, modele):
     W, H = im.size; x, y, w, h = fen; x -= MARGE; y -= MARGE; w += 2 * MARGE; h += 2 * MARGE
     b = tuple(round(max(0, v)) for v in (x * W / 100, y * H / 100, (x + w) * W / 100, (y + h) * H / 100)); art = im.crop(b)
     p = modele(art)
-    return b, (p if .04 < (p > .5).mean() < .8 else None)
+    return b, (p if .04 < (p > .5).mean() < .55 else None)
 
 
 def main():
@@ -80,6 +83,7 @@ def main():
         s = db['sets'][c['s']]; se = s.get('serie') or ''
         if s.get('reg') != 'en' or se in ('sv', 'me', 'misc') or (voulus and s['id'] not in voulus): continue
         if not est_holo(db['rars'][c['r']] if c.get('r') is not None else '', c.get('f')): continue
+        if PLEINES.search(c['n'].get('en') or ''): continue
         num = re.sub(r'^0+(?=.)', '', str(c['num'])); dest = os.path.join(SORTIE, s['id'], num + '.webp')
         if not os.path.exists(dest): travaux.append((s, c, num, dest))
     travaux = travaux[part - 1::parts]; print(len(travaux), 'cartes', flush=True)
