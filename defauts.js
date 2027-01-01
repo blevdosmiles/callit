@@ -763,7 +763,8 @@
   }
   function finLoupe() { if (!lz) return; cancelAnimationFrame(lz.raf); lz.el.remove(); lz.b.classList.remove('on'); lz = null; }
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-dc]');
+    let b = e.target.closest && e.target.closest('[data-dc]');
+    if (b && !b.closest('.ctr-vit, .ctr-hero-c')) b = null; // « Partager » et « +3 » de Découvrir ont aussi un data-dc : ne pas les avaler (01/01/2027)
     if (!b) { if (lz && !(e.target.closest && e.target.closest('.dcar-lz'))) finLoupe(); return; }
     e.preventDefault(); e.stopPropagation();
     if (b.dataset.dc === 'vus') { vus = !vus; if (!vus) finLoupe(); document.querySelectorAll('.dcar-t').forEach(t => t.setAttribute('aria-pressed', String(vus)));
