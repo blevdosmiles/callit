@@ -125,7 +125,7 @@ const SCAN_MAX_MS = 9000, SCAN_LIT_MS = 5500, SCAN_TAMPON_MS = 10000, SCAN_IA_MA
 // étape, sinon le trait ou le coin tenu au doigt serait lâché ; scanner-carte.js les met à jour une fois la carte connue (26/12/2026)
 const scanRend = () => { if (CTR.scan && scanState && scanState.reste && /^#\/?(centrage|analyse|analysis)\b/.test(location.hash)) return; render(); };
 async function runScan(file, o) {
-  scanFile = file;
+  scanFile = file; if (window.CallItPartageScans) CallItPartageScans.garder('scan', file, 'scan');
   const run = scanState = { status: 'lecture', progress: 0, text: '', results: [], ...(o && o.reste ? { reste: true } : {}) };
   // o.reste : « Scanner une carte » (ma-carte.js) garde son écran ; la lecture se montre sur « Ma carte »
   if (o && o.reste) scanRend(); else if (!location.hash.startsWith('#/recherche')) location.hash = '#/recherche?scan=1'; else render();
@@ -526,7 +526,8 @@ let scanChoixVu = null;
 function scanChoisie(key, cherchee) {
   const st = scanState; if (!st || st.status !== 'fini' || !key || scanChoixVu === st) return;
   if (st.sure && st.results && st.results[0] && st.results[0].key === key) return;
-  scanChoixVu = st; scanReleve(cherchee ? 'cherchee' : 'choisie', [key], st.via);
+  scanChoixVu = st; if (window.CallItPartageScans) CallItPartageScans.valider('scan', key, 'touchee', st.via);
+  scanReleve(cherchee ? 'cherchee' : 'choisie', [key], st.via);
   const c = BYKEY.get(key); if (c && c.set && (c.set.reg === 'en' || c.set.reg === 'ja')) try { localStorage.setItem('scanRegion', c.set.reg); } catch (e) {}
 }
 document.addEventListener('click', e => {
@@ -576,6 +577,7 @@ function scanPanel() {
   } else {
     body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0">${msg}${notes}${iaBtn}</div></div>`;
   }
+  const partage = done && st.results.length && window.CallItPartageScans ? CallItPartageScans.question() : '';
   return `<div class="pad" style="margin-top:12px"><div class="panel stack scan-res" style="gap:14px">${head}${body}
-  ${again ? `<div class="row scan-foot">${again}${done && !st.sure && st.photo ? scanEnvoiBtn() : ''}</div>` : ''}</div></div>`;
+  ${again ? `<div class="row scan-foot">${again}${done && !st.sure && st.photo ? scanEnvoiBtn() : ''}</div>` : ''}</div>${partage}</div>`;
 }

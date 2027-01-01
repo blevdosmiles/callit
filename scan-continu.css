@@ -30,6 +30,10 @@
 .sc-empty { color: var(--muted); padding: 6px 2px; }
 .sc-note { color: var(--muted); margin-top: 14px; }
 .sc-row { align-items: center; }
+/* La carte remplit la hauteur de sa ligne (01/01/2027 : « plein d’espace vide » autour) */
+.sc-row .thumb { width: 80px; }
+.sc-row .sc-sels select { max-width: min(140px, 100%); }
+@media (max-width: 379px) { .sc-row .thumb { width: 64px; } }
 .sc-row .sc-pick { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0 4px 0 0; }
 .sc-row.off .thumb, .sc-row.off .mid, .sc-row.off .px b { opacity: .45; }
 .sc-row .px { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }

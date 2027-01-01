@@ -946,6 +946,8 @@
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key); if (!c || typeof collection === 'undefined' || SC.ajoute) return;
     collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: CTR.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en'), cond: 'NM', rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' });
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
+    // La photo lue est bien celle de cette carte (et pas un scan d'avant, la carte venant de sa fiche)
+    if (window.CallItPartageScans && stLu() && SC.files.recto && SC.luFichier === SC.files.recto) CallItPartageScans.valider('scan', c.key, 'gardee', stLu().via);
     if (window.CallItEtape) CallItEtape('parcours/scanner-ajout-direct');
     // Le centrage mesuré ensuite et l'analyse déjà faite vont avec cet exemplaire
     CTR.itemId = collection[collection.length - 1].id; SC.ajoutee = c.key; if (analysee() && typeof ctrGarde === 'function') ctrGarde();
@@ -979,7 +981,7 @@
       <div class="scn-faces">${bloc('recto')}${carte()}${milieu()}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger avant et arrière'))}" title="${esc(T('Échanger avant et arrière'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}${ord ? '' : bouton()}</div>
       ${details()}
       ${ord ? bouton() : ''}
-      <div class="scn-bas">${(imgOf('recto') || imgOf('verso')) && !(CTR.key && SC.ajoutee === CTR.key) /* « Carte suivante » le fait déjà */ ? `<button type="button" class="scn-b soft" data-sc="suivante"${SC.busy ? ' disabled' : ''}>${T('Analyser une nouvelle carte')}</button>` : ''}<a class="scn-b soft" href="#/analyses">${T('Mes analyses')}</a></div>
+      ${CTR.key && !SC.autre && stLu() && window.CallItPartageScans ? CallItPartageScans.question() : ''}<div class="scn-bas">${(imgOf('recto') || imgOf('verso')) && !(CTR.key && SC.ajoutee === CTR.key) /* « Carte suivante » le fait déjà */ ? `<button type="button" class="scn-b soft" data-sc="suivante"${SC.busy ? ' disabled' : ''}>${T('Analyser une nouvelle carte')}</button>` : ''}<a class="scn-b soft" href="#/analyses">${T('Mes analyses')}</a></div>
     </div>${tabs('')}`;
   }
 
