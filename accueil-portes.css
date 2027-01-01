@@ -156,26 +156,26 @@
 @keyframes acqp2 { 0%, 55%, 92%, 100% { transform: scale(0); } 60%, 87% { transform: scale(1); } }
 /* La personne choisit : les cartes s'arrêtent sous la souris */
 @media (hover: hover) { .acq-du:hover button, .acq-du:hover button::after, .acq-du:hover s { animation-play-state: paused !important; } }
-/* Bouton seul dans un bloc du jour : au milieu, sous les cartes. « Jouer » respire et envoie une onde */
+/* Bouton seul dans un bloc du jour : au milieu, sous les cartes. */
 .acq > .acp-a > .acp-go:only-child { margin: 0 auto; }
-.acj-jo { position: relative; min-width: 120px; min-height: 44px; font-size: 16px; animation: acjj 3.2s ease-in-out infinite paused; }
-.acj-jo::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--ink) 30%, transparent); opacity: 0; animation: acjo 3.2s ease-out infinite paused; pointer-events: none; }
-@keyframes acjj { 0%, 52%, 100% { transform: none; } 12% { transform: scale(.96); } 26% { transform: scale(1.07); } 38% { transform: scale(.99); } }
-@keyframes acjo { 0%, 18% { transform: none; opacity: 0; } 24% { opacity: .55; } 62%, 100% { transform: scale(1.3, 1.75); opacity: 0; } }
 .acq-ec { position: absolute; z-index: -1; left: 50%; top: -8px; width: 100px; height: 230px; margin-left: -50px; overflow: visible; pointer-events: none; }
 .acq-ec path { fill: none; stroke-dasharray: 300; stroke-dashoffset: 300; animation: 3.5s linear infinite paused; }
 .acq-ec .h { stroke: #8dffc9; stroke-width: 14; opacity: 0; animation-name: acqh; } .acq-ec .c { stroke: #f4fff9; stroke-width: 4; animation-name: acqc; }
 :root:not([data-theme="dark"]) .acq-ec .h { stroke: #4cc98a; } :root:not([data-theme="dark"]) .acq-ec .c { stroke: var(--gain); } /* l'éclair pâle ne se voyait pas sur blanc */
 @keyframes acqc { 0%, 2% { stroke-dashoffset: 300; opacity: 1; } 10% { stroke-dashoffset: 0; opacity: 1; } 20% { opacity: .8; } 45%, 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes acqh { 0%, 2% { stroke-dashoffset: 300; opacity: .4; } 10% { stroke-dashoffset: 0; opacity: .4; } 45%, 100% { stroke-dashoffset: 0; opacity: 0; } }
-.acp-la button, .acp-la button::before, .acp-la .acq-du button::after, .acp-la .acq-du s, .acp-la .acq-ec path, .acp-la .acj-so img { animation-play-state: running; }
+.acp-la button, .acp-la button::before, .acp-la .acq-du button::after, .acp-la .acq-du s, .acp-la .acq-ec path, .acp-la .acj-so img, .acp-la .acj-il img { animation-play-state: running; }
 .acq-pg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .acq-pg u { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 18%, transparent); } .acq-pg u:first-child { background: var(--ink); }
 .acq-n { margin-top: 8px; font-size: 13px; text-align: center; text-wrap: balance; }
 
-.acj-ev { display: flex; align-items: center; justify-content: center; margin: auto 0; }
-.acj-ev .cimg { flex: none; width: 116px; height: 162px; box-shadow: 0 12px 28px rgba(0, 0, 0, .45); }
-.acj-ev .cimg:nth-child(1) { transform: rotate(-7deg) translate(18px, 8px); } .acj-ev .cimg:nth-child(2) { z-index: 1; width: 134px; height: 187px; } .acj-ev .cimg:nth-child(3) { transform: rotate(7deg) translate(-18px, 8px); }
+.acj-il { position: relative; flex: 1; min-height: 0; display: block; width: 100%; margin: 12px 0 0; padding: 0; border: 0; border-radius: var(--r-s); background: var(--chip); overflow: hidden; cursor: pointer; }
+.acj-il img { display: block; width: var(--z); max-width: none; margin: var(--y) 0 0 var(--x); animation: acji 9s ease-in-out infinite alternate paused; } /* le dessin seul, comme dans « Par collection » */
+@keyframes acji { to { transform: scale(1.06); } }
+.acj-rs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.acj-rs button { min-height: 44px; padding: 4px 8px; border: 1px solid var(--field-line); border-radius: var(--r-s); background: var(--field); color: var(--ink); font: 600 var(--t-m)/1.2 var(--serif); cursor: pointer; }
+@media (hover: hover) { .acj-rs button:hover { background: var(--soft); } }
+.acq-pg.n3 { grid-template-columns: repeat(3, 1fr); margin-top: 12px; } .acq-pg.n3 .on { background: var(--ink); }
 .acj-vo { display: flex; justify-content: center; gap: 16px; margin: auto 0; }
 .acj-vo button { position: relative; width: min(calc(50% - 8px), 172px); aspect-ratio: 63 / 88; padding: 0; border: 0; border-radius: 4.7% / 3.4%; background: none; cursor: pointer; box-shadow: 0 12px 28px rgba(0, 0, 0, .45); transition: transform .2s; }
 .acj-vo button:not(:disabled):hover { transform: translateY(-4px); }
@@ -259,7 +259,6 @@
   .acq-g { gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .acq { height: 420px; }
   .acq-du { gap: 44px; } .acq-du button, .acq-du .cimg { width: 134px; } .acq-du .cimg { height: 187px; }
-  .acj-ev .cimg { width: 140px; height: 196px; } .acj-ev .cimg:nth-child(2) { width: 160px; height: 224px; }
   .acj-so { width: 372px; }
   .acj-so img { width: 142px; height: 199px; } .acj-so img:nth-child(1) { left: 192px; } .acj-so img:nth-child(2) { left: 176px; } .acj-so img:nth-child(3) { left: 156px; }
   .acj-so .et { left: 0; top: 60px; width: 196px; }
@@ -267,8 +266,9 @@
   /* Un seul bloc (quiz déjà fait) : sur toute la largeur, le texte à gauche et l'image à droite */
   .acq-g > .acq:only-child { grid-column: 1 / -1; height: 320px; }
   .acq:only-child > .acp-h2 { max-width: 320px; }
-  .acq:only-child > .acj-ev, .acq:only-child > .acj-vo, .acq:only-child > .acj-ca, .acq:only-child > .acj-so, .acq:only-child > .acq-du { position: absolute; right: 60px; top: 28px; bottom: 28px; margin: 0; align-items: center; }
-  .acq:only-child > .acj-vo button { width: 188px; } .acq:only-child > .acj-ca { width: 400px; right: 28px; } .acq:only-child > .acj-ev { right: 40px; }
+  .acq:only-child > .acj-vo, .acq:only-child > .acj-ca, .acq:only-child > .acj-so, .acq:only-child > .acq-du { position: absolute; right: 60px; top: 28px; bottom: 28px; margin: 0; align-items: center; }
+  .acq:only-child > .acj-vo button { width: 188px; } .acq:only-child > .acj-ca { width: 400px; right: 28px; }
+  .acq:only-child > .acj-il { position: absolute; right: 24px; top: 24px; bottom: 24px; width: 46%; margin: 0; } .acq:only-child > .acj-rs { width: 46%; margin-top: auto; } .acq:only-child > .n3 { width: 46%; margin-top: 12px; }
   .acq:only-child > .acp-a { justify-content: flex-start; gap: 24px; } .acq:only-child > .acp-a > .acp-go:only-child { margin: 0; }
 }
 @media (min-width: 700px) and (max-width: 899px) { .ar-k:nth-child(n+4) { display: none; } .ar-cs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .acp > .sk.acr { padding-bottom: calc(46.56% - 58px); } .acq { height: 440px; } }

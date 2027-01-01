@@ -11,7 +11,7 @@ await page.route(/\/quiz\.js/, r => r.fulfill({ contentType: 'text/javascript', 
 await page.addInitScript(() => { if (localStorage.getItem('onboarded')) return; localStorage.setItem('onboarded', '1'); localStorage.setItem('callit.v1.settings', JSON.stringify({ face: 'galerie', langsSet: true, game: 'pkm' })); });
 const dit = (nom, ok, quoi = '') => { if (!ok) ko++; console.log(ok ? 'ok' : 'RATÉ', nom, quoi); };
 const photo = async (n, sel) => { if (!IMG) return; if (sel) { await page.locator(sel).evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(700); } await page.screenshot({ path: `${IMG}/${ordi ? 'ordi' : 'tel'}${process.env.SOMBRE ? '-sombre' : ''}-${n}.png` }); };
-const bloc = async () => { await page.waitForSelector('.j-quizpokemon:not(.acq-att)', { timeout: 60000 }); return page.evaluate(() => { const e = document.querySelector('.j-quizpokemon'); return { t: e.querySelector('.acp-t').textContent, s: e.querySelector('.acp-s').textContent, id: e.querySelector('[data-id]').dataset.id, im: [...e.querySelectorAll('img')].map(i => i.src).join() }; }); };
+const bloc = async () => { await page.waitForSelector('.j-quizpokemon:not(.acq-att)', { timeout: 60000 }); return page.evaluate(() => { const e = document.querySelector('.j-quizpokemon'); return { t: e.querySelector('.acp-t').textContent, s: 'Niveau ' + e.querySelectorAll('.n3 .on').length + ' sur 3', j: e.querySelector('[data-j]').dataset.j, id: e.querySelector('[data-id]').dataset.id, im: [...e.querySelectorAll('img')].map(i => i.src).join() }; }); };
 const joue = async justes => { // répond juste aux premières questions, faux ensuite
   await page.waitForSelector('.qz-q'); const q = await page.evaluate(() => __P().qs.map(x => ({ t: x.t, k: x.cartes.map(c => c.key) })));
   for (let i = 0; i < q.length; i++) {
@@ -24,14 +24,22 @@ const joue = async justes => { // répond juste aux premières questions, faux e
 const fin = () => page.evaluate(() => ({ h: (document.querySelector('.qz-su') || {}).textContent, p: (document.querySelector('.qz-su-p') || {}).textContent, b: document.querySelector('.qz-res .btn.primary').textContent }));
 await page.goto(site + '?bloc=quizpokemon#/');
 const b1 = await bloc(); dit('accueil, niveau 1', b1.s === 'Niveau 1 sur 3', b1.t); await photo('1-accueil', '.j-quizpokemon');
+// Répondre sur l'accueil : la partie s'ouvre, déjà commencée, avec la même question ; au retour, une autre attend
+const etat = () => page.evaluate(() => ({ i: __P().i, choisi: __P().choisi, n: __P().rep.length, r: __P().qs[0].opts.map(o => o.l).join() }));
+const reps = await page.$$eval('.j-quizpokemon .acj-rs button', l => l.map(b => b.textContent).join());
+await page.click('.j-quizpokemon .acj-rs [data-r="2"]'); await page.waitForSelector('.qz-q'); await page.waitForTimeout(900); let e1 = await etat();
+dit('réponse donnée sur l’accueil', e1.choisi === 2 && e1.n === 1 && e1.r === reps, JSON.stringify(e1)); await photo('1b-reponse');
+await page.goBack(); await page.waitForTimeout(1200); const b1b = await bloc(); dit('au retour, une autre question', b1b.j !== b1.j && b1b.id === b1.id && b1b.s === b1.s);
+await page.$eval('.j-quizpokemon .acj-rs [data-r="1"]', b => { b.dataset.j = 'ancien'; b.click(); }); await page.waitForSelector('.qz-q'); await page.waitForTimeout(600); e1 = await etat(); dit('ancien accueil : ouvre sans répondre', e1.choisi === -1 && e1.n === 0);
+await page.goBack(); await page.waitForTimeout(1200); await bloc();
 await page.click('.j-quizpokemon [data-acpa="sujet"]');
 const q1 = await joue(3); let f = await fin(); dit('3 sur 5 : pas passé', f.b === 'Rejouer' && /^4/.test(f.p), JSON.stringify(f)); await photo('2-pas-passe');
 await page.click('[data-qz="resujet"]'); const q1b = await joue(4); f = await fin(); dit('4 sur 5 : niveau 2 ouvert', f.b === 'Niveau 2' && f.h === 'Niveau 1 validé', JSON.stringify(f)); await photo('3-niveau1');
-await page.click('.top [data-qz="sortir"]'); const b2 = await bloc(); dit('accueil : niveau 2, autres cartes', b2.s === 'Niveau 2 sur 3' && b2.id === b1.id && b2.im !== b1.im); await photo('4-accueil-niveau2', '.j-quizpokemon');
+await page.click('.top [data-qz="sortir"]'); const b2 = await bloc(); dit('accueil : niveau 2, autre question', b2.s === 'Niveau 2 sur 3' && b2.id === b1.id && b2.j !== b1.j); await photo('4-accueil-niveau2', '.j-quizpokemon');
 await page.reload(); const b2r = await bloc(); dit('gardé après rechargement', b2r.s === 'Niveau 2 sur 3' && b2r.id === b1.id);
 await page.click('.j-quizpokemon [data-acpa="sujet"]'); const q2 = await joue(5); await page.click('[data-qz="resujet"]');
 const q3 = await joue(5); f = await fin(); dit('niveau 3 réussi', /^Tu connais bien/.test(f.h) && /^Suivant/.test(f.b), JSON.stringify(f)); await photo('5-reussi');
-const blocDe = async t => { const s = `.j-${t}:not(.acq-att)`; await page.waitForSelector(s, { timeout: 30000 }); return page.$eval(s, e => [e.querySelector('.acp-t').textContent, e.querySelector('.acp-s').textContent].join(' · ')); };
+const blocDe = async t => { const s = `.j-${t}:not(.acq-att)`; await page.waitForSelector(s, { timeout: 30000 }); return page.$eval(s, e => [e.querySelector('.acp-t').textContent, 'Niveau ' + e.querySelectorAll('.n3 .on').length + ' sur 3'].join(' · ')); };
 await page.click('.top [data-qz="sortir"]'); let t = await blocDe('quizillustrateur'); dit('accueil : un illustrateur', t.includes(f.b.split(/:\s/)[1]) && t.endsWith('Niveau 1 sur 3'), t); await photo('6-illustrateur', '.j-quizillustrateur');
 const finir = async () => { for (let n = 0; n < 3; n++) { await joue(5); if (n < 2) await page.click('[data-qz="resujet"]'); } f = await fin(); };
 await page.click('.j-quizillustrateur [data-acpa="sujet"]'); await finir(); await photo('7-illustrateur-reussi'); await page.click('.top [data-qz="sortir"]');

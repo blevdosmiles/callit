@@ -216,14 +216,12 @@
   const fichiers = new Map(); // url → promesse
   const lire = u => { if (!fichiers.has(u)) fichiers.set(u, fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null)); return fichiers.get(u); };
   const bloc = (type, titre, sous, corps, bas) => `<section class="acq acq-j j-${type}" data-acp="${type}"><div class="acp-h2"><b class="acp-t">${esc(titre).replace(/ ([?:!])/g, '\u00a0$1')}</b><span class="acp-s">${esc(sous)}</span></div>${corps}${bas ? `<div class="acp-a">${bas}</div>` : ''}</section>`;
-  const eventail = l => `<div class="acj-ev" aria-hidden="true">${l.map(carte).join('')}</div>`;
   const belle = c => !c.x && c.set.reg === 'en' && hasImg(c) && !isHidden(c) && price(c) > 0;
-  const troisDe = (f, memeDex) => { const vusN = new Set(); return CARDS.filter(c => f(c) && belle(c)).sort((a, b) => price(b) - price(a)).filter(c => { const k = [c.dex ? 'd' + c.dex : cardName(c), c.s + '|' + c.i], ks = memeDex ? k.slice(1) : k; if (ks.some(x => vusN.has(x))) return false; ks.forEach(x => vusN.add(x)); return true; }).slice(0, 9); };
   // Certaines images annoncées n'existent pas à la source (Galerie de Dresseurs, 26/12) : seules les cartes qu'on voit vraiment sont montrées
   const visible = c => new Promise(ok => { const u = srcDe(carte(c)); if (!u) { ok(false); return; } const i = new Image(); i.onload = () => ok(i.naturalWidth > 40); i.onerror = () => ok(false); i.src = u; setTimeout(ok, 8000, false); });
   const montrables = async (l, n) => { const v = await Promise.all(l.slice(0, n).map(visible)), b = l.filter((_, i) => v[i]); return b.length >= n || l.length <= n ? b.slice(0, n) : montrables(b.concat(l.slice(n)), n); };
-  const joue = (sujet, id) => `<button type="button" class="acp-go acj-jo" data-acpa="sujet" data-sujet="${sujet}" data-id="${esc(String(id))}">${tr('Jouer')}</button>`;
-  /* « Tu connais bien … ? » : trois niveaux, puis un autre Pokémon, illustrateur ou set (02/01/2027, quiz.js). Trois autres cartes à chaque niveau. */
+  /* « Tu connais bien … ? » : trois niveaux (les trois traits), puis un autre Pokémon, illustrateur ou set (02/01/2027, quiz.js).
+     La première question est posée là, sur une belle illustration : toucher une réponse ouvre la partie, déjà commencée. */
   const SUJETS = { dex: [() => SCAN_STARS, 'qp', d => speciesName(d)], ill: [() => topArtists().map(x => x.i), 'qi', i => DB.ills[i]], set: [() => CallItQuiz.series().map(si => DB.sets[si].id), 'qs', id => setName(DB.sets.find(s => s.id === id))] };
   function sujetDuJour(type) { const [ids, graine, nom] = SUJETS[type], l = ids(); if (!l.length) return null; const id = CallItQuiz.sujetDe(type, l, x => tire(x, graine)); return { id, nom: nom(id) }; }
   // Sujet terminé : un illustrateur après un Pokémon, puis un set, puis un autre Pokémon (02/01/2027 : « des illustrateurs aussi et des sets »)
@@ -232,10 +230,13 @@
     for (let i = 1; i <= 3; i++) { const t = APRES[(APRES.indexOf(type) + i) % 3], s = (PKM || t !== 'dex') && sujetDuJour(t); if (s) return { type: t, ...s }; }
     return null;
   }
-  async function quizSujet(type, nomBloc, de) {
+  async function quizSujet(type, nomBloc) {
     const s = window.CallItQuiz && sujetDuJour(type); if (!s) return '';
-    const n = CallItQuiz.niveau(type, s.id), t = troisDe(c => de(c, s.id), type === 'dex'), k = t.length >= 3 * n ? 3 * (n - 1) : 0, l = await montrables(t.slice(k).concat(t.slice(0, k)), 3); if (l.length < 3) return '';
-    return bloc(nomBloc, F('Tu connais bien {0} ?', s.nom), F('Niveau {0} sur 3', n), eventail(l), joue(type, s.id));
+    const n = CallItQuiz.niveau(type, s.id), q = CallItQuiz.premiere(type, s.id); if (!q || !(await visible(q.c))) return '';
+    const joue = `data-acpa="sujet" data-sujet="${type}" data-id="${esc(String(s.id))}" data-j="${esc(q.jeton)}"`;
+    return bloc(nomBloc, F('Tu connais bien {0} ?', s.nom), q.txt, `<button type="button" class="acj-il" ${joue} style="${tuileStyle(q.c)}" aria-label="${esc(cardName(q.c))}">${imgNue(q.c, undefined, 'high', 'en')}</button>
+      <div class="acj-rs">${q.reps.map((r, i) => `<button type="button" ${joue} data-r="${i}">${esc(r)}</button>`).join('')}</div>
+      <div class="acq-pg n3" role="img" aria-label="${esc(F('Niveau {0} sur 3', n))}">${[1, 2, 3].map(x => `<u${x <= n ? ' class="on"' : ''}></u>`).join('')}</div>`);
   }
   const TYPES = {
     // Une sortie proche : 3 semaines avant, 2 semaines après
@@ -275,9 +276,9 @@
       const p = (await g('sl_profils?select=pseudo&user_id=eq.' + s.user_id))[0]; if (!p || !p.pseudo) return '';
       return bloc('salle', tr('Visite une salle 3D'), F('Celle de {0}', p.pseudo), `<div class="acj-ca"><img class="acj-sa" src="${esc(CallItSalles.PHOTO_URL(s.vignette))}" alt=""></div>`, `<a class="acp-go" href="#/salle/v/${s.user_id}">${tr('Visiter')}</a>`);
     },
-    quizpokemon: () => (PKM ? quizSujet('dex', 'quizpokemon', (c, d) => c.dex === d) : ''),
-    quizillustrateur: () => quizSujet('ill', 'quizillustrateur', (c, i) => c.i === i),
-    quizserie: () => quizSujet('set', 'quizserie', (c, id) => c.set.id === id)
+    quizpokemon: () => (PKM ? quizSujet('dex', 'quizpokemon') : ''),
+    quizillustrateur: () => quizSujet('ill', 'quizillustrateur'),
+    quizserie: () => quizSujet('set', 'quizserie')
   };
   /* ---------- 6. L'artiste de la semaine, plus bas dans l'accueil (viewGalerieHome) ---------- */
   let ART = null; // { sig, l } : ses cartes dont l'image existe
@@ -337,7 +338,7 @@
     const a = b && b.dataset.acpa; if (!a) return; e.preventDefault();
     if (a === 'autres') autres(b);
     else if (a === 'quiz') { if (window.CallItQuiz) CallItQuiz.ouvrir(); }
-    else if (a === 'sujet') { if (window.CallItQuiz) CallItQuiz.sujet(b.dataset.sujet, b.dataset.id); }
+    else if (a === 'sujet') { if (window.CallItQuiz) CallItQuiz.sujet(b.dataset.sujet, b.dataset.id, b.dataset.j, b.dataset.r == null ? -1 : +b.dataset.r); }
     else if (a === 'grand') { const g = s.querySelector('.acj-g'); if (g && window.CallItAgrandir) CallItAgrandir(g); }
     else if (a === 'trouve') { s.classList.toggle('vu'); b.textContent = tr(s.classList.contains('vu') ? 'Cacher la réponse' : 'Voir la réponse'); }
     else if (a === 'vote') {

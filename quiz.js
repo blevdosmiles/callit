@@ -249,9 +249,9 @@
      l'accueil passe à un illustrateur, puis à un set, puis à un autre Pokémon. 1 : cotes et années ; 2 : sets et illustrateurs ; 3 : surtout les numéros. Les cartes déjà
      posées ne reviennent pas tant qu'il en reste assez. Gardé sur l'appareil, et dans le compte (cloudflare/points.js, /api/quiz/sujets). */
   const SUJET = {
-    dex: [['cote', 'annee', 'cote', 'annee', 'cote'], ['set', 'ill', 'set', 'ill', 'set'], ['num', 'ill', 'num', 'set', 'num']],
-    ill: [['cote', 'annee', 'cote', 'annee', 'cote'], ['set', 'cote', 'set', 'annee', 'set'], ['num', 'set', 'num', 'set', 'num']],
-    set: [['cote', 'cote', 'cote', 'cote', 'cote'], ['ill', 'ill', 'cote', 'ill', 'ill'], ['num', 'ill', 'num', 'num', 'num']]
+    dex: [['annee', 'cote', 'annee', 'cote', 'cote'], ['ill', 'set', 'ill', 'set', 'set'], ['num', 'ill', 'num', 'set', 'num']],
+    ill: [['annee', 'cote', 'annee', 'cote', 'cote'], ['annee', 'set', 'cote', 'set', 'set'], ['num', 'set', 'num', 'set', 'num']],
+    set: [['ill', 'cote', 'cote', 'cote', 'cote'], ['ill', 'ill', 'cote', 'ill', 'ill'], ['num', 'ill', 'num', 'num', 'num']]
   };
   const NIV_S = 3, SVUS = new Map(); // sujet → clés des cartes déjà posées depuis l'ouverture
   // Le nom de l'illustrateur et non son rang dans la base, qui change avec les ajouts
@@ -264,6 +264,17 @@
       if (!o || !o.s) return; const T = load('quizSujets', {}), avant = JSON.stringify(T[jeu] || {});
       T[jeu] = o.s; if (JSON.stringify(o.s) !== avant) { save('quizSujets', T); if (window.CallItPortes) CallItPortes.refaire(); }
     }).catch(() => {});
+  }
+  /* La première question est posée sur l'accueil (02/01/2027 : « ça donne pas trop envie de jouer ») : y répondre, c'est déjà jouer.
+     La partie préparée ici est celle qui s'ouvre ; la première carte est une belle illustration et sa réponse tient en deux mots. */
+  let PRET = null, tours = 0; // { cle, n, qs, jeton }
+  function premiere(type, id) {
+    const n = Math.min(NIV_S, reussis(type, id) + 1), cle = [GAME, type, id, n, UI].join('|');
+    if (!PRET || PRET.cle !== cle) {
+      const qs = questionsSujet(type, String(id), n), i = qs.findIndex(q => /^(annee|ill|num)$/.test(q.t)); if (i < 0) return null;
+      qs.unshift(...qs.splice(i, 1)); PRET = { cle, n, qs, jeton: cle + '|' + signature(qs) };
+    }
+    const q = PRET.qs[0]; return { jeton: PRET.jeton, c: q.cartes[0], txt: q.txt, reps: q.opts.map(o => o.l) };
   }
   const reussis = (type, id) => (sujets()[cleSujet(type, id)] || [0])[0];
   // Le sujet à proposer : celui qu'on a commencé sans le finir, sinon un qu'on n'a pas encore réussi en entier
@@ -287,10 +298,13 @@
     const cle = cleSujet(type, id), dejaVues = SVUS.get(cle) || new Set(), neuves = L.filter(c => !dejaVues.has(c.key)); if (neuves.filter(c => price(c) >= 2).length >= 8) L = neuves;
     const graine = 's|' + Date.now() + '|' + Math.random(), r = rng(graine);
     const ordre = melange(L, r), cheres = melange(L.filter(c => price(c) >= 2), r), pris = new Set(), out = [], prend = l => { while (l.length) { const c = l.shift(); if (!pris.has(c.key)) return c; } return null; };
+    // La première question s'affiche en grand sur l'accueil : d'abord les illustrations rares, puis les cartes simples au dessin encadré.
+    // Pas les ex, GX, V, VMAX : « Talent » ou la règle des Téracristal passerait sur le dessin
+    const im = ordre.filter(c => hasImg(c) && (!PKM || c.dex) && !/[- ](GX|EX|ex|V|VMAX|VSTAR|BREAK|LEGEND)$/.test(cardName(c, 'en'))), belles = [...im.filter(c => AR_SIR.has(rar(c))), ...im.filter(c => !FULLART.has(rar(c)))];
     for (const t of [...SUJET[type][niv - 1], 'annee', 'set', 'num', 'ill', 'num', 'ill', 'num', 'ill']) {
       if (out.length === 5) break; if (t === 'set' && type === 'set' || t === 'annee' && type === 'set') continue;
       for (let q = null, n = 0; !q && n < 20; n++) {
-        const a = t === 'cote' ? prend(cheres) : prend(ordre), b = t === 'cote' && a ? cheres.find(c => !pris.has(c.key) && Math.max(price(a), price(c)) / Math.min(price(a), price(c)) >= 1.5) : null; if (!a || (t === 'cote' && !b)) break;
+        const a = t === 'cote' ? prend(cheres) : (!out.length && prend(belles)) || prend(ordre), b = t === 'cote' && a ? cheres.find(c => !pris.has(c.key) && Math.max(price(a), price(c)) / Math.min(price(a), price(c)) >= 1.5) : null; if (!a || (t === 'cote' && !b)) break;
         q = t === 'cote' ? qCote(a, b) : t === 'ill' ? qIll(a, r) : t === 'annee' ? qAnnee(a, r) : t === 'set' ? qSet(a, r) : qNum(a, r);
         if (q) { q.cartes.forEach(c => pris.add(c.key)); out.push(q); }
       }
@@ -331,11 +345,16 @@
     const go = () => {
       let cartes = null;
       if (mode === 'sujet') {
-        const n = Math.min(NIV_S, reussis(niv.type, niv.id) + 1), qs = questionsSujet(niv.type, niv.id, n);
+        const n = Math.min(NIV_S, reussis(niv.type, niv.id) + 1), pret = PRET && PRET.cle === [GAME, niv.type, niv.id, n, UI].join('|') ? PRET : null, qs = pret ? pret.qs : questionsSujet(niv.type, niv.id, n);
+        if (pret) { PRET = null; tours++; }
         if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
         P = { mode, sujet: niv, nivS: n, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
         precharger(0); if (window.CallItEtape) CallItEtape('quiz/sujet-' + niv.type + '-niveau' + n + '/' + GAME);
-        entree(dehors); return;
+        entree(dehors);
+        // Réponse touchée sur l'accueil : seulement si c'est bien la question affichée (un ancien accueil gardé ouvre la partie sans répondre)
+        if (pret && niv.jeton === pret.jeton && niv.rep >= 0) { P.vue = true; P.sel = niv.rep; repondre(niv.rep); }
+        if (pret && window.CallItPortes) setTimeout(CallItPortes.refaire, 600); // une autre question attend sur l'accueil
+        return;
       }
       if (mode === 'niv') {
         const seed = 'n|' + niv + '|' + Date.now() + '|' + Math.random();
@@ -1051,6 +1070,6 @@
   // Toucher une carte de l'accueil ouvre le défi sans répondre (28/12/2026 : un toucher pour regarder validait une réponse).
   // La question a pu être lue sur l'accueil : sa réponse compte 3 s au moins, sinon elle avantagerait au classement en cas d'égalité
   const ouvrirDefi = () => versQuiz(dehors => demarrer('defi', null, () => { P.vue = true; }, dehors));
-  window.CallItQuiz = { question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), questionsSujet, sujetDe, niveau: (type, id) => Math.min(NIV_S, reussis(type, id) + 1), etat: () => JSON.stringify(sujets()), sujet: (type, id) => versQuiz(dehors => demarrer('sujet', { type, id: String(id) }, null, dehors)) };
+  window.CallItQuiz = { question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), questionsSujet, sujetDe, niveau: (type, id) => Math.min(NIV_S, reussis(type, id) + 1), premiere, etat: () => JSON.stringify(sujets()) + tours, sujet: (type, id, jeton, rep) => versQuiz(dehors => demarrer('sujet', { type, id: String(id), jeton, rep }, null, dehors)) };
   if (DB && S.face && ici()) render();
 })();
