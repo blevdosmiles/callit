@@ -26,10 +26,11 @@
     const u = uid(); if (!u || absent) return etat = null;
     if (!force && etat && etatUid === u && Date.now() - etatAt < 120000) return etat;
     const c = await client(); if (!c) return null;
-    const { data, error } = await c.rpc('credits_statut', { appareil: appareil() });
+    const [{ data, error }, o] = await Promise.all([c.rpc('credits_statut', { appareil: appareil() }), c.rpc('credits_offertes')]);
     if (manque(error)) { absent = true; return etat = null; }
     if (error || !data) return etat;
     etat = data; etatAt = Date.now(); etatUid = u;
+    etat.offertes = o && !o.error && Number.isInteger(o.data) ? o.data : null; // analyses offertes qui restent aujourd'hui (null : on ne sait pas)
     // Code d'invitation créé tout de suite : il s'ajoute aux liens partagés
     if (!etat.code) { const r = await c.rpc('parrain_mon_code'); if (r && r.data) etat.code = r.data; }
     lier();
@@ -79,7 +80,11 @@
     const args = { mode: o.mode === 'precise' ? 'precise' : 'rapide', photos: o.photos || 0, faces: o.faces || 1 };
     // Publication dans le Social : analyse offerte (credits_analyse_social, 3 par jour et par membre). Refusée ou SQL pas
     // encore lancé : on retombe sur l'analyse payée en crédits, comme avant.
-    if (o.social) { const s = await c.rpc('credits_analyse_social', args); if (!s.error && s.data && s.data.ok) { CallItIA.ticket(s.data.ticket); return s.data; } }
+    if (o.social) {
+      const s = await c.rpc('credits_analyse_social', args), ok = !s.error && s.data && s.data.ok;
+      if (etat && etat.offertes) etat.offertes = ok ? etat.offertes - 1 : 0;
+      if (ok) { CallItIA.ticket(s.data.ticket); return s.data; }
+    }
     const { data, error } = await c.rpc('credits_analyse', args);
     if (manque(error)) { absent = true; return { ok: true }; }
     if (error || !data) return { ok: false, raison: 'reseau' };
@@ -92,6 +97,13 @@
   const couts = () => (etat && etat.couts) || { live: 1, rapide: 10, precise: 80, photo: 10 };
   // Coût d'une analyse, pour l'écrire à côté du bouton
   const cout = (mode, photos) => (mode === 'precise' ? couts().precise : couts().rapide) + (photos || 0) * couts().photo;
+  /* Le prix écrit à gauche du bouton (1/1/2027). offrable : le jury est coché, l'analyse sera donc « Offerte » s'il en reste aujourd'hui
+     (outils/supabase/credits_offertes.sql), et rien n'est écrit tant qu'on ne le sait pas. Rien non plus avec la clé de l'appareil. */
+  const prix = (photos, offrable) => {
+    if (!window.CallItIA || !CallItIA.relais()) return '';
+    const n = offrable ? etat && etatUid === uid() ? etat.offertes : null : 0;
+    return n === null ? '' : n ? T('Offerte') : T('{0} crédits', cout('rapide', photos));
+  };
   // Message quand une analyse est refusée faute de crédits
   function refus(q) {
     if (q.raison === 'jour') return T('Trop d’analyses aujourd’hui sur CallIt! : réessaie demain.');
@@ -156,5 +168,5 @@
 
   // Code du membre connecté (ou '') : rangé avec l'analyse partagée, pour que son lien court reste sans ?p= (30/11/2026)
   const code = () => (etat && etat.code && uid() ? etat.code : '');
-  window.CallItCredits = { statut, analyse, details, lien, code, cout, refus, raison, debloque, bloc, etat: () => etat };
+  window.CallItCredits = { statut, analyse, details, lien, code, cout, prix, refus, raison, debloque, bloc, etat: () => etat };
 })();
