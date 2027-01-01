@@ -16,6 +16,14 @@ Quand deux règles se contredisent, la plus récente gagne. Une règle qui chang
 
 `node outils/identite/controle.mjs` relit les lignes de style ajoutées ; GitHub le relance sur chaque PR. Exception voulue : `/* identité : la raison */` sur la ligne.
 
+### D'abord, sur chaque page : comment l'alléger et simplifier le parcours ?
+Sa demande du 01/01/2027, à se poser avant d'ajouter quoi que ce soit, même pour un petit changement :
+1. Que vient faire la personne ici ? Une seule chose, en une phrase.
+2. Combien de touches pour y arriver ? En retirer une si c'est possible.
+3. Qu'est-ce qui peut partir, se ranger, ou se deviner sans le demander ?
+
+Sur une page déjà validée, proposer l'allègement ; ne pas l'appliquer sans accord.
+
 ## Le profil : vrai, chaleureux et sobre
 Tiré des choix déjà faits et confirmé point par point le 01/01/2027. Une idée nouvelle part d'ici ; si elle va contre un de ces points, elle ne se montre pas.
 | Ce qui plaît | La preuve |
