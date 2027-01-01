@@ -257,7 +257,9 @@ async function fine(request, env, code, quoi) {
   if (+(request.headers.get('content-length') || 0) > FINE_MAX) return json({ erreur: 'image refusée' }, 400);
   if (await tropDePartages(env, request)) return json({ erreur: 'trop' }, 429);
   const a = await lire(env, code);
-  if (!a || a.cle !== await empreinte(new URL(request.url).searchParams.get('cle') || '')) return json({ erreur: 'introuvable' }, 404);
+  // La clé du lien (l'appareil qui l'a créé) ou le compte du propriétaire (« Photo plus nette », depuis n'importe quel appareil)
+  const cle = new URL(request.url).searchParams.get('cle') || '', j = cle ? '' : jetonDe(request);
+  if (!a || !((cle && a.cle === await empreinte(cle)) || (j && a.uid && a.uid === await compteDe(j)))) return json({ erreur: 'introuvable' }, 404);
   const buf = await request.arrayBuffer(), b = new Uint8Array(buf, 0, Math.min(3, buf.byteLength));
   if (buf.byteLength > FINE_MAX || buf.byteLength < 1000 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return json({ erreur: 'image refusée' }, 400);
   await env.R2.put(DOSSIER + code + '-' + quoi + '.jpg', buf, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { exp: String(a.exp) } });
