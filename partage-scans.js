@@ -1,6 +1,6 @@
 /* CallIt! · « Aider à améliorer le scan ? » (01/01/2027) : les images de cartes que les gens acceptent de partager, pour entraîner
-   notre propre lecture et moins payer de lectures par l'IA. Question posée une fois, après une carte reconnue (scan d'une carte, fin d'une
-   session d'album, Live) ; la réponse se change dans Réglages. Rien ne part sans « Oui ».
+   notre propre lecture et moins payer de lectures par l'IA. Question posée après une carte reconnue (scan d'une carte, fin d'une
+   session d'album, Live) ; « Ne plus me demander » garde la réponse, qui se change dans Réglages. Rien ne part sans « Oui ».
    Ce qui part : la carte seule, remise droite (jamais la photo entière ni l'écran du live), et la carte que la personne a confirmée, dans la
    table « scans_partages » (outils/supabase/scans_partages.sql). Si les bords de la carte ne sont pas trouvés, rien ne part.
      garder(id, image, d'où, lecture) : une carte vient d'être lue (image : fichier, canvas, ou carte déjà découpée en data:)
@@ -8,7 +8,10 @@
 (function () {
   'use strict';
   const CHOIX = 'callit.partageScans', ACCORD = '2027-01-01'; // ACCORD : version du texte de la question ; à changer si ce texte change
-  const choix = () => { try { return localStorage.getItem(CHOIX) || ''; } catch (e) { return 'non'; } }; // '' : pas encore demandé
+  // '' : à demander. Sans « Ne plus me demander », la réponse vaut jusqu'à la fermeture de l'appli ; cochée (jamais d'avance) ou donnée
+  // dans Réglages, elle est gardée, oui comme non.
+  let pourCetteFois = '', verrou = false;
+  const choix = () => { try { return localStorage.getItem(CHOIX) || pourCetteFois; } catch (e) { return pourCetteFois; } };
   const LUS = new Map(), FILE = []; // LUS : images en attente d'une confirmation ; FILE : confirmées, à envoyer
   const LUS_MAX = 40, FILE_MAX = 60, TAILLE = 190000;
   let envoie = false, info = false;
@@ -62,8 +65,9 @@
       }
     } finally { envoie = false; }
   }
-  function choisir(v) {
-    try { localStorage.setItem(CHOIX, v); } catch (e) { /* sans stockage : la question reviendra */ }
+  function choisir(v, garde = true) {
+    pourCetteFois = v; verrou = false;
+    if (garde) try { localStorage.setItem(CHOIX, v); } catch (e) { /* sans stockage : la question reviendra */ }
     if (v === 'oui') envoyer(); else { LUS.clear(); FILE.length = 0; }
   }
   // La question, seulement tant qu'elle n'a pas de réponse et qu'une image attend
@@ -71,7 +75,7 @@
     if (choix() || !(LUS.size || FILE.length)) return '';
     return `<div class="panel partage"><b class="partage-t">${esc(tr('Aider à améliorer le scan ?')).replace(/ \?$/, '\u00a0?')}</b>
       <button type="button" class="partage-i" data-partage="info" aria-expanded="${info}" aria-label="${esc(tr('Pourquoi ?'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.2"/></svg></button>
-      <button type="button" class="btn small" data-partage="non">${esc(tr('Non'))}</button><button type="button" class="btn small" data-partage="oui">${esc(tr('Oui'))}</button><span class="small partage-p">${esc(tr('Seule la carte est envoyée.'))}</span>
+      <button type="button" class="btn small" data-partage="non">${esc(tr('Non'))}</button><button type="button" class="btn small" data-partage="oui">${esc(tr('Oui'))}</button><div class="partage-p partage-s"><span class="small">${esc(tr('Seule la carte est envoyée.'))}</span><label class="small partage-v"><input type="checkbox" data-partage="verrou"${verrou ? ' checked' : ''}>${esc(tr('Ne plus me demander'))}</label></div>
       <p class="small partage-p partage-d"${info ? '' : ' hidden'}>${esc(tr('Ces images servent à développer notre propre outil de lecture, pour réduire les coûts.'))} <a href="#/confidentialite/ecrire">${esc(tr('Données personnelles'))}</a></p></div>`;
   }
   // En capture et sur window : la fenêtre flottante du Live a son propre document, elle appelle clic() elle-même
@@ -79,7 +83,8 @@
     const b = e.target.closest && e.target.closest('[data-partage]'); if (!b) return false;
     const v = b.dataset.partage, box = b.closest('.partage');
     if (v === 'info') { info = !info; b.setAttribute('aria-expanded', info); const p = box && box.querySelector('.partage-d'); if (p) p.hidden = !info; return true; }
-    choisir(v);
+    if (v === 'verrou') { verrou = b.checked; return true; }
+    choisir(v, !box || verrou);
     if (box) box.remove(); else render(); // Réglages : la ligne se redessine
     if (box && v === 'oui') toast(tr('Merci ! Tu peux changer d’avis dans Réglages.'));
     return true;

@@ -26,6 +26,9 @@ const r = await page.evaluate(async b64 => {
   P.garder('v', vide, 'album', 'album'); P.valider('v', cle, 'gardee');
   await pause(4000); out.rien = envois.length;
   P.garder('c', f, 'scan', 'image'); P.choisir('non'); P.valider('c', cle, 'gardee'); await pause(1500); out.non = envois.length;
+  // « Ne plus me demander » : sans la case, rien n'est gardé ; avec, la réponse l'est, oui comme non
+  const repond = (v, coche) => { localStorage.removeItem('callit.partageScans'); P.choisir('', false); P.garder('q', f, 'scan', 'image'); const d = document.createElement('div'); d.innerHTML = P.question(); document.body.append(d); const c = d.querySelector('[data-partage=verrou]'), libre = !c.checked; if (coche) c.click(); d.querySelector(`[data-partage=${v}]`).click(); d.remove(); return [libre, localStorage.getItem('callit.partageScans') || '', P.choix()].join(); };
+  out.verrou = [repond('oui', false), repond('non', false), repond('oui', true), repond('non', true)].join(' ');
   return out;
 }, fs.readFileSync(photo).toString('base64'));
 const ok = [], t = (n, v) => { ok.push(!!v); console.log((v ? 'OK   ' : 'RATÉ ') + n); };
@@ -39,5 +42,6 @@ t('la question ne revient pas', r.plus);
 t('c’est la carte seule, à la bonne forme', r.forme > 0.6 && r.forme < 0.8);
 t('ni la réponse de l’IA sans confirmation, ni une image sans carte', r.rien === 1);
 t('« Non » : plus rien ne part', r.non === 1);
+t('« Ne plus me demander » : décochée au départ, garde la réponse seulement si on la coche', r.verrou === 'true,,oui true,,non true,oui,oui true,non,non' || (console.log(r.verrou), false));
 t('aucune erreur dans la page', !errs.length || (console.log(errs), false));
 await b.close(); process.exit(ok.every(Boolean) ? 0 : 1);
