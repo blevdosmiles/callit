@@ -280,14 +280,14 @@
     const fs = myFavs(), f = fs.find(x => favId(x) === VIT.cur) || fs[fs.length - 1], c = f && favTopCard(f), p = c && price(c);
     return `<div class="rv-vit">${c ? `<a class="rv-vit-carte" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c)}</a>` : `<div class="rv-vit-carte vide"></div>`}
     <div class="rv-vit-info">${f ? `<b class="rv-vit-nom">${esc(favLabel(f))}</b>${c ? `<span class="rv-vit-set">${esc(setName(c.set))}${p ? ' · ' + eurC(p) : ''}</span><span class="rv-vit-quoi">${esc(tr('Sa carte la plus cotée'))}</span>
-      <a class="btn primary small rv-vit-btn" href="#/preferes?voir=${encodeURIComponent(favId(f))}">${esc(tr('Voir ses cartes'))}</a>` : ''}`
+      <a class="btn primary small rv-vit-btn" href="#/preferes?voir=${encodeURIComponent(favId(f))}">${esc(tr('Ce qui me manque'))}</a>` : ''}`
       : `<span class="rv-vit-astuce">${esc(tr(GAME === 'sport' ? 'Touche un nom pour l’ajouter.' : 'Touche un nom pour voir sa carte.'))}</span>`}</div></div>`;
   }
 
   function viewFavs(q) {
     const fs = myFavs(), [title] = ASK[GAME] || ASK.pkm;
     const voir = q.get('voir'), one = voir && fs.find(f => favId(f) === voir);
-    if (one) { // « Voir ses cartes » : les cartes de ce nom que je n'ai pas encore
+    if (one) { // « Ce qui me manque » : les cartes de ce nom que je n'ai pas encore
       const cards = favCards([one], 60);
       return `<div class="top">${backBtn()}<h1 class="title">${esc(favLabel(one))}</h1></div>
       ${cards.length ? `<div class="sect between"><h2 class="h2">${esc(tr('Ses cartes'))}</h2><span class="sub">${esc(tr('que tu n’as pas encore'))}</span></div><div class="grid">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : `<div class="pad small">${esc(tr('Tu as déjà toutes ses cartes.'))}</div>`}
@@ -296,7 +296,7 @@
     const n = fs.length;
     return `<div class="top">${backBtn()}<h1 class="title">${esc(tr(title).replace(/\s*[?¿]\s*/g, ''))}</h1></div>
     <div class="pad" style="margin-top:6px">${vitrine()}<div class="rv-choix">${favChips()}</div>
-    <div class="rv-bas"><a class="btn primary" href="#/">${esc(tr('Terminé'))}</a><span class="small">${n ? F(n === 1 ? '{0} choisi' : '{0} choisis', `<b>${n}</b>`) : esc(tr('Facultatif : tu peux passer.'))}</span></div>
+    <div class="rv-bas"><button type="button" class="btn primary" data-act="back">${esc(tr('Terminé'))}</button><span class="small">${n ? F(n === 1 ? '{0} choisi' : '{0} choisis', `<b>${n}</b>`) : esc(tr('Facultatif : tu peux passer.'))}</span></div>
     <div class="small" style="margin-top:10px">${esc(tr('Tes préférés restent sur cet appareil. Ils ne sont jamais vendus.'))}</div></div>
     <div style="height:20px"></div>${tabs('')}`;
   }
@@ -314,7 +314,7 @@
     // Pokémon (28/12/2026) : ni compteurs (Ma collection et le profil les montrent) ni cartes des préférés, « on sait déjà ce qu'il collectionne » ;
     // les enchères, puis le bloc « Dans ton style » (gouts.js)
     const cards = PKM ? [] : favCards(fs, 8); // 8 au lieu de 12 : une ligne sur ordinateur, le reste de l'accueil (artiste de la semaine, Petits prix) reste à portée
-    return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(fs.map(favLabel).slice(0, 3).join(', ') + (fs.length > 3 ? '…' : ''))}</a></div>
+    return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(tr('Mes préférés'))}</a></div>
     ${cards.length ? `<div class="hrow">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
     <div class="pad"${cards.length ? ' style="margin-top:8px"' : ''}><div class="panel">${encheres(fs)}</div></div>`;
   }

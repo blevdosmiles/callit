@@ -105,7 +105,7 @@ function knownErrors(c) {
   const list = (ERREURS.cartes[c.key] || []).map(i => ERREURS.e[i]).filter(Boolean);
   if (!list.length) return '';
   const lang = { FR: 'Version française', DE: 'Version allemande', JP: 'Version japonaise', EN: 'Version anglaise', toutes: 'Toutes les langues' };
-  return `<div class="sect"><h2 class="h2">Erreurs et variantes connues</h2></div><div class="pad"><div class="panel"><ul class="asavoir">${list.map(([t, ti, l, d]) => { const so = ERR_SORTE[t] || [t, '']; return `<li><b>${esc(so[0])}</b> · ${esc(lang[l] || l)}${/^toutes/.test(ti) ? '' : ' · ' + esc(ti)}<br>${esc(d)}<br><span class="small">${esc(so[1][0].toUpperCase() + so[1].slice(1))}.</span></li>`; }).join('')}</ul>
+  return `<div class="sect fc-err"><h2 class="h2">Erreurs et variantes connues</h2></div><div class="pad"><div class="panel"><ul class="asavoir">${list.map(([t, ti, l, d]) => { const so = ERR_SORTE[t] || [t, '']; return `<li><b>${esc(so[0])}</b> · ${esc(lang[l] || l)}${/^toutes/.test(ti) ? '' : ' · ' + esc(ti)}<br>${esc(d)}<br><span class="small">${esc(so[1][0].toUpperCase() + so[1].slice(1))}.</span></li>`; }).join('')}</ul>
   <div class="small">Sources : ${ERR_SOURCES[GAME] || ERR_SOURCES.pkm}. Une tache ou une faute absente de cette liste n’est pas une erreur rare : c’est un défaut, qui fait baisser la note.</div></div></div>`;
 }
 /* Points à vérifier au scan (contrefaçon possible). Seulement quand le NOM de la carte et un numéro complet (« 58/102 ») sont
@@ -185,6 +185,24 @@ function aSavoir(c) {
 /* Fiche carte : en haut, l'image, le prix et la décision (Ajouter, Envie) ; le reste dans des onglets.
    Une seule variation s'affiche (celle du bloc prix, la même règle que la cote). */
 let ficheTab = 'prix';
+/* Ouvrir la fiche sur ce que le bouton annonçait (01/01/2027) : `data-vise="erreur"` (onglet Infos, « À savoir » déplié) ou
+   `data-vise="suite"` (les cartes qui se suivent). La page descend jusque-là dès que le bloc est prêt ; un geste de la personne l'arrête. */
+let ficheSavoir = '';
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[data-vise]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const key = decodeURIComponent(a.hash.replace('#/carte/', '').split('?')[0]), erreur = a.dataset.vise === 'erreur';
+  if (erreur) { ficheTab = 'infos'; ficheSavoir = key; }
+  const fin = Date.now() + 6000; let stop = false, t;
+  const arret = () => { stop = true; clearTimeout(t); ['wheel', 'touchmove', 'keydown'].forEach(n => removeEventListener(n, arret)); };
+  const cherche = () => {
+    if (stop) return;
+    const ici = parseHash(), el = ici.parts[0] === 'carte' && ici.parts[1] === key && document.querySelector(erreur ? '.fc-err' : '.ens-w');
+    if (el && !document.documentElement.matches('[class*="vt-"]')) { arret(); const h = document.querySelector('#app .top'); scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - (h ? h.offsetHeight : 0) - 48), behavior: calmMotion() ? 'auto' : 'smooth' }); return; }
+    if (Date.now() < fin) t = setTimeout(cherche, 120); else arret();
+  };
+  ['wheel', 'touchmove', 'keydown'].forEach(n => addEventListener(n, arret, { passive: true }));
+  t = setTimeout(cherche, 500);
+});
 // Variation affichée en haut de la fiche (ficheDelta) : la même que la courbe « 1 mois » dessous et que « Ça bouge » (evolDe).
 // Version montrée par la carte 3D (choix « Normale / Reverse », fiche-reflets.js) : la cote du haut de la fiche et du dos
 // suit cette version (15/12/2026 : « ça ne change pas le prix si je le passe en reverse »)
@@ -299,7 +317,7 @@ function viewCard(key, params) {
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>
   </div>`;
   // Un seul bloc change d'un onglet à l'autre (24/12/2026) : même place, même hauteur ; les offres et les autres cartes restent dessous.
-  const pli = (titre, html) => html ? `<details class="fc-pli"><summary><b>${titre}</b></summary><div class="fc-pli-c">${html}</div></details>` : '';
+  const pli = (titre, html, ouvert) => html ? `<details class="fc-pli"${ouvert ? ' open' : ''}><summary><b>${titre}</b></summary><div class="fc-pli-c">${html}</div></details>` : '';
   const cote = c.p && (!PKM || quote(c));
   const prixTab = cote ? `<div class="fc-lignes fc-hist" id="hist" data-cm="${c.cm || ''}" data-key="${esc(c.key)}">${c.cm ? '<div class="small">Chargement de l’historique…</div>' : '<div class="small">Pas d’historique : cette carte n’est pas sur Cardmarket.</div>'}</div>
     ${pli(tr('Détail de la cote'), (PKM ? coteSection(c) : priceSection(c)) + '<div id="hist-notes"></div>' + (PKM ? guideLinks([['valeur-carte', 'Combien vaut ta carte ?']]) : ''))}` : priceSection(c);
@@ -318,7 +336,7 @@ function viewCard(key, params) {
     ${imgLangs}
     <div class="setrow fc-rangee" data-key="${esc(c.key)}">${rangeeEnvie(c.key)}</div>
   </div>
-  ${pli(tr('À savoir'), aSavoir(c) + knownErrors(c))}
+  ${pli(tr('À savoir'), aSavoir(c) + knownErrors(c), ficheSavoir === c.key)}
   ${c.x || !names ? '' : pli(tr('Noms selon la langue'), names)}
   ${authGuide(c)}`;
   const q0 = PKM ? quote(c) : null, basV = pf(c, 'low'), sites = window.CallItVendre ? CallItVendre.sites() : [];

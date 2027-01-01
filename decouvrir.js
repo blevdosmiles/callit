@@ -155,12 +155,12 @@
   };
   // Produits d'une sortie, avec le pictogramme de leur sorte (pas de photo : les visuels ne sont pas encore publiés)
   const sorteProduit = n => /présentoir|display/i.test(n) ? 'Displays' : /élite|elite/i.test(n) ? 'ETB' : /blister/i.test(n) ? 'Blisters' : /deck/i.test(n) ? 'Decks' : /tin\b|boîte métal/i.test(n) ? 'Tins' : /booster/i.test(n) ? 'Boosters' : 'Coffrets';
-  function fiche({ c, mur, sorte, droite, titre, corps, src, bouton, href, part }) {
+  function fiche({ c, mur, sorte, droite, titre, corps, src, bouton, href, vise, geste, part }) {
     const m = mur || murCarte(c);
     return `<article class="dc-fi"><div class="dc-murw so-scene dc-scene"><div class="aa-bg" aria-hidden="true"></div>${m}${c ? heartBtn(c.key) : ''}</div><div class="dc-cartel">
       <p class="dc-sorte"><b>${esc(tr(sorte))}</b><span>${esc(droite || '')}</span></p>
       <h2 class="dc-titre">${titre}</h2>${corps || ''}${src ? `<p class="dc-src">${src}</p>` : ''}
-      <div class="dc-acts">${bouton ? `<a class="btn primary" href="${href}">${esc(tr(bouton))}</a>` : ''}<span class="grow"></span>${part ? partager(part[0], part[1]) : ''}</div></div></article>`;
+      <div class="dc-acts">${geste || ''}${bouton ? `<a class="btn primary" href="${href}"${vise ? ` data-vise="${vise}"` : ''}>${esc(tr(bouton))}</a>` : ''}<span class="grow"></span>${part ? partager(part[0], part[1]) : ''}</div></div></article>`;
   }
   const ok = c => c && hasImg(c) && !isHidden(c);
   const urlCarte = c => location.origin + location.pathname + carteHref(c);
@@ -209,7 +209,7 @@
     const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
     return fiche({ c, mur: Z && Z[ie] ? murCarte(c, Z[ie]) : null, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(elide(F((l => l ? l[hache(cardName(c) + '|' + ie) % l.length] : '{0} : erreur connue')(TITRE_ERR[e[0]]), cardName(c)))),
       corps: `<p class="dc-p">${esc(e[3])}</p>${vraiesPhotos(ie)}`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
-      bouton: 'Vérifier la mienne', href: carteHref(c), part: [urlCarte(c), cardName(c)] });
+      bouton: 'Vérifier la mienne', href: carteHref(c), vise: 'erreur', part: [urlCarte(c), cardName(c)] });
   }
   /* Caméo : un ou plusieurs Pokémon dans l'illustration d'une carte, sans en être le sujet (liste de RotomAmiti, data/cameos.json).
      12/12/2026 : « toujours la même phrase, ça se voit que c'est l'IA », « il se cache, mais en vrai il est au premier
@@ -344,7 +344,7 @@
     const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(surSite(ph.p[n]))}" alt="" loading="lazy">${typeof SEAL_ICON === 'function' ? `<span class="dc-prod-r">${SEAL_ICON(sorteProduit(n), 20)}</span>` : ''}` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
     return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),
       corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${vign(n)}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
-      bouton: 'Me prévenir', href: '#/sorties', part: [location.origin + location.pathname + '#/sorties', nom] });
+      ...(s.d.length > 7 && window.CallItSorties ? { geste: CallItSorties.rappel(s.id) } : { bouton: 'Voir la sortie', href: '#/sorties' }), part: [location.origin + location.pathname + '#/sorties', nom] });
   }
 
   // Cartes qui se suivent (ensembles.js, 15/12/2026) : un groupe officiel posé comme sur une page de classeur
@@ -359,7 +359,7 @@
         : ['Ces {0} cartes se suivent', 'Ces {0} cartes forment un seul dessin', 'Mets ces {0} cartes côte à côte'])[hache(c.key) % 3], n)),
       corps: `<p class="dc-p">${esc(p)}${g.a ? ' ' + esc(F('Illustrées par {0}.', g.a)) : ''}</p>`,
       src: `${esc(tr('Source :'))} <a href="https://bulbapedia.bulbagarden.net/wiki/${g.t === 'h' ? 'Narrative_illustration' : 'Combined_illustration'}" target="_blank" rel="noopener">Bulbapedia</a>`,
-      bouton: 'Voir les cartes', href: '#/carte/' + encodeURIComponent(c.key), part: [urlCarte(c), F('Ces {0} cartes se suivent', n)] });
+      bouton: 'Voir les cartes', href: '#/carte/' + encodeURIComponent(c.key), vise: 'suite', part: [urlCarte(c), F('Ces {0} cartes se suivent', n)] });
   }
 
   const FICHES = { erreur: ficheErreur, cameo: ficheCameo, artiste: ficheArtiste, sortie: ficheSortie, ensemble: ficheEnsemble };
