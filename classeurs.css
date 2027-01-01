@@ -189,10 +189,6 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .mc-eventail img { width: 100%; display: block; }
 .mc-prop .mc-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mc-prop-b { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
-.mc-fmt label { display: inline-flex; }
-.mc-fmt label input { position: absolute; opacity: 0; pointer-events: none; }
-.mc-fmt label span { min-height: var(--h-s); display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-s); font-weight: 600; cursor: pointer; }
-.mc-fmt label input:checked + span { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .tile .mt.pour { color: var(--gain); font-weight: 600; }
 /* couverture : photo telle quelle, le pixel art posé dessus (13/12) */
 .mc-cover.a-dessin .mc-cover-px { position: relative; }
@@ -268,3 +264,13 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .pr-cadre i:nth-child(3) { left: -16px; bottom: -16px; cursor: nesw-resize; }
 .pr-cadre i:nth-child(4) { right: -16px; bottom: -16px; cursor: nwse-resize; }
 .pr-recadre input[type="range"] { flex: 1; max-width: 420px; accent-color: var(--gain); min-height: 32px; }
+/* Scanner un classeur (01/01/2027) : des choix dessinés */
+.mc-scan { gap: 16px; padding-bottom: 16px; }
+.mc-scan .btns { margin-top: 0; }
+.mc-dess { display: flex; gap: 8px; }
+.mc-dess label { position: relative; flex: 1; min-width: 0; cursor: pointer; }
+.mc-dess input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.mc-dess span { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border-radius: 12px; background: var(--chip); font-size: var(--t-s); font-weight: 600; text-align: center; }
+.mc-dess svg { height: 40px; width: auto; }
+.mc-dess input:checked + span { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
+.mc-dess input:focus-visible + span { outline: 2px solid var(--gain); outline-offset: 2px; }

@@ -195,13 +195,14 @@ function yearPop(ligne) {
   };
   pas();
 }
-function setBrowser(params) {
+// compte : sur « Cocher un set » (collection.js), ce qui s'écrit sous chaque collection ; ses liens mènent à #/set/<i> et non à la Recherche
+function setBrowser(params, compte) {
   const ja = params.get('zone') === 'japon', tops = setTops();
-  const sets = DB.sets.map((st, i) => [st, i]).filter(([st, i]) => !st.x && st.date && tops.has(i) && (st.reg === 'ja') === ja)
-    .sort((a, b) => b[0].date.localeCompare(a[0].date));
+  const sets = DB.sets.map((st, i) => [st, i]).filter(([st, i]) => !st.x && (st.date || compte) && tops.has(i) && (st.reg === 'ja') === ja) // sans date (sets japonais) : « Autres », à cocher aussi
+    .sort((a, b) => (b[0].date || '').localeCompare(a[0].date || ''));
   if (!sets.length) return '';
   const nJa = DB.sets.filter((st, i) => !st.x && st.reg === 'ja' && tops.has(i)).length;
-  const Y = new Map(); for (const x of sets) { const y = year(x[0]); if (!Y.has(y)) Y.set(y, []); Y.get(y).push(x); }
+  const Y = new Map(); for (const x of sets) { const y = x[0].date ? year(x[0]) : F('Autres'); if (!Y.has(y)) Y.set(y, []); Y.get(y).push(x); }
   const years = [...Y.keys()];
   const zk = ja ? 'j' : 'i'; if (!SET_OPEN) SET_OPEN = new Set(); if (!SET_OPEN.has(zk)) { SET_OPEN.add(zk); SET_OPEN.add(zk + 'y:' + years[0]); }
   const chev = o => `<svg class="seal-chev${o ? ' on' : ''}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
@@ -216,12 +217,12 @@ function setBrowser(params) {
     return !im.length ? '' : `<span class="year-pics${l.length ? '' : ' cartes'}" aria-hidden="true">${im.map(marque).join('')}</span>`; };
   // Sous le titre « Par collection », le mot ne se répète pas : « McDonald's 2026 », « Classique 30e Anniversaire », qui tiennent mieux sur une ligne
   const court = st => setName(st).replace(/^Collection (?=[A-ZÉ])/, '');
-  const q = v => { const u = new URLSearchParams(params); v ? u.set('zone', v) : u.delete('zone'); return '#/recherche?' + u; };
+  const q = v => { const u = new URLSearchParams(params); v ? u.set('zone', v) : u.delete('zone'); return (compte ? '#/set?' : '#/recherche?') + u; };
   // « International / Asie » à droite du titre : sur leur propre ligne, elles faisaient descendre la liste pour Pokémon seulement
-  return `<div class="sect between set-tete"><h2 class="h2">${F('Par collection')}</h2>${nJa ? `<div class="chips"><a class="chip ${!ja ? 'on' : ''}" href="${q('')}">${F('International')}</a><a class="chip ${ja ? 'on' : ''}" href="${q('japon')}">${F('Asie')}</a></div>` : ''}</div>
+  return `<div class="sect between set-tete"><h2 class="h2">${F(compte ? 'Tous les sets' : 'Par collection')}</h2>${nJa ? `<div class="chips"><a class="chip ${!ja ? 'on' : ''}" href="${q('')}">${F('International')}</a><a class="chip ${ja ? 'on' : ''}" href="${q('japon')}">${F('Asie')}</a></div>` : ''}</div>
   ${years.map(y => { const k = zk + 'y:' + y, o = SET_OPEN.has(k), xs = Y.get(y);
     // Une année et ses collections dans un seul bloc ; ses logos ne se voient que repliée
-    return `<div class="set-an"><button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span>${o ? '' : pics(k, xs)}</button>${o ? `<div class="seal-colls">${xs.map(([st, i]) => tuileSet(st, i, tops.get(i), court(st))).join('')}</div>` : ''}</div>`; }).join('')}`;
+    return `<div class="set-an"><button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span>${o ? '' : pics(k, xs)}</button>${o ? `<div class="seal-colls">${xs.map(([st, i]) => tuileSet(st, i, tops.get(i), court(st), compte)).join('')}</div>` : ''}</div>`; }).join('')}`;
 }
 
 // Exemples de recherche des autres jeux : les noms des cartes les plus cotées du jeu ouvert (les exemples Pokémon

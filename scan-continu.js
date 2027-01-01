@@ -1126,9 +1126,9 @@
      langues ou globe, sigle de l'état), qui s'ouvrent au toucher ; dessous une ligne, le total à gauche et le nombre à droite. */
   const totalCam = () => `<b class="num sc-sum">${ownMoney(total())}</b><span class="small">${esc(nCards(live().length))}</span>`;
   const GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
-  function reglagesHtml() {
+  function reglagesHtml(geste = 'data-sc="setup"') {
     const ls = SS.langs.length ? SS.langs : SS.lang ? [SS.lang] : [], nom = ls.length ? ls.map(langName).join(', ') : tr('Langue automatique');
-    return `<button class="sc-regl" data-sc="setup" title="${esc(nom + ' · ' + condName(SS.cond))}" aria-label="${esc(tr('Réglages du scan') + ' : ' + nom + ', ' + condName(SS.cond))}">${ls.length ? `<span class="sc-dr">${ls.slice(0, ls.length > 2 ? 1 : 2).map(l => langFlag(l) || esc(langName(l))).join('')}${ls.length > 2 ? `<b>+${ls.length - 1}</b>` : ''}</span>` : GLOBE}<i style="--c:${COND_COL[SS.cond]};--t:${COND_TXT[SS.cond] || '#fff'}">${SS.cond}</i></button>`;
+    return `<button class="sc-regl" ${geste} title="${esc(nom + ' · ' + condName(SS.cond))}" aria-label="${esc(tr('Réglages du scan') + ' : ' + nom + ', ' + condName(SS.cond))}">${ls.length ? `<span class="sc-dr">${ls.slice(0, ls.length > 2 ? 1 : 2).map(l => langFlag(l) || esc(langName(l))).join('')}${ls.length > 2 ? `<b>+${ls.length - 1}</b>` : ''}</span>` : GLOBE}<i style="--c:${COND_COL[SS.cond]};--t:${COND_TXT[SS.cond] || '#fff'}">${SS.cond}</i></button>`;
   }
   const meta = it => `${langueH(it.lang)} ${etatH(it.cond || SS.cond, true)}`;
   // Photos prises, pas encore reconnues : elles attendent en haut de la liste
@@ -1292,6 +1292,7 @@
   function drawAsk() { if (AUTO) drawHint(); const el = root && root.querySelector('#sc-ask'); if (el) { const h = askHtml(); el.innerHTML = h; el.classList.toggle('on', !!h); } const dec = root && root.querySelector('.sc-dec'); if (dec) dec.disabled = !!V.ask; }
 
   /* ---------- Actions ---------- */
+  function fermer() { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } if (SS.pourLive) { SS.pourLive = false; saveS(); } if (navDepth > 0) { goingBack = true; history.back(); } else location.hash = '#/'; }
   function nouvelleSession() {
     videFile(); V.rarOuv = null; SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; if (enPages()) CallItPages.vider(); } saveS();
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 });
@@ -1331,7 +1332,7 @@
     if (a === 'guide') { e.preventDefault(); openGuide(); return; }
     if (a === 'gsel') { GSEL = el.dataset.v; const box = el.closest('.sc-guidebox'); if (box) box.innerHTML = guideHtml(); return; }
     if (!isScan()) return;
-    if (a === 'close') { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } if (SS.pourLive) { SS.pourLive = false; saveS(); } if (navDepth > 0) { goingBack = true; history.back(); } else location.hash = '#/'; }
+    if (a === 'close') fermer();
     else if (a === 'clvide' && SS.cl) { SS.cl.vides = (SS.cl.vides || []).concat(caseCourante()); SS.cl.force = null; saveS(); drawCam(); }
     else if (a === 'clcase' && SS.cl) { SS.cl.force = +el.dataset.v; saveS(); drawCam(); }
     else if (a === 'clordre' && SS.cl) { SS.cl.ordre = SS.cl.ordre === 'main' ? 'S' : 'main'; SS.cl.force = null; saveS(); drawCam(); }
@@ -1463,7 +1464,7 @@
       document.title = tr('Ajouter des cartes') + ' · CallIt!';
       if (!PKM) { location.hash = '#/'; return true; }
       if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return true; }
-      if ((V.view === 'cam' && !SS.pourLive && !V.direct) || V.view === 'page') V.view = 'setup'; V.direct = false; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
+      if ((V.view === 'cam' && !SS.pourLive || V.view === 'page') && !V.direct) V.view = 'setup'; V.direct = false; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
       mount();
       return true;
     }
@@ -1475,8 +1476,8 @@
   function classeur(o) {
     if (window.CallItPages) CallItPages.vider();
     videFile(); SS.items = []; SS.cl = { page: !!o.page, pages: [], id: o.id, nom: o.nom, format: FMT[o.format] ? o.format : '3x3', debut: Math.max(0, o.debut | 0), ordre: o.ordre === 'main' ? 'main' : 'S', vides: [], force: null };
-    saveS(); Object.assign(V, { ask: null, again: null, hint: '', pop: null, ref: null, lastSig: null }); V.view = 'setup';
-    if (isScan()) draw(); else location.hash = '#/scan';
+    nouvelleSession(); V.view = vueScan(); // la caméra tout de suite (01/01/2027) ; langue et état sont dans le bouton du haut
+    if (isScan()) draw(); else { V.direct = true; location.hash = '#/scan'; }
   }
   // Scanner les cartes d'un live (lives.js) : nouvelle session, caméra tout de suite, fin = « Ajouter au live »
   function pourLive() {
@@ -1497,5 +1498,5 @@
     SS.cl = null; SS.pourLive = false; nouvelleSession(); V.view = 'cam';
     if (isScan()) draw(); else { V.direct = true; location.hash = '#/scan'; }
   }
-  window.CallItScanAlbum = { cartes, onText, add, FILE, DOUTE, lirePhoto, traiter, corrections, SIGLES, demandeLangue, answer, caseLue, caseChoisie, langueADemander, langueDite, langName, saveS, draw, jumelle, permises, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, byCode, classeur, pourLive };
+  window.CallItScanAlbum = { cartes, fermer, reglages: reglagesHtml, onText, add, FILE, DOUTE, lirePhoto, traiter, corrections, SIGLES, demandeLangue, answer, caseLue, caseChoisie, langueADemander, langueDite, langName, saveS, draw, jumelle, permises, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, byCode, classeur, pourLive };
 })();
