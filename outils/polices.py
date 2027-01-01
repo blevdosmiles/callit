@@ -5,8 +5,8 @@ Pourquoi : la feuille de Google Fonts bloquait le premier affichage (un serveur 
 et chaque visite envoyait l'adresse IP du visiteur à Google (problème RGPD relevé en Europe).
 
 Ce script part des polices officielles (dépôt google/fonts, licence SIL OFL 1.1) et garde seulement ce que l'appli utilise :
-- Fraunces (titres) : graisses 500 à 700, taille optique 9 à 144, réglages SOFT 0 et WONK 1 (ceux que servait Google) ;
-- Geist (texte) : graisses 400 à 700.
+- Fraunces (tous les textes depuis le 01/01/2027, choix de Jérémie) : graisses 400 à 700, taille optique 9 à 144, réglages SOFT 0 et WONK 1 (ceux que servait Google) ;
+- Geist (ancienne police des textes) : graisses 400 à 700. Plus utilisée ; ses fichiers restent servis pour les mails déjà envoyés.
 Deux fichiers par police : « latin » (français, anglais, allemand, espagnol, italien…) et « latin-ext » (autres langues
 d'Europe), chargé seulement si une page en a besoin (unicode-range dans styles.css).
 
@@ -25,7 +25,7 @@ SOURCES = {
     'geist': 'https://github.com/google/fonts/raw/main/ofl/geist/Geist%5Bwght%5D.ttf',
 }
 AXES = {
-    'fraunces': {'SOFT': 0, 'WONK': 1, 'wght': (500, 700)},
+    'fraunces': {'SOFT': 0, 'WONK': 1, 'wght': (400, 700)},
     'geist': {'wght': (400, 700)},
 }
 # Mêmes découpes que Google Fonts
@@ -63,6 +63,11 @@ def fabriquer(nom, chemin=None):
         s.subset(f)
         # Découpe d'abord, réglage des axes ensuite (dans l'autre ordre, fontTools perd des glyphes composés)
         f = instancer.instantiateVariableFont(f, AXES[nom])
+        if nom == 'fraunces' and part == 'latin':
+            # Fraunces n'a pas l'espace fine insécable des grands nombres (« 18 127 € ») : sans elle, chaque téléphone prend la sienne, parfois presque nulle
+            for t in f['cmap'].tables:
+                if t.isUnicode():
+                    t.cmap.update({c: t.cmap[0xA0] for c in (0x2009, 0x202F)})
         sortie = os.path.join(RACINE, f'{nom}-{part}.woff2')
         f.flavor = 'woff2'
         f.save(sortie)

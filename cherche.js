@@ -73,7 +73,7 @@
   function drawWant(cv, c, w, img, k = 1) {
     const W = 1080 * k, H = 1200 * k; cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.save(); g.scale(k, k);
-    const SER = 'Fraunces, Georgia, serif', SAN = 'Geist, system-ui, sans-serif';
+    const SER = 'Fraunces, Georgia, serif', SAN = 'Fraunces, system-ui, sans-serif';
     g.fillStyle = '#ebebe8'; g.fillRect(0, 0, 1080, 1200); // couleurs de l'appli, vert CallIt! en touches
     g.fillStyle = '#16161a'; g.fillRect(0, 0, 1080, 150);
     g.fillStyle = '#ffffff'; g.font = `700 64px ${SER}`; g.textBaseline = 'middle'; g.fillText(tr('Je cherche'), 64, 78);

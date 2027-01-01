@@ -69,7 +69,7 @@
 .aa-loupe-i{position:absolute;left:0;top:0;background-size:100% 100%;background-repeat:no-repeat;transition:translate .6s cubic-bezier(.5,0,.2,1)}
 .aa-loupe::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),transparent 38%),radial-gradient(circle,transparent 62%,rgba(0,0,0,.18))}
 /* défauts trouvés par l'analyse */
-.aa-pin{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;z-index:7;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 10px rgba(0,0,0,.35);background:rgba(20,20,24,.82);color:#fff;font:700 11px/17px var(--sans,Geist,system-ui);text-align:center;transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.aa-pin{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;z-index:7;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 10px rgba(0,0,0,.35);background:rgba(20,20,24,.82);color:#fff;font:700 11px/17px var(--sans);text-align:center;transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
 .aa-pin.on{transform:scale(1)}
 /* sous la table */
 .aa-foot{position:absolute;left:0;right:0;bottom:0;z-index:9;padding:36px 14px 16px;color:#fff;background:linear-gradient(rgba(6,6,12,0),rgba(6,6,12,.72) 42%)}

@@ -82,7 +82,7 @@
   .vc-loupe.vc-attend i.sel, .vc #ctrwrap.vc-attend .ctr-line.sel { animation: vc-attend .7s ease-in-out infinite alternate; }
 }
 .vg-lz { position: absolute; right: 4px; bottom: 4px; z-index: 5; display: flex; gap: 4px; }
-.vg-lz button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(20, 20, 20, .62); color: #fff; font: 600 20px/1 Geist, system-ui, sans-serif; } .vg-lz button:disabled { opacity: .4; }
+.vg-lz button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(20, 20, 20, .62); color: #fff; font: 600 20px/1 Fraunces, Georgia, serif; } .vg-lz button:disabled { opacity: .4; }
 .vg-cotes { grid-column: 1 / -1; justify-self: center; } .vg-cotes button { padding: 0 12px; }
 .vg-pas { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 8px; }
 .vg-fin .vg-f { width: 88px; height: 44px; padding: 0; font-size: 18px; }

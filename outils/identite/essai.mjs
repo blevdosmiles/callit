@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import * as REGLES from './regles.mjs';
+import { visibles } from './visibles.mjs';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node-tools/node_modules/playwright'); }
 const A = process.argv.slice(2), ecran = A[0], opt = (k, d) => { const i = A.indexOf('--' + k); return i < 0 ? d : A[i + 1]; }, tous = k => A.flatMap((x, i) => x === '--' + k ? [A[i + 1]] : []);
@@ -127,6 +128,8 @@ async function photo(vue, quand) {
   await page.waitForTimeout(500);
   const vu = []; // les pages ouvertes dans un cadre (guides, accessoires, salle 3D) comptent aussi : leurs polices y manquaient
   for (const c of page.frames()) if (c === page.mainFrame() || await c.frameElement().then(e => e.isVisible()).catch(() => false)) vu.push(...await c.evaluate(releve, REGLES).catch(() => []));
+  const net = (await page.screenshot({ timeout: 60000 })).toString('base64'); // chaque bouton se voit, se lit, se touche : mesuré sur la photo
+  for (const x of await page.evaluate(visibles, [net, REGLES.VISIBLES]).catch(e => { erreurs.add('visibles : ' + String(e).slice(0, 160)); return []; })) if (tel || !x.quoi.startsWith('se touche')) vu.push([`visible|${x.ou}|${x.texte}|${x.quoi.split(',')[0].replace(/\d+ × \d+ px/, '')}`, { niveau: x.quoi.startsWith('texte') ? 'refus' : 'à voir', ou: x.ou, quoi: 'bouton : ' + x.quoi, texte: x.texte, n: 1 }]);
   const compte = tel ? await page.evaluate(densite).catch(() => null) : null;
   const f = path.join(sortie, `${vue}-${quand}.png`);
   const H = +opt('haut', 0); if (H) { await page.setViewportSize({ width: w, height: H }); await page.waitForTimeout(700); }

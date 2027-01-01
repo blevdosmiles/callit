@@ -26,16 +26,16 @@ export function dessinerEtiquette({ etq, note, sous, est }, teinte, cadre) {
     const pol = px => { g.font = `700 ${px}px Fraunces, Georgia, serif`; const m = g.measureText(note); return { m, l: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent }; };
     const r = pol(100), q = pol(100 * Math.min(124 / r.h, 180 / r.l)); g.fillText(note, D - q.l + q.m.actualBoundingBoxLeft, 80 + (q.m.actualBoundingBoxAscent - q.m.actualBoundingBoxDescent) / 2); fin = D - q.l - 24;
   }
-  const L = fin - X, ligne = (t, poids, px, min, y) => { if (!t) return; let f = px; do g.font = `${poids} ${f}px Geist, sans-serif`; while (g.measureText(t).width > L && --f >= min); g.fillText(t, X, y, L); };
+  const L = fin - X, ligne = (t, poids, px, min, y) => { if (!t) return; let f = px; do g.font = `${poids} ${f}px Fraunces, Georgia, serif`; while (g.measureText(t).width > L && --f >= min); g.fillText(t, X, y, L); };
   if (sous && sous.length) {
     ligne(E.nom, 700, 42, 20, 54); ligne(est ? [E.num, est].filter(Boolean).join(', ') : [E.set, E.num].filter(Boolean).join(' '), 500, 21, 15, 84);
-    let f = 16; const larg = () => { g.font = `500 ${f}px Geist, sans-serif`; return sous.map(x => g.measureText(x[0]).width); }; let l = larg(); const tot = () => l.reduce((a, v) => a + v, 0);
+    let f = 16; const larg = () => { g.font = `500 ${f}px Fraunces, Georgia, serif`; return sous.map(x => g.measureText(x[0]).width); }; let l = larg(); const tot = () => l.reduce((a, v) => a + v, 0);
     while (tot() + 10 * (sous.length - 1) > L && f > 11) { f -= .5; l = larg(); }
     const esp = sous.length > 1 ? Math.max(6, Math.min(26, (L - tot()) / (sous.length - 1))) : 0; let x = X;
-    sous.forEach(([nom, n], i) => { g.font = '700 25px Geist, sans-serif'; g.fillText(n, x, 121); g.font = `500 ${f}px Geist, sans-serif`; g.fillText(nom, x, 141); x += l[i] + esp; });
+    sous.forEach(([nom, n], i) => { g.font = '700 25px Fraunces, Georgia, serif'; g.fillText(n, x, 121); g.font = `500 ${f}px Fraunces, Georgia, serif`; g.fillText(nom, x, 141); x += l[i] + esp; });
   } else if (!note) { // aucune note : le nom prend toute la place, le numéro va au bout de la ligne
-    ligne(E.nom, 700, 64, 24, 86); g.font = '500 26px Geist, sans-serif'; const n = E.num ? g.measureText(E.num).width : 0; g.textAlign = 'right'; g.fillText(E.num || '', fin, 128); g.textAlign = 'left';
-    const t = [E.set, E.annee].filter(Boolean).join(' '), l = L - n - 16; let f = 26; while (g.measureText(t).width > l && f > 15) g.font = `500 ${--f}px Geist, sans-serif`; g.fillText(t, X, 128, l);
+    ligne(E.nom, 700, 64, 24, 86); g.font = '500 26px Fraunces, Georgia, serif'; const n = E.num ? g.measureText(E.num).width : 0; g.textAlign = 'right'; g.fillText(E.num || '', fin, 128); g.textAlign = 'left';
+    const t = [E.set, E.annee].filter(Boolean).join(' '), l = L - n - 16; let f = 26; while (g.measureText(t).width > l && f > 15) g.font = `500 ${--f}px Fraunces, Georgia, serif`; g.fillText(t, X, 128, l);
   } else { ligne(E.nom, 700, 42, 20, 68); ligne([E.set, E.annee].filter(Boolean).join(' '), 500, 22, 15, 101); ligne([E.num, est].filter(Boolean).join(', '), 500, 22, 15, 130); }
   return c;
 }
