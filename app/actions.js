@@ -215,6 +215,6 @@ document.addEventListener('submit', e => {
   }
   if (fm === 'cptcode') { e.preventDefault(); compteValider(e.target); return; }
   if (e.target.dataset.act === 'testeur') { e.preventDefault(); sendTester(e.target); return; }
-  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { acctTesteur = ''; if (e.target.testeur && e.target.testeur.checked) { acctTesteur = testerOsAppareil(); inscrireTesteur(v.toLowerCase(), acctTesteur); } sendMagicLink(v, x).then(r => { if (r && r !== 'inconnu') { toast(compteErreur(r, v)); return; } render(); if (!r) codeVise(); }); } return; }
+  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { const f = e.target; sendMagicLink(v, x).then(r => { if (r && r !== 'inconnu') { toast(compteErreur(r, v)); return; } if (!r) testerNote(f, v); render(); if (!r) codeVise(); }); } return; }
   if (e.target.dataset.act !== 'search') return; e.preventDefault(); const i = e.target.querySelector('input'); i.blur();
 });
