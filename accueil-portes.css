@@ -308,7 +308,9 @@
   .hb-l .acct-b { flex-direction: row; align-items: center; justify-content: space-between; padding: 16px 56px 16px 28px; }
   .home-head .dp { max-width: none; margin-top: 16px; display: flex; flex-wrap: wrap; column-gap: 28px; padding: 20px 28px 12px; }
   .home-head .dp-h, .home-head .dp-bar { flex: 1 0 100%; }
-  .home-head .dp-l { flex: 1 1 0; min-width: 0; align-items: flex-start; border-top: 0; padding: 12px 0; }
+  /* Le numéro et la flèche sont centrés sur le texte du pas, comme au téléphone (02/01/2027 : calé en haut, le numéro était « un peu au-dessus »
+     du texte, de 6 px). */
+  .home-head .dp-l { flex: 1 1 0; min-width: 0; border-top: 0; padding: 12px 0; }
 }
 .acr-w .cimg { padding: 0 !important; background: none; }
 .hb-l > .sect:first-child { padding-top: 12px; }

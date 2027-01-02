@@ -24,14 +24,18 @@
 /* « Pour bien commencer » (13/12/2026) : trois premiers pas à cocher */
 .dp { margin-top: 14px; background: var(--surface); border-radius: var(--r-m); padding: 14px 14px 6px; box-shadow: 0 1px 0 var(--line); transition: opacity .2s, transform .2s; }
 .dp.dp-sort { opacity: 0; transform: translateY(-6px); }
-.dp-h { display: flex; align-items: center; gap: 10px; }
+/* En-tête : écart de 8 px, et 4 px pris sur la marge de droite quand la place manque. À 360 px de large, « Pour bien commencer »
+   passait sur deux lignes à 4 px près (02/01/2027 : « une ligne quand c'est possible toujours »). */
+.dp-h { display: flex; align-items: center; gap: 8px; margin-right: -4px; }
 .dp-h h2 { margin: 0; font-family: var(--serif); font-size: var(--t-l); font-weight: 600; }
 .dp-c { font-size: var(--t-s); color: var(--muted2); }
 .dp-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 13px; cursor: pointer; }
 .dp-bar { height: 4px; border-radius: 4px; background: var(--soft); margin: 10px 0 4px; overflow: hidden; }
 .dp-bar i { display: block; height: 100%; width: 100%; background: var(--gain); border-radius: 4px; transform: scaleX(0); transform-origin: left center; transition: transform .4s ease-out; }
 .dp-l { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; border-top: 1px solid var(--line-soft); }
-.dp-l:first-of-type { border-top: 0; }
+/* Pas de trait au-dessus du premier pas, qu'il soit fait ou à faire (02/01/2027 : un pas fait, en tête, gardait un trait collé sous la barre,
+   et le pas suivant perdait le sien). */
+.dp-bar + .dp-l { border-top: 0; }
 .dp-l .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .dp-l b { font-size: var(--t-m); font-weight: 600; }
 .dp-n { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-s); font-weight: 700; background: var(--soft); color: var(--muted); }
