@@ -60,11 +60,11 @@
       plus: { figurines: !!c.figurines && pkm.length > 0, peluches: !!c.peluches && pkm.length > 0, protections: oui('protections') } };
   }
   const cartesArtiste = n => { const a = artistIndex().byKey.get(illKey(n)); return a ? CARDS.filter(c => a.idx.has(c.i)) : []; };
-  const bouton = () => (wish.items.some(x => gameOf(x.key) === GAME) ? `<button type="button" class="btn small soft lk-part" data-lk="part" aria-expanded="${ouvert}"${ouvert ? ' style="visibility:hidden"' : ''}>${icon('share', 16)} ${esc(F('Partager'))}</button>` : '');
+  const bouton = () => (wish.items.some(x => gameOf(x.key) === GAME) ? `<button type="button" class="btn small lk-part" data-lk="part" aria-expanded="${ouvert}"${ouvert ? ' style="visibility:hidden"' : ''} aria-label="${esc(F('Envoyer ma liste de cadeaux'))}">${icon('cadeau', 16)} ${esc(F('Cadeaux'))}</button>` : '');
   function panneau() {
     if (!ouvert) return '';
     const f = dossierOuvert(), nom = nomme(f), lien = liens()[cleLien(f)];
-    return `<div class="pad lk-pli"><div class="panel lk-pan"><div class="lk-th"><h2>${esc(nom ? F('Partager « {0} » et aussi…', nom) : F('Partager mes envies et aussi…'))}</h2><button type="button" class="lk-x" data-lk="part" aria-label="${esc(F('Fermer'))}">${CROIX}</button></div>
+    return `<div class="pad lk-pli"><div class="panel lk-pan"><div class="lk-th"><h2>${esc(nom ? F('Partager « {0} » et aussi…', nom) : F('Ma liste de cadeaux, avec aussi…'))}</h2><button type="button" class="lk-x" data-lk="part" aria-label="${esc(F('Fermer'))}">${CROIX}</button></div>
       <div class="lk-cases">${cases().map(([id, t, on]) => `<button type="button" data-lk="case" data-v="${esc(id)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? COCHE : ''}${esc(t)}</button>`).join('')}</div>
       <div class="lk-env">${lien ? '' : `<input class="lk-nom" maxlength="24" autocomplete="given-name" value="${esc(load('listeNom', '') || '')}" placeholder="${esc(F('Ton prénom'))}" aria-label="${esc(F('Ton prénom'))}">`}<button type="button" class="btn primary" data-lk="copier">${esc(F('Copier le lien'))}</button><button type="button" class="btn soft" data-lk="envoyer"${lien ? '' : ` aria-label="${esc(F('Envoyer'))}"`}>${icon('share', 16)}${lien ? ' ' + esc(F('Envoyer')) : ''}</button>${lien ? `<button type="button" class="lk-stop" data-lk="stop">${esc(F('Arrêter'))}</button>` : ''}</div></div></div>`;
   }

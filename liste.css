@@ -2,6 +2,7 @@
    Écarts en multiples de 4. Toutes les classes commencent par lk-. */
 .top:has(.lk-part) .title { flex: 1 1 auto; min-width: 0; }
 .lk-part { margin-left: auto; flex: none; }
+@media (max-width: 379px) { .top:has(.lk-part) { gap: 8px; } .top:has(.lk-part) .title { font-size: var(--t-xl); white-space: nowrap; } }
 .lk-pan { padding: 12px 14px 14px; margin: 0 0 12px; }
 .lk-th { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -6px 8px 0; }
 .lk-th h2, .lk-mg h2, .lk-tete h2 { font: 600 18px/1.25 var(--serif); margin: 0; }

@@ -49,7 +49,7 @@
       ['carte', 'carte', tr('Ajouter ma première carte'), tr('Ensuite : ta première carte'), PKM ? '#/scan' : '#/scanner', collection.length > 0, () => carte(cles)],
       ['mesure', 'loupe', tr('Analyser une carte'), tr('Ensuite : ta première analyse'), '#/scanner', mesuree(), () => carte(mes, cles)],
       PKM && ['prefs', 'etoile', tr('Choisir mes Pokémon'), tr('Ensuite : tes Pokémon'), '#/preferes', favs(), () => carte(CARDS.filter(c => dex.includes(String(c.dex))).sort((a, b) => (price(b) || 0) - (price(a) || 0)).slice(0, 12).map(c => c.key))],
-      ['envies', 'coeur', tr('Ajouter ma première envie'), tr('Ensuite : ta première envie'), '#/envies', wish.items.length > 0, () => carte(wish.items.map(x => x.key))],
+      ['envies', 'cadeau', tr('Faire ma liste de cadeaux'), tr('Ensuite : ta liste de cadeaux'), '#/envies', wish.items.length > 0, () => carte(wish.items.map(x => x.key))],
       PKM && ['style', 'palette', tr('Découvrir mon style'), tr('Ensuite : ton style'), '#/style/test', notes.length >= 15, () => carte(notes.sort((a, b) => b[1] - a[1]).map(x => x[0]))]
     ].filter(Boolean);
   }
