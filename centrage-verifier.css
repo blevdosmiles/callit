@@ -182,24 +182,15 @@ body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(s
 .vc-usure .vc-l { gap: 12px; margin-top: 4px; }
 .vc-usure .linkbtn { align-self: flex-start; }
 
-/* ---------- « Courbe » (02/01/2027, centrage-courbe.js) : cinq points par bord ---------- */
-.vc-courbe { display: none; height: 44px; padding: 0 12px; font-size: var(--t-m); }
-.vc-courbe[aria-pressed="true"] { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
-.vc-dit { grid-column: 1 / -1; text-align: center; display: none; } .vc-dit b { color: var(--ink); }
-.vc-peut .vc-courbe { display: inline-flex; }
-.vc-arc .vc-dit { display: grid; align-content: center; min-height: 2.9em; }
-.pad.vc.vg:has(.vc-arc) { --vg-reste: 484px; }
-.vc-arc .vc-loupe { cursor: grab; } .vc-arc .vc-loupe i, .vc-arc .ctr-line { display: none; }
-.vc-loupe svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: vc-arc-vient .24s ease both; }
-@keyframes vc-arc-vient { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .vc-loupe svg { animation: none; } }
-.vc-loupe path, .vc-arcs path { fill: none; stroke: var(--tb); stroke-width: 2; stroke-dasharray: 7 5; }
-.vc-loupe .c path, .vc-arcs .c { stroke: var(--tc); }
-.vc-loupe g { filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); } /* pointillé partout, même le trait choisi : on voit la bordure dessous */
-.vc-loupe circle { fill: var(--tb); stroke: rgba(0, 0, 0, .7); stroke-width: 1.5; } .vc-loupe .c circle { fill: var(--tc); }
-.vc-loupe circle.auto { fill: #1a1a1a; stroke: var(--tb); } .vc-loupe .c circle.auto { stroke: var(--tc); }
-.vc-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 0 .45px rgba(0, 0, 0, .95)); }
-.vc-arcs path { stroke-width: var(--tw); stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
-.vc-arcs .pt { stroke: #fff; stroke-width: 5; stroke-dasharray: none; stroke-linecap: round; } .vc-arcs .ici { stroke: var(--tc); stroke-width: 8; }
-.vc-ens .vg-photo { display: none; } .vc-ens .vc-loupe { grid-column: 1 / -1; justify-self: center; width: calc(var(--vg-loupe) * .7159); cursor: pointer; }
-.vc-ens .vg-lz { display: none; } .vc-ens .vc-loupe circle { stroke-width: 1; }
+/* ---------- Carte courbée (02/01/2027, centrage-courbe.js) : le même écran, avec des traits qui suivent le bord, des repères et la réglette ---------- */
+.vc-dit { grid-column: 1 / -1; display: none; text-align: center; } .vc-arc .vc-dit { display: block; }
+.pad.vc.vg:has(.vc-arc) { --vg-reste: 508px; }
+.vc-arc .ctr-line { display: none; } .vg-fin.vc-arc .vc-loupe i, .vg-fin.vc-arc .vc-loupe i.sel { background: none; } /* il ne reste que les languettes */
+.vc-tr { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .16s ease; } .vc-glisse .vc-tr { opacity: 0; transition: none; }
+.vc-tr path { fill: none; stroke: var(--tb); stroke-width: 2; stroke-dasharray: 7 5; filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); } .vc-tr .c { stroke: var(--tc); }
+.vc-tr .e { stroke-width: 1; stroke-dasharray: none; } .vc-tr circle { fill: var(--tb); stroke: rgba(0, 0, 0, .7); } .vc-tr circle.c { fill: var(--tc); }
+.vc-tr text { font: 600 var(--t-s)/1 var(--sans, inherit); fill: #fff; stroke: rgba(0, 0, 0, .7); stroke-width: 2; paint-order: stroke; }
+#ctrwrap .vc-tr path { stroke-width: var(--tw); stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; filter: none; } #ctrwrap .vc-tr .pt { stroke-width: 4; stroke-dasharray: none; stroke-linecap: round; }
+.vc-regle { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: var(--t-m); color: var(--ink); } .vc-avis { display: block; min-height: 1.45em; }
+.vc-regle input { flex: 0 1 200px; min-width: 0; height: 44px; margin: 0; accent-color: var(--gain); cursor: pointer; } .vc-regle b { min-width: 4em; text-align: left; }
+@media (max-width: 899px) and (max-height: 760px) { .pad.vc.vg:has(.vc-arc) { --vg-reste: 468px; } }
