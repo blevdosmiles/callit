@@ -230,7 +230,8 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 #app.qz-in.qz-flip .qz-q .qz-cadre { animation: qz-tourne .36s cubic-bezier(0, .55, .45, 1) both; }
 /* Un geste par type de question (geste(), quiz.js) : il remplace alors le tour de carte */
 #app.qz-in.qz-g .qz-q .qz-cadre, #app.qz-in.qz-g .qz-q .qz-duo { animation: none; }
-#app.qz-g .qz-loupe-ic { opacity: 0; }
+#app.qz-g .qz-loupe-ic, .qz-file .qz-loupe-ic { opacity: 0; }
+.qz-scene.qz-file { overflow: clip; }
 .qz-dos { position: absolute; border-radius: 4.5% / 3.2%; object-fit: cover; -webkit-backface-visibility: hidden; backface-visibility: hidden; transform-origin: 50% 50%; pointer-events: none; }
 @keyframes qz-tourne { from { transform: rotateY(-90deg); } to { transform: rotateY(0deg); } }
 #app.qz-in > *:not(.top):not(.tabs):nth-child(3) { animation-delay: .04s; }
