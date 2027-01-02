@@ -508,7 +508,7 @@
     const fins = straighten && RD.fin && RD.fin.src === RD.src && RD.q.every(p => RD.fin.q.some(z => Math.abs(p[0] - z[0]) < 0.0005 && Math.abs(p[1] - z[1]) < 0.0005));
     const img0 = CTR.img; // traits réglés à la main avant ce calage : ils le restent (ctrTouche)
     const face0 = CTR.side; // la face en cours peut changer pendant le chargement : la photo redressée ne va jamais sur l'autre face (16/12/2026)
-    img.onload = () => { if (CTR.side !== face0) { if (fin) fin(); return; } CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) { if (typeof ctrTouche === 'function' && ctrTouche(img0, keep)) ctrAuto(url, []); CTR.L = keep; } else { try { const mx = MARGIN / (1 + 2 * MARGIN) * 100, my = MARGIN / (RATIO + 2 * MARGIN) * 100; CTR.L = ctrDetect(img, straighten ? { x: mx, y: my, bords: fins ? [mx, 0, 0, 100 - mx, my, 0, 0, 100 - my] : null } : null);
+    img.onload = () => { if (CTR.side !== face0) { if (fin) fin(); return; } CTR.img = url; if (fins) { if (SURS.size > 12) SURS.clear(); SURS.add(url); } CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) { if (typeof ctrTouche === 'function' && ctrTouche(img0, keep)) ctrAuto(url, []); CTR.L = keep; } else { try { const mx = MARGIN / (1 + 2 * MARGIN) * 100, my = MARGIN / (RATIO + 2 * MARGIN) * 100; CTR.L = ctrDetect(img, straighten ? { x: mx, y: my, bords: fins ? [mx, 0, 0, 100 - mx, my, 0, 0, 100 - my] : null } : null);
         if (fins && RD.fin.cadre) { // cadre imprimé retrouvé avec le dessin : photo → photo à plat (%)
           const h = homography(RD.q.map(([x, y]) => [x * 1000, y * 1000]), [[mx, my], [100 - mx, my], [100 - mx, 100 - my], [mx, 100 - my]]), C = RD.fin.cadre.map(([x, y]) => { x *= 1000; y *= 1000; const z = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / z, (h[3] * x + h[4] * y + h[5]) / z]; });
           CTR.L[1] = C[0][0]; CTR.L[2] = C[1][0]; CTR.L[5] = C[2][1]; CTR.L[6] = C[3][1]; }
@@ -1983,6 +1983,7 @@
      paire de droites la mieux suivie dont les deux écarts se compensent. Le plastique n'a jamais son pendant de l'autre côté.
      q : cadre venu de l'image (fractions). Renvoie { q (fractions) } ou null au moindre doute : les règles
      d'avant prennent alors la suite. */
+  const SURS = new Set(); // photos à plat dont les bords viennent de bordsDessin : centrage-courbe.js ne les cherche plus loin
   async function bordsDessin(img, q, ref, dos, dbg) {
     const OR = window.CallItOr; if (!OR || !OR.retrouve) return null;
     const W = img.naturalWidth, H = img.naturalHeight, LM = 63, HM = 88, p0 = mettreAPlat(img, q, 0.07, 900), plat = await chargeImg(p0.url);
@@ -2008,13 +2009,24 @@
       }
       L.push(fits);
     }
-    const best = [];
+    /* Sleeve à fond noir (02/01/2027, Lugia 30 ans) : son bord brillant fait un saut bien plus fort que celui de la carte, 0,4 mm plus haut, et aucune paire
+       ne se compensait. Quand on n'en trouve pas, chaque côté part de son saut le plus franc ; si la couleur de la bordure s'arrête avant lui, il
+       recule jusque-là, au même endroit dans les trois tiers. */
+    const recule = c => { const f = L[c].reduce((r, x) => x.vus >= 0.9 && x.o <= 2 && (!r || x.v > r.v) ? x : r, null); if (!f || f.v < 0.7) return null;
+      const med = (z, a, b) => { const v = [[], [], []]; for (let j = z * 13; j < z * 13 + 14; j++) for (let t = a; t <= b + 0.001; t += PAS) { const x = LU[c][j][Math.round((f.o + f.s * (j / (N - 1) - 0.5) + t + R) / PAS) + 4]; if (x) for (let q = 0; q < 3; q++) v[q].push(x[q]); } return v[0].length > 9 ? v.map(l => l.sort((x, y) => x - y)[l.length >> 1]) : null; }, fins = [];
+      for (let z = 0; z < 3; z++) { const d = med(z, -1.7, -1.2), i = med(z, -0.2, -0.1), e = med(z, 0.3, 0.5); if (!d || !i || !e) return null;
+        const D = dc(d, i); if (D < 0.35 * dc(i, e) || D < 30) { fins.push(0); continue; } // la bordure va bien jusqu'au saut
+        let t = -1.1; for (; t < -0.1; t += PAS) { const x = med(z, t - 0.05, t + 0.05); if (x && dc(d, x) > D * 0.5) break; } fins.push(t); }
+      return Math.max(...fins) - Math.min(...fins) > 0.35 ? null : { ...f, o: f.o + fins.reduce((x, y) => x + y, 0) / 3, s: f.s + fins[2] - fins[0] }; };
+    const best = [], seuls = [];
     for (const [a, b] of [[0, 2], [3, 1]]) { let m = null;
       const A = L[a].filter(f => f.vus >= 0.55), B = L[b].filter(f => f.vus >= 0.55);
       for (const x of A) for (const y of B) { const e = Math.max(0, Math.abs(x.o + y.o - 0.15) - 0.2); if (e > 0.5) continue; const v = x.v + y.v - e * 1.2 - Math.abs(x.o - y.o) * 0.02; if (!m || v > m.v) m = { v, x, y }; }
-      if (!m || Math.abs(m.x.o) > 2.1 || Math.abs(m.y.o) > 2.1 || Math.min(m.x.v, m.y.v) < 0.42) return null; // un côté qu'on ne voit pas bien : on ne dit rien
-      // un côté à peine suivi alors qu'un saut deux fois plus net existe tout près, ou deux bordures à plus de 2,2 mm l'une de l'autre : la paire est douteuse
-      const net = f => f.reduce((v, x) => Math.max(v, x.v), 0); if ((m.x.v < 0.5 && m.x.v < net(L[a]) * 0.55) || (m.y.v < 0.5 && m.y.v < net(L[b]) * 0.55) || Math.abs(m.x.o - m.y.o) > 2.2) return null;
+      // un côté qu'on ne voit pas bien, un côté à peine suivi alors qu'un saut deux fois plus net existe tout près, ou deux bordures à plus de 2,2 mm l'une de l'autre : la paire est douteuse
+      const net = f => f.reduce((v, x) => Math.max(v, x.v), 0), faible = (f, l) => f.v < 0.42 || (f.v < 0.5 && f.v < net(l) * 0.55);
+      if (!m || Math.abs(m.x.o) > 2.1 || Math.abs(m.y.o) > 2.1 || faible(m.x, L[a]) || faible(m.y, L[b]) || Math.abs(m.x.o - m.y.o) > 2.2) {
+        const x = recule(a), y = x && recule(b); if (!y || Math.abs(x.o + y.o - 0.15) > 0.7 || Math.abs(x.o - y.o) > 2.2) return null; // rien de sûr : on ne dit rien
+        m = { x, y }; seuls.push(a, b); }
       best[a] = m.x; best[b] = m.y; }
     /* Ombre de la carte sur la table : lumière de côté, la carte posée sur le plastique laisse à côté d'elle une bande sombre de 0,3 à 1 mm, dont
        le bord est plus franc que celui d'une carte à bordure noire ou bleu nuit. Une ombre a la teinte du fond, en plus sombre : on
@@ -2031,7 +2043,7 @@
         fins.push(e); }
       if (Math.max(...fins) - Math.min(...fins) > 0.35) return;
       best[c] = { ...f, o: f.o + fins.reduce((x, y) => x + y, 0) / 3, s: f.s + (fins[2] - fins[0]) * 1.5, ombre: true }; };
-    for (let c = 0; c < 4; c++) { const f = best[c]; ombre(c); if (best[c] !== f && Math.abs(best[c].o + best[(c + 2) % 4].o - 0.15) > 0.5) best[c] = f; }
+    for (let c = 0; c < 4; c++) { if (seuls.includes(c)) continue; const f = best[c]; ombre(c); if (best[c] !== f && Math.abs(best[c].o + best[(c + 2) % 4].o - 0.15) > 0.5) best[c] = f; }
     const dr = c => { const f = best[c], lg = c % 2 ? HM : LM, pt = (u, t) => c === 0 ? [u, -t] : c === 1 ? [LM + t, u] : c === 2 ? [u, HM + t] : [-t, u], t = u => f.o + f.s * ((u / lg - 0.09) / 0.82 - 0.5); return [pt(0, t(0)), pt(lg, t(lg))]; };
     const inter = (l1, l2) => { const r = [l1[1][0] - l1[0][0], l1[1][1] - l1[0][1]], s2 = [l2[1][0] - l2[0][0], l2[1][1] - l2[0][1]], cr = r[0] * s2[1] - r[1] * s2[0], t = ((l2[0][0] - l1[0][0]) * s2[1] - (l2[0][1] - l1[0][1]) * s2[0]) / (cr || 1e-9); return [l1[0][0] + r[0] * t, l1[0][1] + r[1] * t]; };
     const out = [inter(dr(3), dr(0)), inter(dr(0), dr(1)), inter(dr(1), dr(2)), inter(dr(2), dr(3))].map(([x, y]) => ap(M, x, y)).map(([x, y]) => [x / k / W, y / k / H]);
@@ -2073,7 +2085,7 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight, main: RD.main } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h, main: !!o.main } : null; };
-  Object.assign(window.CallItRedresse, { finesse, noteFin, vientDe, aPlatFace, homographie: homography, dosDebout, oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos, bordsDessin,
+  Object.assign(window.CallItRedresse, { finesse, noteFin, vientDe, aPlatFace, homographie: homography, dosDebout, oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos, bordsDessin, bordsSurs: src => SURS.has(src),
     // Mesure en cours, photo à plat et traits ensemble (30/12/2026) : le contour repris pendant la mesure refait la photo, les traits
     // d'avant n'iraient plus dessus. « Garder mes traits » rend donc les deux. neuf() : les retours en arrière visaient l'ancienne photo.
     mesure: () => CTR.img && CTR.L ? { img: CTR.img, L: CTR.L.slice(), sel: CTR.sel, asp: CTR.asp, side: CTR.side, rd: rdSnap() } : null,

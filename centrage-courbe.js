@@ -79,14 +79,14 @@
      Chaque bord est lu en 48 tranches. Dans chacune, les 3 sauts de couleur les plus francs à moins de 1,3 mm du trait ; l'arc gardé est celui sur lequel
      le plus de tranches tombent d'accord : un reflet, un doigt ou une ombre n'en trompent que quelques-unes. Un côté illisible rend null, jamais une supposition. */
   const N = 48;
-  function bordLu(S, i, L, pmm, a0) {
+  function bordLu(S, i, L, pmm, a0, max = 9) { // max : écart permis au trait (mm)
     const v = i < 4, lim = v ? S.w : S.h, o = L[i] / 100 * lim, [n0, n1] = (v ? [L[4], L[7]] : [L[0], L[3]]).map(x => x / 100 * (v ? S.h : S.w)), K = Math.round(1.3 * pmm), g = Math.max(2, Math.round(0.16 * pmm)), C = [];
     for (let j = 0; j < N; j++) {
       const t = 0.06 + 0.88 * j / (N - 1), m = Math.round(n0 + t * (n1 - n0)), e = Math.max(3, Math.round((n1 - n0) * 0.008)), P = [];
       for (let k = -K - 2 * g; k <= K + 2 * g; k++) { const q = Math.round(o) + k; if (q < 0 || q >= lim) { P.push(null); continue; } const c = [0, 0, 0]; let n = 0; for (let u = m - e; u <= m + e; u++) { if (u < 0 || u >= (v ? S.h : S.w)) continue; const z = (v ? u * S.w + q : q * S.w + u) * 4; c[0] += S.d[z]; c[1] += S.d[z + 1]; c[2] += S.d[z + 2]; n++; } P.push(n ? c.map(x => x / n) : null); }
       const G = P.map((_, k) => { let d = 0; for (let h = 1; h <= g; h++) { const a = P[k - h], b = P[k + h]; if (!a || !b) return 0; d += Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); } return d / g; }), l = [];
       for (let k = 1; k < G.length - 1; k++) if (G[k] > 8 && G[k] >= G[k - 1] && G[k] > G[k + 1]) { let s = 0, w = 0; for (let h = -g; h <= g; h++) { const x = Math.max(0, (G[k + h] || 0) - G[k] * 0.5); s += x * h; w += x; } l.push({ u: (k - K - 2 * g + s / w + Math.round(o) - o) / pmm, f: G[k] }); }
-      C.push({ x: X(t), P, l: l.sort((a, b) => b.f - a.f).slice(0, 3) });
+      C.push({ x: X(t), P, l: l.filter(p => Math.abs(p.u) <= max).sort((a, b) => b.f - a.f).slice(0, 3) });
     }
     const A = accorde(C, a0); if (!A || (i !== 0 && i !== 3 && i !== 4 && i !== 7)) return A;
     // L'ombre de la carte sur la table : son bord est souvent plus franc que celui de la carte (02/01/2027, dos sur un bureau clair, signalé courbé à tort). Un autre arc net
@@ -117,8 +117,8 @@
   }
   function pixels(im) { const w = Math.min(1300, im.naturalWidth || im.width), h = Math.round((im.naturalHeight || im.height) * w / (im.naturalWidth || im.width)), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); return { w, h, d: g.getImageData(0, 0, w, h).data }; }
   // Ce que l'appli propose pour cette photo : les arcs des 8 traits, et la courbure si les bords d'en face la confirment
-  function propose(im, L) {
-    const R = lit(im, L), s = taille(), m = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i < 4 ? (L[3] - L[0]) / s[0] : (L[7] - L[4]) / s[1]);
+  function propose(im, L, max) {
+    const R = lit(im, L, max), s = taille(), m = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i < 4 ? (L[3] - L[0]) / s[0] : (L[7] - L[4]) / s[1]);
     const sur = i => R[i] && R[i].n >= 0.85 && R[i].r <= 0.05 && Math.abs(R[i].c) <= 0.7 ? R[i] : null, bord = i => i < 4 ? (i < 2 ? 0 : 3) : i < 6 ? 4 : 7;
     const tr = tourne(CADRES.map(([c, b]) => R[c] && R[c].n >= 0.7 && sur(b) ? R[c].b - R[b].b : null)), pen = i => pente(tr, i < 4); // carte imprimée de travers : ses cadres penchent pour de vrai
     const arcs = L.map((u, i) => { const b = sur(bord(i)); let r = R[i]; if (i !== bord(i)) { // le cadre : lu s'il suit le bord, sinon il en prend la courbe (texte ou dessin qui débordent)
@@ -127,8 +127,8 @@
     const b = BORD.map(i => !!sur(i));
     return { arcs, ok: (b[0] && b[1]) || (b[2] && b[3]), c: courbee([0, 3, 4, 7].map(i => { const r = sur(i); return r ? r.a * (i === 0 || i === 4 ? -1 : 1) : null; })) };
   }
-  function lit(im, L) { const S = pixels(im), px = (L[3] - L[0]) / 100 * S.w / taille()[0], py = (L[7] - L[4]) / 100 * S.h / taille()[1]; const R = [], p = i => i < 4 ? px : py;
-    BORD.forEach(i => { R[i] = bordLu(S, i, L, p(i)); }); [[1, 0], [2, 3], [5, 4], [6, 7]].forEach(([c, b]) => { R[c] = bordLu(S, c, L, p(c), R[b] ? R[b].a : 0); }); return R; } // le cadre est imprimé sur la même carte : même courbe que le bord
+  function lit(im, L, max) { const S = pixels(im), px = (L[3] - L[0]) / 100 * S.w / taille()[0], py = (L[7] - L[4]) / 100 * S.h / taille()[1]; const R = [], p = i => i < 4 ? px : py;
+    BORD.forEach(i => { R[i] = bordLu(S, i, L, p(i), undefined, max); }); [[1, 0], [2, 3], [5, 4], [6, 7]].forEach(([c, b]) => { R[c] = bordLu(S, c, L, p(c), R[b] ? R[b].a : 0); }); return R; } // le cadre est imprimé sur la même carte : même courbe que le bord
 
   /* ---------- Le dessin ---------- */
   const PTS = (i, n, o, L = CTR.L, m0 = 0, m1 = 100) => { const A = arc(trait(i, o, L)), v = i < 4, [a, b] = v ? [L[4], L[7]] : [L[0], L[3]]; // le trait dépasse les coins, d'un bord de la photo à l'autre, comme un trait droit
@@ -162,7 +162,8 @@
     const src = CTR.img; if (!src || !CTR.L || CTR.lien || VUS.has(src)) return; // CTR.lien : un visiteur juge les traits du lien, tels quels
     VUS.add(src);
     try { await new Promise(r => setTimeout(r, 60)); const im = await image(ctrSrc(src)); if (CTR.img !== src || !CTR.L) { VUS.delete(src); return; }
-      const r = propose(im, CTR.L); if (!r.ok || on() || CTR.okd.has(src)) return;
+      const r = propose(im, CTR.L, window.CallItRedresse && CallItRedresse.bordsSurs && CallItRedresse.bordsSurs(src) ? 0.45 : undefined); // bords trouvés avec le dessin (toploader, sleeve) : la courbe s'y tient, sans repartir sur le plastique à 0,6 mm de là (02/01/2027)
+      if (!r.ok || on() || CTR.okd.has(src)) return;
       (CTR.courbes = CTR.courbes || {})[src] = r.arcs; r.arcs.forEach((o, i) => { CTR.L[i] = moyenne(pose(o)); }); AXES.delete(src); ctrSoft(); document.dispatchEvent(new Event('change'));
     } catch (e) { /* photo illisible : les traits droits restent */ }
   }
