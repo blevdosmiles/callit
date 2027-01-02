@@ -519,3 +519,10 @@ body:has(.guide, .guides) { --bt: 12px; }
   .guides .gl img { width: 128px; height: 96px; }
   .tetea > :is(img, video) { height: 360px; aspect-ratio: auto; }
 }
+/* Scellés sur la page d'un set (02/01/2027) : les vignettes des cartes, avec la photo du produit ; au téléphone, deux rangées de trois */
+.thumbs.scl a { padding: 8px; background: var(--surface); border-radius: 12px; min-width: 0; }
+.thumbs.scl .bx { height: 88px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.thumbs.scl img { height: 100%; width: auto; max-width: 100%; object-fit: cover; object-position: left top; border-radius: 4px; }
+.thumbs.scl img.booster { object-fit: contain; aspect-ratio: auto !important; }
+.thumbs.scl .pico { width: 40px; height: 40px; color: var(--muted); opacity: .5; }
+@media (max-width: 620px) { .thumbs.scl { grid-template-columns: repeat(3, minmax(0, 1fr)); } .thumbs.top.scl a:nth-child(n) { display: flex; } }

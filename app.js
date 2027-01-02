@@ -39,7 +39,7 @@ function toutDroit() {
   if (S.face || !DB) return;
   if (!ADR.hash && /[?&]ouvrir=centrage\b/.test(location.search)) location.replace('#/centrage'); // lien « Ouvrir dans le navigateur » de Facebook ou Instagram
   const { parts, q } = parseHash(), r = /^anal(yse|ysis)$/.test(parts[0]) ? 'centrage' : parts[0];
-  if (!(DIRECT.includes(r) || (r === 'salles' && /^[pug]$/.test(parts[1]) && parts[2]) || (r === 'recherche' && q.get('q')))) return; // recherche : une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
+  if (!(DIRECT.includes(r) || (r === 'salles' && /^[pug]$/.test(parts[1]) && parts[2]) || (r === 'recherche' && (q.get('q') || q.get('set'))))) return; // recherche : une carte cherchée depuis la page « Scanner une carte » (30/12/2026), un set ouvert depuis sa page Google (02/01/2027)
   presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme();
 }
 function render(keepFocus) {

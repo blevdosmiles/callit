@@ -34,7 +34,7 @@ T = {
                by=', illustrée par {0}',
                t_poke='Cartes {name} : les {n} cartes Pokémon et leur prix | CallIt!', d_poke='Les {n} cartes {name} : sets, numéros, années et illustrateurs.',
                t_ill='{name} : les {n} cartes Pokémon illustrées | CallIt!', d_ill='Les {n} cartes Pokémon illustrées par {name}, set par set.',
-               t_sets='Tous les sets de cartes Pokémon, du plus récent au plus ancien | CallIt!', d_sets='Les {n} sets de cartes Pokémon, avec la liste complète de leurs cartes.',
+               t_sets='Liste des cartes Pokémon par set : top chase et prix | CallIt!', d_sets='Les {n} sets de cartes Pokémon, du plus récent au plus ancien : liste des cartes, top chase, prix des cartes et des scellés.',
                t_pokes='Cartes Pokémon par Pokémon | CallIt!', d_pokes='Trouve toutes les cartes de ton Pokémon préféré, set par set.',
                t_ills='Illustrateurs des cartes Pokémon | CallIt!', d_ills='Les illustrateurs des cartes Pokémon et toutes leurs cartes.',
                t_home='CallIt! (callitcards) · collection de cartes Pokémon, Magic, Yu-Gi-Oh! et One Piece, pensée pour l\'Europe',
@@ -54,7 +54,7 @@ T = {
                by=', illustrated by {0}',
                t_poke='{name} cards: all {n} Pokémon cards and prices | CallIt!', d_poke='All {n} {name} cards: sets, numbers, years and illustrators.',
                t_ill='{name}: all {n} illustrated Pokémon cards | CallIt!', d_ill='The {n} Pokémon cards illustrated by {name}, set by set.',
-               t_sets='All Pokémon card sets, newest first | CallIt!', d_sets='All {n} Pokémon card sets, with the complete list of their cards.',
+               t_sets='Pokémon card lists: chase cards and prices for each set | CallIt!', d_sets='All {n} Pokémon card sets, newest first: card list, chase cards, card and sealed prices.',
                t_pokes='Pokémon cards by Pokémon | CallIt!', d_pokes='Find every card of your favourite Pokémon, set by set.',
                t_ills='Pokémon card illustrators | CallIt!', d_ills='The illustrators of Pokémon cards and all their cards.',
                t_home='CallIt! (callitcards) · Pokémon, Magic, Yu-Gi-Oh! and One Piece card collection, made for Europe',
@@ -74,7 +74,7 @@ T = {
                by=', illustriert von {0}',
                t_poke='{name}-Karten: alle {n} Pokémon-Karten und Preise | CallIt!', d_poke='Alle {n} Karten {name}: Sets, Nummern, Jahre und Illustratoren.',
                t_ill='{name}: alle {n} illustrierten Pokémon-Karten | CallIt!', d_ill='Die {n} von {name} illustrierten Pokémon-Karten, Set für Set.',
-               t_sets='Alle Pokémon-Kartensets, neueste zuerst | CallIt!', d_sets='Alle {n} Pokémon-Kartensets mit der vollständigen Liste ihrer Karten.',
+               t_sets='Pokémon-Kartenlisten: teuerste Karten und Preise je Set | CallIt!', d_sets='Alle {n} Pokémon-Kartensets, neueste zuerst: Kartenliste, teuerste Karten, Preise der Karten und der versiegelten Produkte.',
                t_pokes='Pokémon-Karten nach Pokémon | CallIt!', d_pokes='Finde alle Karten deines Lieblings-Pokémon, Set für Set.',
                t_ills='Illustratoren der Pokémon-Karten | CallIt!', d_ills='Die Illustratoren der Pokémon-Karten und alle ihre Karten.',
                t_home='CallIt! (callitcards) · Sammlung für Pokémon-, Magic-, Yu-Gi-Oh!- und One-Piece-Karten, gemacht für Europa',
@@ -94,7 +94,7 @@ T = {
                by=', ilustrada por {0}',
                t_poke='Cartas de {name}: las {n} cartas Pokémon y sus precios | CallIt!', d_poke='Las {n} cartas {name}: sets, números, años e ilustradores.',
                t_ill='{name}: las {n} cartas Pokémon ilustradas | CallIt!', d_ill='Las {n} cartas Pokémon ilustradas por {name}, set por set.',
-               t_sets='Todos los sets de cartas Pokémon, del más reciente al más antiguo | CallIt!', d_sets='Los {n} sets de cartas Pokémon, con la lista completa de sus cartas.',
+               t_sets='Lista de cartas Pokémon por set: chase cards y precios | CallIt!', d_sets='Los {n} sets de cartas Pokémon, del más reciente al más antiguo: lista de cartas, chase cards, precios de las cartas y del producto sellado.',
                t_pokes='Cartas Pokémon por Pokémon | CallIt!', d_pokes='Encuentra todas las cartas de tu Pokémon favorito, set por set.',
                t_ills='Ilustradores de las cartas Pokémon | CallIt!', d_ills='Los ilustradores de las cartas Pokémon y todas sus cartas.',
                t_home='CallIt! (callitcards) · colección de cartas Pokémon, Magic, Yu-Gi-Oh! y One Piece, pensada para Europa',
@@ -114,7 +114,7 @@ T = {
                by=', illustrata da {0}',
                t_poke='Carte {name}: tutte le {n} carte Pokémon e i prezzi | CallIt!', d_poke='Le {n} carte {name}: set, numeri, anni e illustratori.',
                t_ill='{name}: le {n} carte Pokémon illustrate | CallIt!', d_ill='Le {n} carte Pokémon illustrate da {name}, set per set.',
-               t_sets='Tutti i set di carte Pokémon, dal più recente | CallIt!', d_sets='I {n} set di carte Pokémon, con l\'elenco completo delle loro carte.',
+               t_sets='Lista carte Pokémon per set: le più costose e i prezzi | CallIt!', d_sets='I {n} set di carte Pokémon, dal più recente: lista carte, chase card, prezzi delle carte e dei prodotti sigillati.',
                t_pokes='Carte Pokémon per Pokémon | CallIt!', d_pokes='Trova tutte le carte del tuo Pokémon preferito, set per set.',
                t_ills='Illustratori delle carte Pokémon | CallIt!', d_ills='Gli illustratori delle carte Pokémon e tutte le loro carte.',
                t_home='CallIt! (callitcards) · collezione di carte Pokémon, Magic, Yu-Gi-Oh! e One Piece, pensata per l\'Europa',
@@ -892,17 +892,19 @@ def date_cote(l):
     return date_longue(COTE_JOUR, l) if COTE_JOUR else ''
 
 
-def liste_cartes(ks, l, dans_set=False):
-    """Liste des cartes avec, si des cotes existent, les plus chères en images et le tri par numéro (ou date) / cote."""
+def liste_cartes(ks, l, dans_set=False, h_top='', milieu='', h_liste=''):
+    """Liste des cartes avec, si des cotes existent, les plus chères en images et le tri par numéro (ou date) / cote.
+    Pages des sets : h_top remplace « Les plus chères », milieu (les scellés) se place entre les deux, h_liste titre la liste."""
     t = T[l]
     cotees = sorted((k for k in ks if k.cote), key=lambda k: -k.cote)
     top = [k for k in cotees if img_url(k, l)][:6]
     out = ''
     if top:
-        out += f'<h2>{e(t["chere"])}</h2><div class="thumbs top">' + ''.join(
+        out += f'<h2>{e(h_top or t["chere"])}</h2><div class="thumbs top">' + ''.join(
             f'<a href="{card_path(k, l) if l in k.page_langs else card_path(k, "en")}"><img loading="lazy" src="{e(img_url(k, l))}" width="120" height="167" '
             f'alt="{e(k.names.get(l) or k.names.get("en") or "")}" onerror="this.remove()"><span class="tn">{e(k.names.get(l) or k.names.get("en") or "")}</span>'
             f'<span class="p">{e(euros(k.cote, l))}</span></a>' for k in top) + '</div>'
+    out += milieu + (f'<h2>{e(h_liste)}</h2>' if h_liste else '')
     tri = ''
     if cotees:
         tri = (f'<p class="tri" hidden>{e(t["tri"])} <button type="button" data-tri="o" aria-pressed="true">{e(t["t_num" if dans_set else "t_date"])}</button>'
@@ -982,18 +984,120 @@ def bloc_taux(si, l):
 # ---------- Pages des sets ----------
 # « pokemon card list », « liste carte pokemon », « lista carte pokemon » : la recherche la plus fréquente sur les cartes au
 # Royaume-Uni, parmi les premières en France et en Italie, presque toujours suivie du nom d'un set (Google Trends, 27/12/2026).
+# 02/01/2027, suggestions de Google relevées dans les 5 pays (« delta reign … », « pokemon 151 … », « ascended heroes … ») : après le nom du set,
+# on tape « card list », « chase cards » (« top chase » en France, « teuerste Karten », « carte più costose »), puis ETB, display ou booster box, bundle, prix.
 SET_TX = {
-    'fr': dict(t='Liste des cartes {set} : les {n} cartes Pokémon et leur prix | CallIt!', t0='Liste des cartes {set} : les {n} cartes Pokémon | CallIt!',
-               d='Liste des cartes Pokémon {set} : numéros, raretés, illustrateurs.', top='La plus chère : {name} {num}, {cote}.'),
-    'en': dict(t='{set} card list: all {n} Pokémon cards and prices | CallIt!', t0='{set} card list: all {n} Pokémon cards | CallIt!',
-               d='{set} Pokémon card list: numbers, rarities, illustrators.', top='Most valuable: {name} {num}, {cote}.'),
-    'de': dict(t='{set} Kartenliste: alle {n} Pokémon-Karten mit Preisen | CallIt!', t0='{set} Kartenliste: alle {n} Pokémon-Karten | CallIt!',
-               d='{set}, Pokémon-Kartenliste: Nummern, Seltenheiten, Illustratoren.', top='Teuerste Karte: {name} {num}, {cote}.'),
-    'es': dict(t='Lista de cartas {set}: las {n} cartas Pokémon y su precio | CallIt!', t0='Lista de cartas {set}: las {n} cartas Pokémon | CallIt!',
-               d='Lista de cartas Pokémon {set}: números, rarezas, ilustradores.', top='La más cara: {name} {num}, {cote}.'),
-    'it': dict(t='Lista carte {set}: le {n} carte Pokémon e i prezzi | CallIt!', t0='Lista carte {set}: le {n} carte Pokémon | CallIt!',
-               d='Lista carte Pokémon {set}: numeri, rarità, illustratori.', top='La più cara: {name} {num}, {cote}.'),
+    'fr': dict(t='Liste des cartes {set} : {n} cartes Pokémon, top chase et prix | CallIt!', t0='Liste des cartes {set} : les {n} cartes Pokémon | CallIt!',
+               tc='Liste des cartes {set} : top chase et prix | CallIt!',
+               d='Liste des cartes Pokémon {set} : numéros, raretés, prix.', d0='Liste des cartes Pokémon {set} : numéros, raretés, illustrateurs.',
+               top='Top chase : {name} {num}, {cote}.', sc='Scellés : {x}.',
+               h_top='Top chase : les plus chères', h_sc='Scellés {set}', h_li='Liste des cartes {set}', app='Voir les cartes dans l\'appli'),
+    'en': dict(t='{set} card list: {n} Pokémon cards, chase cards and prices | CallIt!', t0='{set} card list: all {n} Pokémon cards | CallIt!',
+               tc='{set} card list: chase cards and prices | CallIt!',
+               d='{set} Pokémon card list: numbers, rarities, prices.', d0='{set} Pokémon card list: numbers, rarities, illustrators.',
+               top='Top chase card: {name} {num}, {cote}.', sc='Sealed: {x}.',
+               h_top='Chase cards: most valuable', h_sc='{set} sealed products', h_li='{set} card list', app='See the cards in the app'),
+    'de': dict(t='{set} Kartenliste: {n} Pokémon-Karten, teuerste Karten und Preise | CallIt!', t0='{set} Kartenliste: alle {n} Pokémon-Karten | CallIt!',
+               tc='{set} Kartenliste: teuerste Karten und Preise | CallIt!',
+               d='{set}, Pokémon-Kartenliste: Nummern, Seltenheiten, Preise.', d0='{set}, Pokémon-Kartenliste: Nummern, Seltenheiten, Illustratoren.',
+               top='Teuerste Karte: {name} {num}, {cote}.', sc='Versiegelt: {x}.',
+               h_top='Chase Cards: die teuersten Karten', h_sc='{set}: versiegelte Produkte', h_li='{set} Kartenliste', app='Karten in der App ansehen'),
+    'es': dict(t='Lista de cartas {set}: {n} cartas Pokémon, chase cards y precios | CallIt!', t0='Lista de cartas {set}: las {n} cartas Pokémon | CallIt!',
+               tc='Lista de cartas {set}: chase cards y precios | CallIt!',
+               d='Lista de cartas Pokémon {set}: números, rarezas, precios.', d0='Lista de cartas Pokémon {set}: números, rarezas, ilustradores.',
+               top='La más cara: {name} {num}, {cote}.', sc='Sellado: {x}.',
+               h_top='Chase cards: las más caras', h_sc='Producto sellado {set}', h_li='Lista de cartas {set}', app='Ver las cartas en la app'),
+    'it': dict(t='Lista carte {set}: {n} carte Pokémon, le più costose e i prezzi | CallIt!', t0='Lista carte {set}: le {n} carte Pokémon | CallIt!',
+               tc='Lista carte {set}: le più costose e i prezzi | CallIt!',
+               d='Lista carte Pokémon {set}: numeri, rarità, prezzi.', d0='Lista carte Pokémon {set}: numeri, rarità, illustratori.',
+               top='La più costosa: {name} {num}, {cote}.', sc='Sigillati: {x}.',
+               h_top='Chase card: le più costose', h_sc='Prodotti sigillati {set}', h_li='Lista carte {set}', app='Vedi le carte nell\'app'),
 }
+
+# Scellés de chaque set, avec leur prix : display, bundle, ETB, ETB Pokémon Center, coffret ultra premium. Pas de booster à l'unité : l'appli n'en
+# propose pas non plus (25/12/2026). Même prix que l'appli (sPrice, app/scelles.js) : la tendance Cardmarket. Écrit seulement s'il tient debout, car
+# une vieille display ne se vend presque jamais (celle d'EX Dragon, 85 €, pour un booster à 546 €) : il faut au moins une offre en cours, une
+# tendance pas loin sous cette offre, et une display pas bien moins chère que ses boosters. Sinon le produit est montré sans prix.
+SC_TYPES = [
+    ('display', r'Booster Box', dict(fr='Display', en='Booster box', de='Display', es='Booster box', it='Booster box')),
+    ('etb', r'(?!.*(Pokémon Center|Empty)).*Elite Trainer Box( [(\[].*[)\]])?', dict(fr='ETB', en='ETB', de='Top-Trainer-Box', es='ETB', it='ETB')),
+    ('etbpc', r'(?!.*Empty).*Pokémon Center.*Elite Trainer Box( [(\[].*[)\]])?', dict(fr='ETB Pokémon Center', en='Pokémon Center ETB', de='TTB Pokémon Center', es='ETB Pokémon Center', it='ETB Pokémon Center')),
+    ('bundle', r'Booster Bundle( Version 1)?', dict(fr='Bundle', en='Booster bundle', de='Booster Bundle', es='Booster bundle', it='Booster bundle')),
+    ('upc', r'(\w+ ex )?Ultra-Premium Collection', dict(fr='Coffret Ultra Premium', en='Ultra-Premium Collection', de='Ultra-Premium-Kollektion', es='Ultra-Premium Collection', it='Ultra-Premium Collection')),
+    ('display18', r'Booster Box \(18 Boosters\)', dict(fr='Display (18)', en='Booster box (18)', de='Display (18)', es='Booster box (18)', it='Booster box (18)')),
+]
+SC_ASIE = re.compile(r'\b(japanese|jp|chinese|korean|thai|indonesian|simplified|traditional)\b|^(cs|csv|cbb)\d|^cs[a-z\d.]*c\b|^gem pack\b', re.I)  # SEAL_ASIA de app/scelles.js
+
+
+def _scelles():
+    """set -> [(type, produit, prix en centimes, photo)] ; plusieurs ETB du même set : la moins chère."""
+    try:
+        pp = json.load(open(os.path.join(ROOT, 'data/prix_plus.json'), encoding='utf-8'))
+        sc = json.load(open(os.path.join(ROOT, 'data/sealed.json'), encoding='utf-8'))['items']
+        ix = json.load(open(os.path.join(ROOT, 'salle3d/boites/index.json'), encoding='utf-8'))
+    except Exception:
+        return {}, ''
+    ix = ix.get('p', {}) if ix.get('actif', True) else {}
+    pos = {x: i for i, x in enumerate(pp['ids'])}
+    mes = lambda id_: (pp['v']['trend'][pos[id_]] or 0, pp['v']['low'][pos[id_]] or 0) if id_ in pos else (0, 0)
+    seul = {x[1][:-8]: mes(x[0])[0] for x in sc if x[1].endswith(' Booster')}   # prix d'un booster à l'unité, pour juger une display
+
+    def prix(id_, nom):
+        t, b = mes(id_)
+        m = re.fullmatch(r'(.*) Booster Box( \(18 Boosters\))?', nom)
+        if not b or t < 0.6 * b or (m and t < 0.35 * (18 if m.group(2) else 36) * seul.get(m.group(1), 0)):
+            return 0
+        return t
+    # Le nom du produit commence par le nom anglais du set ; le plus long gagne (« Base Set 2 » avant « Base Set »)
+    noms = sorted(((SETS[si]['name']['en'].replace('’', "'"), si) for si in by_set if SETS[si]['name'].get('en')), key=lambda x: -len(x[0]))
+    out = defaultdict(dict)
+    for it in sc:
+        n = it[1].replace('’', "'")
+        if it[7] or SC_ASIE.search(n):
+            continue
+        for essai in (n, re.sub(r'^(EX|Pokémon) ', '', n)):
+            si = next((i for k, i in noms if re.match(re.escape(k) + r'(?![a-z0-9])', essai, re.I)), None)
+            if si is not None:
+                break
+        else:
+            continue
+        reste = essai[len(SETS[si]['name']['en']):].lstrip(': ')
+        ty = next((k for k, motif, _ in SC_TYPES if re.fullmatch(motif, reste)), None)
+        p = prix(it[0], it[1])
+        if not ty or (ty in out[si] and (not p or 0 < out[si][ty][1] <= p)):
+            continue
+        v, ph = ix.get(str(it[0])), None
+        if v:
+            f = ('relief/' if len(v) > 4 else '') + v[0] + '.webp'   # comme boiteSrc et boiteFace (app/scelles.js)
+            if os.path.exists(os.path.join(ROOT, 'salle3d/boites', f)):
+                ph = ('/salle3d/boites/' + f, v[1] or 1, 'etb' if len(v) > 3 and v[3] == 'b' and v[2] > 0 else 'booster')
+        out[si][ty] = (it[0], p, ph)
+    out = {si: [(k, *d[k]) for k, _, _ in SC_TYPES if k in d] for si, d in out.items()}
+    # Sous-sets sortis dans les mêmes boîtes (Shiny Vault, Trainer Gallery, Classic Collection…), comme setBoite
+    par_id = {SETS[si]['id']: si for si in by_set}
+    for sid, si in par_id.items():
+        pere = '30th' if sid == '30th-c' else 'sm115' if sid == 'sma' else sid[:-2] if re.fullmatch(r'cel25cc|swsh[\d.]+(sv|tg|gg)', sid) else None
+        if pere and out.get(par_id.get(pere)):
+            out[si] = out[par_id[pere]]
+    return out, pp.get('jour') or ''
+
+
+SCELLES, SC_JOUR = _scelles()
+SC_NOM = {k: n for k, _, n in SC_TYPES}
+
+
+def bloc_scelles(si, l, sn):
+    lst = SCELLES.get(si)
+    if not lst:
+        return ''
+    li = ''
+    for k, id_, p, ph in lst:
+        nom = e(SC_NOM[k][l])
+        im = (f'<img class="{ph[2]}" loading="lazy" src="{ph[0]}" style="aspect-ratio:{ph[1]:.3f}" alt="{nom} {e(sn)}" onerror="this.remove()">' if ph else picto('jeux'))
+        li += f'<a href="/#/scelle/{id_}" rel="nofollow"><span class="bx">{im}</span><span class="tn" title="{nom}">{nom}</span>' + (f'<span class="p">{e(euros(p, l))}</span>' if p else '') + '</a>'
+    return f'<h2>{e(SET_TX[l]["h_sc"].format(set=sn))}</h2><div class="thumbs top scl">{li}</div>'
+
+
 # Nom tapé par les gens quand il n'est pas dans le nom officiel du set
 SET_RECH = {'30th': {'fr': '30 ans', 'en': '30th Anniversary'}}
 order_sets = sorted(by_set, key=lambda si: (SETS[si].get('date') or '', SETS[si]['id']), reverse=True)
@@ -1010,11 +1114,17 @@ for si in order_sets:
         nom = f'{sn} ({sr})' if sr else sn
         sx = SET_TX[l]
         title = sx['t' if len(cotees) * 2 >= n else 't0'].format(set=nom, n=n)
+        if len(title) > 80 and len(cotees) * 2 >= n:   # nom long : sans le nombre de cartes, pour que Google ne coupe pas « top chase et prix »
+            title = sx['tc'].format(set=nom)
         par = ', '.join(x for x in (sr, year(s) if year(s) not in sn else '') if x)
-        desc = sx['d'].format(set=f'{sn} ({par})' if par else sn)
+        desc = sx['d' if cotees else 'd0'].format(set=f'{sn} ({par})' if par else sn)
         if cotees:
             top = max(cotees, key=lambda k: k.cote)
             desc += ' ' + sx['top'].format(name=top.names.get(l) or top.names.get('en') or '', num=top.numlabel, cote=euros(top.cote, l))
+        cles = [x for x in SCELLES.get(si, []) if x[2]]
+        cles = [x for x in cles if x[0] in ('etb', 'display')] or cles[:1]
+        if cles:
+            desc += ' ' + sx['sc'].format(x=', '.join(f'{SC_NOM[k][l]} {euros(p, l)}' for k, _, p, _ in cles))
         # Cartes secrètes : numérotées au-delà du total imprimé (« 104/103 »), comme sur les cartes elles-mêmes
         sec = sum(1 for k in ks if k.num.isdigit() and s.get('count') and int(k.num) > s['count'])
         nb = combien(t, n) + (' ' + t['secret'].format(base=n - sec, sec=sec) if sec else '')
@@ -1026,7 +1136,9 @@ for si in order_sets:
         if tx:
             desc += TX_DROP[l]['d']
         desc += ' ' + APPLI[l]
-        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(date_longue(s["date"], l) if s.get("date") else "")} · {e(nb)}</p>{val}{tx}{liste_cartes(ks, l, True)}'
+        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(date_longue(s["date"], l) if s.get("date") else "")} · {e(nb)}</p>{val}'
+        body += f'<p class="acts"><a class="btn vert" href="/#/recherche?set={si}" rel="nofollow">{e(sx["app"])}</a></p>'
+        body += tx + liste_cartes(ks, l, True, sx['h_top'], bloc_scelles(si, l, sn), sx['h_li'].format(set=sn))
         crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l))]
         write(set_path(si, l), page(l, alts, title, desc, body, crumbs), l)
 
@@ -1404,6 +1516,21 @@ def vitrine_ebay(html, g, l):
     return html[:fin] + bloc + html[fin:]
 
 
+# En bas des guides Pokémon (02/01/2027) : une ligne vers les pages des derniers sets, toujours à jour. Les derniers « vrais » sets : ceux qui ont une ETB.
+GSETS = {'fr': ('Liste des cartes, top chase et prix :', 'tous les sets'), 'en': ('Card lists, chase cards and prices:', 'every set'),
+         'de': ('Kartenlisten, teuerste Karten und Preise:', 'alle Sets'), 'es': ('Listas de cartas, chase cards y precios:', 'todos los sets'),
+         'it': ('Liste delle carte, chase card e prezzi:', 'tutti i set')}
+GSANS = {'one-piece', 'magic-yugioh', 'sport', 'selection-accessoires'}
+
+
+def ligne_sets(g, l):
+    if g['id'] in GSANS:
+        return ''
+    sis = [si for si in order_sets if l in set_langs[si] and SETS[si]['id'] != '30th-c' and any(x[0] == 'etb' for x in SCELLES.get(si, []))][:4]
+    return (f'<p>{e(GSETS[l][0])} ' + ', '.join(f'<a href="{set_path(si, l)}">{e(" ".join(set_name(SETS[si], l).split()))}</a>' for si in sis)
+            + f', <a href="/{l}/set/">{e(GSETS[l][1])}</a>.</p>\n')
+
+
 GUIDES = defaultdict(list)  # langue -> [guide]
 for l in LANGS:
     gd = os.path.join(ROOT, 'guides', l)
@@ -1439,7 +1566,7 @@ for l in LANGS:
         autres = sorted((x for x in gs if x is not g and x['id'] not in GCACHES), key=lambda x: x['id'] not in ici)[:3]  # la même partie d'abord
         plus = f'<section class="gs ga"><h2>{e(gt["all"])}</h2>{lignes_guides(autres, l)}</section>\n' if autres else ''
         body = (f'<article class="guide ga"><div class="tetea"><img style="background:#0d0b1e url(/img/guides/{g["id"]}.webp) center/cover" fetchpriority="high" src="/img/guides/{g["id"]}-l.webp" width="1068" height="600" alt=""><div><h1>{e(g["h1"])}</h1>'
-                f'<p class="chapo">{e(g["chapo"])}</p></div></div>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
+                f'<p class="chapo">{e(g["chapo"])}</p></div></div>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n{ligne_sets(g, l)}'
                 f'{bloc_equipement(l) if g.get("accessoires", True) else ""}<p class="small maj">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p></article>\n{plus}'
                 f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script><script src="/guide-geste.js?v={ver("guide-geste.js")}" defer></script>')
         if g['body'] == '<!--materiel-->':
