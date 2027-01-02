@@ -36,42 +36,44 @@
   /* ---------- Le propriétaire : panneau « Partager » de Mes envies ---------- */
   const liens = () => load('listes', {}) || {}; // { 'pkm:f1' : { code, cle, h } }, sur cet appareil
   const choix = () => Object.assign({ non: [], figurines: false, peluches: false }, load('listeChoix', {}));
-  const preferes = () => { const f = load('favs', {}); return PKM && Array.isArray(f.pkm) ? f.pkm.filter(x => x && x.t === 'dex').map(x => String(x.v)).slice(0, 12) : []; };
-  const artistes = () => follows.slice(0, 12);
+  // À qui sont ces envies (app/proches.js) : un proche a sa liste et son lien, sans mes Pokémon ni mes artistes préférés, et son prénom n'y est que si je l'écris
+  const deListe = f => (f && f.id !== 'f0' ? deQui(f) : quiVu()), cleNom = qui => 'listeNom' + (qui ? '.' + qui : '');
+  const preferes = qui => { if (qui) return []; const f = load('favs', {}); return PKM && Array.isArray(f.pkm) ? f.pkm.filter(x => x && x.t === 'dex').map(x => String(x.v)).slice(0, 12) : []; };
+  const artistes = qui => (qui ? [] : follows.slice(0, 12));
   let ouvert = false;
   const dossierOuvert = () => wish.folders.find(f => f.id === wishFolder) || null;
-  const cleLien = (f, g = GAME) => g + ':' + (f ? f.id : '');
+  const cleLien = (f, g = GAME, qui = deListe(f)) => g + ':' + (f ? f.id : '') + (qui ? '@' + qui : '');
   const nomme = f => (f && f.id !== 'f0' ? f.name : '');
-  function cases() { // [id, texte, coché] ; au-delà de deux, les Pokémon ou les artistes tiennent dans une seule case
-    const c = choix(), oui = id => !c.non.includes(id), p = preferes(), a = artistes(), l = [];
+  function cases(qui = deListe(dossierOuvert())) { // [id, texte, coché] ; au-delà de deux, les Pokémon ou les artistes tiennent dans une seule case
+    const c = choix(), oui = id => !c.non.includes(id), p = preferes(qui), a = artistes(qui), l = [];
     if (p.length > 2) l.push(['pkm', F('Mes {0} Pokémon', p.length), oui('pkm')]); else p.forEach(d => l.push(['pkm:' + d, speciesName(d), oui('pkm:' + d)]));
     if (a.length > 2) l.push(['art', F('Mes {0} artistes', a.length), oui('art')]); else a.forEach(n => l.push(['art:' + n, n, oui('art:' + n)]));
     if (p.length) l.push(['figurines', F('Figurines'), c.figurines], ['peluches', F('Peluches'), c.peluches]);
     l.push(['protections', F('Protections et rangement'), oui('protections')]);
     return l;
   }
-  function envoi(f, jeu = GAME) { // ce qui part : jamais le reste de la collection
-    const c = choix(), oui = id => !c.non.includes(id), pris = (t, tous) => { const l = tous(); return l.length > 2 ? (oui(t) ? l : []) : l.filter(x => oui(t + ':' + x)); };
-    const pkm = pris('pkm', preferes), art = pris('art', artistes), have = new Set(collection.map(x => x.key)), eues = new Set();
+  function envoi(f, jeu = GAME, qui = deListe(f)) { // ce qui part : jamais le reste de la collection
+    const c = choix(), oui = id => !c.non.includes(id), mes = colDe(qui), pris = (t, tous) => { const l = tous(qui); return l.length > 2 ? (oui(t) ? l : []) : l.filter(x => oui(t + ':' + x)); };
+    const pkm = pris('pkm', preferes), art = pris('art', artistes), have = new Set(mes.map(x => x.key)), eues = new Set();
     for (const d of pkm) for (const x of CallItCompteur.compte(d, have).all) if (have.has(x.c.key)) eues.add(x.c.key);
     for (const n of art) for (const x of cartesArtiste(n)) if (have.has(x.key)) eues.add(x.key);
-    return { nom: load('listeNom', '') || '', dossier: nomme(f), jeu, lang: UI, cartes: S.nameLang || COUNTRY_LANG[S.country] || UI, langues: [...new Set(collection.map(x => x.lang).filter(Boolean))],
-      envies: wish.items.filter(x => (!f || x.folder === f.id) && gameOf(x.key) === jeu).map(x => ({ k: x.key, l: x.lang || '' })), pkm, art, eues: [...eues],
+    return { nom: load(cleNom(qui), '') || '', dossier: nomme(f), jeu, lang: UI, cartes: S.nameLang || COUNTRY_LANG[S.country] || UI, langues: [...new Set(mes.map(x => x.lang).filter(Boolean))],
+      envies: enviesDe(qui).filter(x => (!f || x.folder === f.id) && gameOf(x.key) === jeu).map(x => ({ k: x.key, l: x.lang || '' })), pkm, art, eues: [...eues],
       plus: { figurines: !!c.figurines && pkm.length > 0, peluches: !!c.peluches && pkm.length > 0, protections: oui('protections') } };
   }
   const cartesArtiste = n => { const a = artistIndex().byKey.get(illKey(n)); return a ? CARDS.filter(c => a.idx.has(c.i)) : []; };
-  const bouton = () => (wish.items.some(x => gameOf(x.key) === GAME) ? `<button type="button" class="btn small lk-part" data-lk="part" aria-expanded="${ouvert}"${ouvert ? ' style="visibility:hidden"' : ''}>${icon('share', 16)} ${esc(F('Partager'))}</button>` : '');
+  const bouton = () => (enviesVues().some(x => gameOf(x.key) === GAME) ? `<button type="button" class="btn small lk-part" data-lk="part" aria-expanded="${ouvert}"${ouvert ? ' style="visibility:hidden"' : ''}>${icon('share', 16)} ${esc(F('Partager'))}</button>` : '');
   function panneau() {
     if (!ouvert) return '';
-    const f = dossierOuvert(), nom = nomme(f), lien = liens()[cleLien(f)];
-    return `<div class="pad lk-pli"><div class="panel lk-pan"><div class="lk-th"><h2>${esc(nom ? F('Partager « {0} » et aussi…', nom) : F('Partager mes envies et aussi…'))}</h2><button type="button" class="lk-x" data-lk="part" aria-label="${esc(F('Fermer'))}">${CROIX}</button></div>
+    const f = dossierOuvert(), qui = deListe(f), nom = nomme(f), lien = liens()[cleLien(f)];
+    return `<div class="pad lk-pli"><div class="panel lk-pan"><div class="lk-th"><h2>${esc(nom ? F('Partager « {0} » et aussi…', nom) : F(qui ? 'Partager ses envies et aussi…' : 'Partager mes envies et aussi…'))}</h2><button type="button" class="lk-x" data-lk="part" aria-label="${esc(F('Fermer'))}">${CROIX}</button></div>
       <div class="lk-cases">${cases().map(([id, t, on]) => `<button type="button" data-lk="case" data-v="${esc(id)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? COCHE : ''}${esc(t)}</button>`).join('')}</div>
-      <div class="lk-env">${lien ? '' : `<input class="lk-nom" maxlength="24" autocomplete="given-name" value="${esc(load('listeNom', '') || '')}" placeholder="${esc(F('Ton prénom'))}" aria-label="${esc(F('Ton prénom'))}">`}<button type="button" class="btn primary" data-lk="copier">${esc(F('Copier le lien'))}</button><button type="button" class="btn soft" data-lk="envoyer"${lien ? '' : ` aria-label="${esc(F('Envoyer'))}"`}>${icon('share', 16)}${lien ? ' ' + esc(F('Envoyer')) : ''}</button>${lien ? `<button type="button" class="lk-stop" data-lk="stop">${esc(F('Arrêter'))}</button>` : ''}</div></div></div>`;
+      <div class="lk-env">${lien ? '' : `<input class="lk-nom" maxlength="24" autocomplete="given-name" value="${esc(load(cleNom(qui), '') || '')}" placeholder="${esc(F(qui ? 'Prénom' : 'Ton prénom'))}" aria-label="${esc(F(qui ? 'Prénom' : 'Ton prénom'))}">`}<button type="button" class="btn primary" data-lk="copier">${esc(F('Copier le lien'))}</button><button type="button" class="btn soft" data-lk="envoyer"${lien ? '' : ` aria-label="${esc(F('Envoyer'))}"`}>${icon('share', 16)}${lien ? ' ' + esc(F('Envoyer')) : ''}</button>${lien ? `<button type="button" class="lk-stop" data-lk="stop">${esc(F('Arrêter'))}</button>` : ''}</div></div></div>`;
   }
   // Le même lien pour un dossier, mis à jour à chaque envoi
-  async function publier(f, jeu = GAME) {
+  async function publier(f, jeu = GAME, qui = deListe(f)) {
     if (PKM && !CAMEOS) await loadCameos();
-    const k = cleLien(f, jeu), l = liens(), d = envoi(f, jeu), h = JSON.stringify(d);
+    const k = cleLien(f, jeu, qui), l = liens(), d = envoi(f, jeu, qui), h = JSON.stringify(d);
     const appel = (m, u) => fetch(u, { method: m, headers: { 'content-type': 'application/json' }, body: h });
     if (l[k]) {
       if (l[k].h === empreinte(h)) return l[k];
@@ -90,11 +92,12 @@
     clearTimeout(suiteT);
     if (Object.keys(liens()).length) suiteT = setTimeout(async () => {
       for (const k of Object.keys(liens())) {
-        const i = k.indexOf(':'), jeu = k.slice(0, i), id = k.slice(i + 1), f = id ? wish.folders.find(x => x.id === id) : null;
+        const i = k.indexOf(':'), jeu = k.slice(0, i), [id, de = ''] = k.slice(i + 1).split('@'), f = id ? wish.folders.find(x => x.id === id) : null;
         if (jeu !== GAME || !DB) continue; // un autre jeu : ses cartes ne sont pas chargées, ce sera à sa prochaine ouverture
-        if (id && !f) { const l = liens()[k]; fetch(`${API}/${l.code}?cle=${l.cle}`, { method: 'DELETE' }).then(r => { if (r.ok) noter(k, null); }).catch(() => {}); continue; } // dossier supprimé : son lien aussi
-        const d = envoi(f, jeu); if (!d.envies.length && !d.pkm.length && !d.art.length) continue;
-        await publier(f, jeu).catch(() => {});
+        const qui = de && procheIds.has(de) ? de : '', perdu = (id && !f) || qui !== de || (id && id !== 'f0' && deQui(f) !== qui); // dossier supprimé, proche retiré : leur lien aussi
+        if (perdu) { const l = liens()[k]; fetch(`${API}/${l.code}?cle=${l.cle}`, { method: 'DELETE' }).then(r => { if (r.ok) noter(k, null); }).catch(() => {}); continue; }
+        const d = envoi(f, jeu, qui); if (!d.envies.length && !d.pkm.length && !d.art.length) continue;
+        await publier(f, jeu, qui).catch(() => {});
       }
     }, 4000);
   }
@@ -108,7 +111,7 @@
       b.setAttribute('aria-pressed', on); b.className = on ? 'on' : ''; b.innerHTML = (on ? COCHE : '') + esc(t); if (!calmMotion()) b.animate([{ width: l0 + 'px' }, { width: b.offsetWidth + 'px' }], { duration: 200, easing: 'ease-out' });
       return suivre();
     }
-    const f = dossierOuvert(), champ = app.querySelector('.lk-nom'); if (champ) save('listeNom', champ.value.trim().slice(0, 24));
+    const f = dossierOuvert(), champ = app.querySelector('.lk-nom'); if (champ) save(cleNom(deListe(f)), champ.value.trim().slice(0, 24));
     if (quoi === 'stop') return ask(F('Arrêter de partager cette liste ? Le lien ne marchera plus.'), F('Arrêter'), async () => {
       const k = cleLien(f), l = liens()[k]; if (!l) return;
       const r = await fetch(`${API}/${l.code}?cle=${l.cle}`, { method: 'DELETE' }).catch(() => null);
@@ -123,7 +126,7 @@
         catch (e) { const u = await url; try { await navigator.clipboard.writeText(u); } catch (er) { prompt('', u); } }
         await url; copieFaite(b); setTimeout(relire, 2100);
       } else {
-        const u = await url, titre = load('listeNom', '') ? F('La liste de {0}', load('listeNom', '')) : F('Ma liste de cadeaux');
+        const u = await url, de = load(cleNom(deListe(f)), ''), titre = de ? F('La liste de {0}', de) : F(deListe(f) ? 'Sa liste de cadeaux' : 'Ma liste de cadeaux');
         if (navigator.share) await navigator.share({ title: titre, text: titre, url: u }).catch(e => { if (e.name !== 'AbortError') throw e; });
         else { await navigator.clipboard.writeText(u); toast(F('Lien copié')); }
         relire();
@@ -149,11 +152,11 @@
   function arrivees() {
     const neuves = collection.filter(x => !connus.has(x.id)); connus = new Set(collection.map(x => x.id));
     if (!neuves.length || neuves.length > 60) return; // une collection entière importée ou synchronisée : on ne touche à rien
-    const k = new Set(neuves.map(x => x.key)), parties = wish.items.filter(x => k.has(x.key)); if (!parties.length) return;
-    wish.items = wish.items.filter(x => !k.has(x.key)); parties.forEach(x => markDeleted(x.id, 'wish')); save('wish', wish);
+    const cle = x => x.key + '|' + deQui(x), k = new Set(neuves.map(cle)), parties = wish.items.filter(x => k.has(cle(x))); // l'envie de la même personne if (!parties.length) return;
+    wish.items = wish.items.filter(x => !k.has(cle(x))); parties.forEach(x => markDeleted(x.id, 'wish')); save('wish', wish);
     setTimeout(() => toastAction(F(parties.length > 1 ? 'Ajoutées, et retirées de tes envies' : 'Ajoutée, et retirée de tes envies'), F('Rétablir'), () => {
       const ids = new Set(parties.map(x => x.id)); deletedIds = deletedIds.filter(x => !ids.has(x.id)); save('deletedIds', deletedIds);
-      wish.items.push(...parties.filter(x => !wished(x.key))); saveWish(); render(true);
+      wish.items.push(...parties.filter(x => !wished(x.key, deQui(x)))); saveWish(); render(true);
     }, 5000), 60);
     if (/^#\/envies/.test(ADR.hash)) render(true);
   }
@@ -613,7 +616,7 @@
   let budgetT = 0, budgetR = 0;
   const budgetPose = () => { clearTimeout(budgetT); if (!P.glisse) return; P.glisse = false; P.montre = 6; P.pas = {}; if (ici()) bouge(dessiner); };
   document.addEventListener('input', e => {
-    const i = e.target; if (!i.matches) return; if (i.matches('.lk-nom')) return save('listeNom', i.value.trim().slice(0, 24)); // gardé au fil de la frappe : la page peut se redessiner
+    const i = e.target; if (!i.matches) return; if (i.matches('.lk-nom')) return save(cleNom(deListe(dossierOuvert())), i.value.trim().slice(0, 24)); // gardé au fil de la frappe : la page peut se redessiner
     if (!ici()) return;
     if (i.matches('.lk-bu input')) {
       const b = Math.round(i.value); i.style.setProperty('--v', i.value / (PALIERS.length - 1) * 100 + '%');

@@ -7,7 +7,8 @@ let wish = load('wish', { folders: [{ id: 'f0', name: 'Mes envies' }], items: []
 wish = { folders: cleanList(wish && wish.folders, 'folder'), items: cleanList(wish && wish.items, 'wish') };
 if (!wish.folders.length) wish.folders.push({ id: 'f0', name: 'Mes envies' });
 const saveWish = () => { save('wish', wish); syncSoon(); };
-const wished = key => wish.items.find(x => x.key === key);
+// Une carte n'est qu'une fois dans les envies d'une même personne (app/proches.js)
+const wished = (key, qui = quiVu()) => wish.items.find(x => x.key === key && deQui(x) === qui);
 let lastFolder = load('lastFolder', 'f0');
 function heartBtn(key) {
   const on = !!wished(key);
@@ -16,8 +17,8 @@ function heartBtn(key) {
 function toggleWish(key, surPlace) {
   const it = wished(key);
   if (it) { wish.items = wish.items.filter(x => x !== it); markDeleted(it.id, 'wish'); saveWish(); toast('Retirée de tes envies'); if (!surPlace) render(); return; }
-  const f = wish.folders.find(x => x.id === lastFolder) || wish.folders[0];
-  wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) });
+  const f = dossierCourant();
+  wish.items.push(aQui({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) }));
   saveWish(); if (!surPlace) render();
   toastAction(F('Ajoutée à « {0} »', f.name), surPlace ? tr('Ranger / prix max') : 'Ranger', () => openWishSheet(key), surPlace ? 5000 : 0);
 }
@@ -97,12 +98,12 @@ function viewWish() {
   // Les envies du jeu ouvert ; celles des autres jeux sont derrière la rangée des jeux. Un dossier qui n'a que des envies d'un autre
   // jeu n'est pas montré ici (un dossier encore vide l'est partout).
   const ici = [], ailleurs = new Set();
-  for (const x of wish.items) if (gameOf(x.key) === GAME) ici.push(x); else ailleurs.add(x.folder);
-  const folders = wish.folders.map(f => [f, ici.filter(x => x.folder === f.id)]).filter(([f, xs]) => xs.length || !ailleurs.has(f.id));
+  for (const x of enviesVues()) if (gameOf(x.key) === GAME) ici.push(x); else ailleurs.add(x.folder);
+  const folders = dossiersVus().map(f => [f, ici.filter(x => x.folder === f.id)]).filter(([f, xs]) => xs.length || !ailleurs.has(f.id));
   const cur = folders.find(([f]) => f.id === wishFolder) || null;
   const list = cur ? cur[1] : ici;
-  const LC = window.CallItListeEnvies, head = `<div class="top"><h1 class="title">${F('Ma collection')}</h1>${LC ? LC.bouton() : ''}</div>${LC ? LC.panneau() : ''}${colHaut()}${colTabs('envies')}`, jeux = wish.items.map(x => [gameOf(x.key), 1]);
-  if (!ici.length) return head + colLigne(jeux) + videRiche({ demo: 'envies', titre: wish.items.length ? esc(F('Aucune carte de {0} dans tes envies', GI.name)) : F('Les cartes que tu veux'), texte: `${tr('Touche le cœur')} ${icon('heart', 14)} ${tr('sur une carte ou un produit scellé pour l’ajouter ici.')}`,
+  const LC = window.CallItListeEnvies, head = `<div class="top top-col">${colTitre()}${LC ? LC.bouton() : ''}</div>${LC ? LC.panneau() : ''}${colHaut()}${colTabs('envies')}`, jeux = enviesVues().map(x => [gameOf(x.key), 1]);
+  if (!ici.length) return head + colLigne(jeux) + videRiche({ demo: 'envies', titre: enviesVues().length ? esc(F('Aucune carte de {0} dans tes envies', GI.name)) : F('Les cartes que tu veux'), texte: `${tr('Touche le cœur')} ${icon('heart', 14)} ${tr('sur une carte ou un produit scellé pour l’ajouter ici.')}`,
     points: [['cadeau', F('Une liste de cadeaux à envoyer à tes proches')], F('Les annonces sous ta limite de prix'), F('Les enchères qui finissent bientôt')], actions: [['#/recherche', tr('Chercher une carte'), true]] }) + tabs('collection');
   if ([...new Set(list.filter(x => x.key.startsWith('sealed:')))].length && !SEALED) loadSealed();
   const cards = list.map(x => [x, BYKEY.get(x.key)]).filter(r => r[1]), seals = list.filter(x => x.key.startsWith('sealed:')), dEbay = new Map(enviesEbay().map(e => [e.x, ligneEbay(e)]));

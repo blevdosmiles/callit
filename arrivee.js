@@ -35,7 +35,7 @@
     }
     return l;
   }
-  const deja = key => typeof collection !== 'undefined' && collection.some(it => it.key === key);
+  const deja = key => typeof collection !== 'undefined' && colVue().some(it => it.key === key);
   function logoSet(st) {
     if (typeof PKM === 'undefined' || !PKM || !st.serie || st.reg !== 'en') return '';
     const lg = ['fr', 'de', 'es', 'it'].includes(typeof UI === 'string' ? UI : '') ? UI : 'en';
@@ -55,7 +55,7 @@
   // + : la carte entre dans la collection sans quitter l'écran (le bouton devient ✓)
   function ajoute(b) {
     const key = b.dataset.arrAjout, c = typeof BYKEY !== 'undefined' && BYKEY.get(key); if (!c || deja(key)) return;
-    collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, lang: typeof prefLang === 'function' ? prefLang(c) : 'en', cond: 'NM', rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: auj(), note: '' });
+    collection.push(aQui({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, lang: typeof prefLang === 'function' ? prefLang(c) : 'en', cond: 'NM', rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: auj(), note: '' }));
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
     b.classList.add('ok'); b.disabled = true; b.innerHTML = icon('check', 15);
     toast(T('Ajoutée à ta collection')); etape('parcours/arrivee-plus');
@@ -132,7 +132,7 @@
   function avancee(i, master) {
     const hors = (window.CallItCollection && window.CallItCollection.horsSet) || (() => false);
     const all = CARDS.filter(c => c.s === i && !c.x && !hors(c)), have = new Set(), haveM = new Set();
-    for (const it of collection) { const c = BYKEY.get(it.key); if (!c || c.s !== i || c.x || hors(c)) continue; have.add(c.num); haveM.add(c.num + (it.rev && quoteHolo(c) ? '|r' : '|n')); }
+    for (const it of colVue()) { const c = BYKEY.get(it.key); if (!c || c.s !== i || c.x || hors(c)) continue; have.add(c.num); haveM.add(c.num + (it.rev && quoteHolo(c) ? '|r' : '|n')); }
     const rev = master && typeof PKM !== 'undefined' && PKM ? all.filter(c => quoteHolo(c)).length : 0;
     return rev ? { n: haveM.size, t: all.length + rev, rev: true } : { n: have.size, t: Math.max(all.length, DB.sets[i].count || 0) };
   }

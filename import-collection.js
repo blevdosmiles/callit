@@ -386,7 +386,7 @@
     xs.forEach((x, k) => {
       const it = Object.assign({ id: (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6) }, exemplaire(x), { date: aujourdhui(), note: '', imp: id });
       while (avant.has(it.id)) it.id += 'x';
-      avant.add(it.id); collection.push(it); nouveaux.push({ it, c: x.choix });
+      avant.add(it.id); collection.push(aQui(it)); nouveaux.push({ it, c: x.choix });
     });
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
     // produits scellés : dans Mes scellés (pas dans un classeur)
@@ -394,7 +394,7 @@
       prods.forEach((x, k) => {
         const paye = montant(x.l.paye);
         const dans = sealedLangs(x.p), lg = langueDe(x.l.langue) || [ANGLAIS.has(E.source) ? 'en' : S.nameLang, 'en', dans[0]].find(l => dans.includes(l)); // un produit japonais n'existe pas en anglais
-        sealedCol.push({ id: (Date.now() + 5000 + k).toString(36) + Math.random().toString(36).slice(2, 6), pid: x.p.id, lang: lg, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), imp: id });
+        sealedCol.push(aQui({ id: (Date.now() + 5000 + k).toString(36) + Math.random().toString(36).slice(2, 6), pid: x.p.id, lang: lg, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), imp: id }));
       });
       saveSealed();
     }
@@ -440,7 +440,7 @@
     const q = v => { const s = v == null ? '' : String(v); return /[",;\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const tete = ['Name', 'Name (local)', 'Set', 'Number', 'Language', 'Condition', 'Reverse', 'Grader', 'Grade', 'Quantity', 'Purchase price', 'Currency', 'Date added', 'CallIt! price (EUR)', 'Cardmarket ID'];
     const lignes = [tete.map(q).join(',')];
-    for (const it of collection) {
+    for (const it of colVue()) {
       const c = BYKEY.get(it.key); if (!c) continue;
       const v = ownValue(it, c);
       lignes.push([cardName(c, 'en') || cardName(c), cardName(c), setName(c.set, 'en') || setName(c.set), c.num, it.lang || '', (CONDS.find(x => x[0] === it.cond) || ['', it.cond || ''])[1], it.rev ? 'yes' : '', it.grader || '', it.grade || '', it.qty || 1, it.paid != null ? it.paid : '', it.paid != null ? it.cur || '' : '', it.date || '', v && v.v ? v.v.toFixed(2) : '', c.cm || ''].map(q).join(','));

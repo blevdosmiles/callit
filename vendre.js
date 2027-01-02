@@ -292,7 +292,7 @@
   }
   function choixCarte() {
     const nom = esc(F('Chercher une carte'));
-    return colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]), `<label class="ce-q"><span class="sr">${nom}</span>${icon('search', 18)}<input id="vd-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${nom}" value="${esc(CH.q)}"><button type="button" class="ce-clear" data-vd="efface" aria-label="${esc(F('Effacer'))}"${CH.q ? '' : ' hidden'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>`)
+    return colLigne(colVue().map(it => [gameOf(it.key), it.qty || 1]), `<label class="ce-q"><span class="sr">${nom}</span>${icon('search', 18)}<input id="vd-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${nom}" value="${esc(CH.q)}"><button type="button" class="ce-clear" data-vd="efface" aria-label="${esc(F('Effacer'))}"${CH.q ? '' : ' hidden'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>`)
       + `<div id="vd-choix">${choixListe()}</div>`;
   }
   // Seule la liste est refaite : le champ garde le clavier

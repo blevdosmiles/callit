@@ -938,7 +938,7 @@
     return true;
   }
   // Combien d'exemplaires de cette carte j'ai déjà : dans ma collection, et en comptant cette session
-  const inCol = c => collection.reduce((n, x) => n + (x.key === c.key ? (+x.qty || 1) : 0), 0);
+  const inCol = c => colDe(quiVu()).reduce((n, x) => n + (x.key === c.key ? (+x.qty || 1) : 0), 0);
   const owned = c => inCol(c) + SS.items.filter(x => x.key === c.key).length;
   // Langues proposées pour une carte de la liste : les siennes, puis celles de la même carte dans l'autre région
   // (une japonaise prise pour une française se corrige en choisissant « Japonais », 07/12/2026)
@@ -1344,7 +1344,8 @@
     retenirLangues(xs);
     const today = new Date().toISOString().slice(0, 10);
     const places = [];
-    for (const it of xs) { const id = newId(); collection.push({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: it.e1 ? tr('1re édition') : '' }); if (it.case != null) places.push([it.case, id]); }
+    const qui = SS.cl && window.CallItClasseurs && CallItClasseurs.deClasseur ? CallItClasseurs.deClasseur(SS.cl.id) : quiVu(); // un classeur scanné : les cartes sont à sa personne
+    for (const it of xs) { const id = newId(); collection.push(aQui({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: it.e1 ? tr('1re édition') : '' }, qui)); if (it.case != null) places.push([it.case, id]); }
     saveCol(); recordHistory();
     if (window.CallItPartageScans) for (const it of xs) CallItPartageScans.valider(it.id, it.key, 'gardee');
     const cl = SS.cl;
@@ -1357,7 +1358,7 @@
     }
     const n = xs.length, done = new Set(xs.map(it => it.id)); SS.items = SS.items.filter(it => !done.has(it.id)); saveS(); V.view = 'setup'; V.again = null; V.hint = '';
     stopCam(); ADR.hash = '#/collection';
-    setTimeout(() => toast(n > 1 ? tr(n + ' cartes ajoutées à ta collection') : tr('Carte ajoutée à ta collection')), 50);
+    setTimeout(() => toast(quiVu() ? (n > 1 ? F('{0} cartes ajoutées à la collection de {1}', n, nomProche(quiVu())) : motAjoutee()) : n > 1 ? tr(n + ' cartes ajoutées à ta collection') : tr('Carte ajoutée à ta collection')), 50);
   }
   document.addEventListener('click', e => {
     const el = e.target.closest && e.target.closest('[data-sc]'); if (!el) return;

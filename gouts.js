@@ -38,7 +38,7 @@
   // Ce que la personne possède ou cherche déjà : de 0 à 1 pour un style bien plus présent chez elle que dans l'ensemble des cartes
   function penchants() {
     const m = {}, tout = {}; let n = 0, N = 0;
-    for (const k of new Set([...collection, ...wish.items].map(x => x.key))) if (codes(k)) { m[codes(k)[0]] = (m[codes(k)[0]] || 0) + 1; n++; }
+    for (const k of new Set([...colMoi(), ...enviesDe('')].map(x => x.key))) if (codes(k)) { m[codes(k)[0]] = (m[codes(k)[0]] || 0) + 1; n++; }
     if (n < 5) return {};
     for (const c of Object.values(DATA.cartes)) { tout[c[0]] = (tout[c[0]] || 0) + 1; N++; }
     for (const s in m) m[s] = Math.min(1, Math.max(0, m[s] / n / (tout[s] / N) - 1));
@@ -65,7 +65,7 @@
   // Les cartes à découvrir : dans les styles aimés, pas encore dans la collection ni notées, une par illustrateur
   function idees(n, st) { // st : seulement les cartes de ce style
     const g = gouts(), v = new Map(g.map(x => [x.s, x.v])), surs = aimes(g), ok = new Set(st ? [st] : (surs.length ? surs : g.slice(0, 2)).map(x => x.s));
-    const mine = new Set(collection.map(it => it.key)), pref = new Set((load('favs', {}).pkm || []).filter(f => f && f.t === 'dex').map(f => String(f.v)));
+    const mine = new Set(colMoi().map(it => it.key)), pref = new Set((load('favs', {}).pkm || []).filter(f => f && f.t === 'dex').map(f => String(f.v)));
     const l = [];
     for (const [k, c] of Object.entries(DATA.cartes)) {
       if (!ok.has(c[0]) || notes[k] || mine.has(k)) continue;

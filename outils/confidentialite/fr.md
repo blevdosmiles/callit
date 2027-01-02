@@ -13,7 +13,7 @@ Même sans compte, quelques fonctions envoient quelque chose quand tu t’en ser
 ## compte | Avec un compte gratuit
 Ce qu’on garde :
 - Ton adresse e-mail, pour te connecter avec le code ou le lien reçu par mail. Il n’y a pas de mot de passe.
-- Ce que tu ranges dans CallIt! : ta collection (cartes, produits scellés, langue, état, prix payé, date, note), tes envies et leurs dossiers, tes decks, tes classeurs et leurs couvertures, tes ventes, les enchères que tu suis, et tes choix : Pokémon préférés, illustrateurs suivis, boutiques étiquetées ou visitées, vitrine, réglages de prix. Ils servent seulement à les retrouver sur tes appareils.
+- Ce que tu ranges dans CallIt! : ta collection (cartes, produits scellés, langue, état, prix payé, date, note), tes envies et leurs dossiers, tes decks, tes classeurs et leurs couvertures, tes ventes, les enchères que tu suis, et tes choix : Pokémon préférés, illustrateurs suivis, boutiques étiquetées ou visitées, vitrine, réglages de prix. Si tu ranges aussi les cartes de tes proches : le prénom ou le surnom que tu écris pour chacun, que personne d’autre ne voit. Ils servent seulement à les retrouver sur tes appareils.
 - Les analyses et les centrages que tu sauvegardes ou partages, tes points de participation, ton rang et tes résultats au quiz.
 - Tes crédits et tes lectures par l’IA : combien tu en as utilisé, quand et dans quel mode. Jamais les photos.
 - Tes rappels de sorties et tes alertes, si tu en demandes.

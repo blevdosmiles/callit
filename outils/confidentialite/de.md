@@ -13,7 +13,7 @@ Auch ohne Konto senden einige Funktionen etwas, wenn du sie benutzt: eine Analys
 ## compte | Mit einem kostenlosen Konto
 Das speichern wir:
 - Deine E-Mail-Adresse, damit du dich mit dem Code oder dem Link aus der E-Mail anmelden kannst. Es gibt kein Passwort.
-- Was du in CallIt! ablegst: deine Sammlung (Karten, versiegelte Produkte, Sprache, Zustand, bezahlter Preis, Datum, Notiz), deine Wunschliste mit ihren Ordnern, deine Decks, deine Sammelordner und ihre Titelbilder, deine Verkäufe, die Auktionen, die du verfolgst, und deine Auswahl: Lieblings-Pokémon, verfolgte Illustratoren, markierte oder besuchte Läden, Vitrine, Preiseinstellungen. Das dient nur dazu, dass du alles auf deinen Geräten wiederfindest.
+- Was du in CallIt! ablegst: deine Sammlung (Karten, versiegelte Produkte, Sprache, Zustand, bezahlter Preis, Datum, Notiz), deine Wunschliste mit ihren Ordnern, deine Decks, deine Sammelordner und ihre Titelbilder, deine Verkäufe, die Auktionen, die du verfolgst, und deine Auswahl: Lieblings-Pokémon, verfolgte Illustratoren, markierte oder besuchte Läden, Vitrine, Preiseinstellungen. Wenn du auch die Karten deiner Angehörigen ablegst: der Vorname oder Spitzname, den du für sie eingibst und den sonst niemand sieht. Das dient nur dazu, dass du alles auf deinen Geräten wiederfindest.
 - Die Analysen und Zentrierungen, die du speicherst oder teilst, deine Teilnahmepunkte, deinen Rang und deine Quiz-Ergebnisse.
 - Deine Credits und deine KI-Lesungen: wie viele du benutzt hast, wann und in welchem Modus. Nie die Fotos.
 - Deine Erinnerungen an Neuerscheinungen und deine Alarme, falls du welche möchtest.

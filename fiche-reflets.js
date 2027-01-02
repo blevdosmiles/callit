@@ -65,7 +65,7 @@
     if (/^(swsh|S)$/.test(se)) return 'swsh';
     return d < '2003-07' ? 'ecard' : d < '2007-05' ? 'ex' : d < '2011-04' ? 'dp' : d < '2017-02' ? 'bw' : d < '2020-02' ? 'sm' : 'swsh';
   };
-  const monReverse = c => collection.some(it => it.key === c.key && it.rev);
+  const monReverse = c => colVue().some(it => it.key === c.key && it.rev);
 
   // Rare secrète : dorée si la plupart des couleurs de l'image sont jaune-or, sinon arc-en-ciel
   function dore(u) {

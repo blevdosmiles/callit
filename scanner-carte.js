@@ -925,10 +925,10 @@
   function ligneRange() {
     const K = window.CallItClasseurs, ou = K && K.ouEst && CTR.itemId && K.ouEst(CTR.itemId);
     const lien = K && K.feuilleRanger ? `<button type="button" class="linkbtn scn-ranger" data-sc="ranger">${ou ? esc(F('« {0} », page {1}', ou.nom, ou.page)) : T('Ranger dans un classeur')}</button>` : '';
-    return `<span class="small scn-dedans scn-range"><span class="mc-ok">✓ ${T('Dans ta collection')}</span>${lien}</span>`;
+    return `<span class="small scn-dedans scn-range"><span class="mc-ok">✓ ${esc(motDans())}</span>${lien}</span>`;
   }
   function actions(c) {
-    const off = SC.busy ? ' disabled' : '', dedans = typeof collection !== 'undefined' && collection.some(it => it.key === c.key);
+    const off = SC.busy ? ' disabled' : '', dedans = typeof collection !== 'undefined' && colDe(quiVu()).some(it => it.key === c.key);
     // Carte déjà analysée (17/12/2026) : « Voir le résultat » au lieu de « Mesurer le centrage », et l'ajout à la collection
     // n'est plus le gros bouton vert (touché par erreur en voulant lancer l'analyse poussée)
     // Photos de détails à lire : le bouton principal est avec elles (analyserLes), rien d'autre n'est en vert ici
@@ -937,22 +937,22 @@
     const fait = analysee() || lancer, pp = pousse(), mes = !relance() && analysee() ? `<button type="button" class="btn scn-second" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : '';
     // Ajoutée d'ici : « Carte suivante » vide le Scanner
     if (dedans && SC.ajoutee === c.key) return `<div class="scn-ajout">${ligneRange()}<button type="button" class="btn ${lancer ? 'scn-second' : 'primary'}" data-sc="suivante"${off}>${T('Carte suivante')}</button>${mes}${pp}</div>`;
-    if (fait && !dedans) return `<div class="scn-ajout">${mes}<button type="button" class="linkbtn scn-ajout-lien" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button>${pp}</div>`;
-    return `<div class="scn-ajout">${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn scn-second" data-sc="ajout"${off}>${PLUS}${T('En ajouter une')}</button>` : `<button type="button" class="${fait ? 'linkbtn scn-ajout-lien' : 'btn primary'}" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button>`}${mes}${pp}</div>`;
+    if (fait && !dedans) return `<div class="scn-ajout">${mes}<button type="button" class="linkbtn scn-ajout-lien" data-sc="ajout" aria-label="${esc(motAjouter())}"${off}>${PLUS}${T('Ma collection')}</button>${pp}</div>`;
+    return `<div class="scn-ajout">${dedans ? `<span class="small mc-ok scn-dedans">✓ ${esc(motDans())}</span><button type="button" class="btn scn-second" data-sc="ajout"${off}>${PLUS}${T('En ajouter une')}</button>` : `<button type="button" class="${fait ? 'linkbtn scn-ajout-lien' : 'btn primary'}" data-sc="ajout" aria-label="${esc(motAjouter())}"${off}>${PLUS}${T('Ma collection')}</button>`}${mes}${pp}</div>`;
   }
   // Ajouter : la carte reste à l'écran, le bouton confirme puis propose la carte suivante
   // Nom à part (17/12/2026) : elle s'appelait aussi « ajouter », comme l'ajout des détails plus haut ; la seconde remplaçait la
   // première, et ajouter des gros plans mettait la carte dans la collection puis vidait l'écran (« ça a tout redémarré »).
   async function ajouterCol(bt) {
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key); if (!c || typeof collection === 'undefined' || SC.ajoute) return;
-    collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: CTR.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en'), cond: 'NM', rev: ctrRev(c), grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' });
+    collection.push(aQui({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: CTR.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en'), cond: 'NM', rev: ctrRev(c), grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' }));
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
     // La photo lue est bien celle de cette carte (et pas un scan d'avant, la carte venant de sa fiche)
     if (window.CallItPartageScans && stLu() && SC.files.recto && SC.luFichier === SC.files.recto) CallItPartageScans.valider('scan', c.key, 'gardee', stLu().via);
     if (window.CallItEtape) CallItEtape('parcours/scanner-ajout-direct');
     // Le centrage mesuré ensuite et l'analyse déjà faite vont avec cet exemplaire
     CTR.itemId = collection[collection.length - 1].id; SC.ajoutee = c.key; if (analysee() && typeof ctrGarde === 'function') ctrGarde();
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { render(); toast(T('Ajoutée à ta collection')); return; }
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { render(); toast(motAjoutee()); return; }
     const w = bt ? bt.offsetWidth : 0; SC.ajoute = true; try { await cocheBouton(bt); } finally { SC.ajoute = false; }
     if (route() !== 'scanner' || SC.ajoutee !== CTR.key || !bt || !bt.isConnected) return;
     render(); suiteBouton(w);

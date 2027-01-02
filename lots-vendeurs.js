@@ -83,8 +83,8 @@
   const nomEtat = k => (k === 'grad' ? F('Gradées') : k === '' ? F('Tous états') : k === 'NM' ? 'NM' : F('{0} et mieux', k));
   const etatPil = x => (x.note ? '' : `<span class="lv-etat${x.e ? '' : ' sans'}"${x.e ? ` style="--c:${COND_COL[x.e]}"` : ''}>${x.e || esc(F('État ?'))}</span>`);
   function sujets() {
-    const f = load('favs', {}), l = [['envies', F('Mes envies')]];
-    if (!PKM) return l;
+    const f = load('favs', {}), l = [['envies', F(chezProche() ? 'Envies' : 'Mes envies')]];
+    if (!PKM || chezProche()) return l;
     for (const x of (Array.isArray(f.pkm) ? f.pkm : [])) if (x && x.t === 'dex') l.push(['dex:' + x.v, speciesName(String(x.v))]);
     for (const n of follows) l.push(['art:' + n, n]);
     return l;
@@ -98,7 +98,7 @@
   const numero = c => (/[a-z]/i.test(c.num || '') && !c.np && !c.x ? (c.imp || c.num).split('/')[0] : numLabel(c));
   const nomsDe = c => { if (!PKM) return [simple(c.n.en || cardName(c))]; const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
   function demandes(k, siennes) { // siennes : les cartes de quelqu'un d'autre (liste de cadeaux, liste.js)
-    const have = siennes || new Set(collection.map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
+    const have = siennes || new Set(colVue().map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
     const cs = CARDS.filter(c => (dex ? String(c.dex) === v : illKey(ill(c) || '') === illKey(v)) && !have.has(c.key) && price(c) >= 1 && price(c) <= 100 && /\/|[a-z]/i.test(numero(c))).sort((a, b) => price(b) - price(a));
     let debut = 'pokemon';
     if (dex) { const n = new Map(); for (const c of cs) { const m = /^\(([^)]*)\)/.exec(ebayApiQuery(c)), x = m ? m[1] : ''; if (x && x.length < 45) n.set(x, (n.get(x) || 0) + 1); } const t = [...n].sort((a, b) => b[1] - a[1])[0]; debut = t ? `(${t[0]})` : speciesName(v); }
@@ -123,7 +123,7 @@
       return [c, { devise: d.devise, moyPSA, vendeurs: v }];
     }).filter(x => x[1].vendeurs.length);
   }
-  const cleLu = () => quoi() + '|' + marcheEbay() + '|' + collection.length;
+  const cleLu = () => quoi() + '|' + marcheEbay() + '|' + procheVu + colVue().length;
   const marcheEbay = () => (COUNTRY[S.country] || COUNTRY.FR).ebay;
   async function lire() {
     const k = quoi(), cle = cleLu(); if (k === 'envies') { regroupe(); bloc(); completer(); return; }
@@ -200,7 +200,7 @@
   const relu = new Set(); // jeux dont les annonces ont été relues depuis l'ouverture : une réponse d'un autre jour n'y sert plus
   let vu = ''; // ce que montre le bloc (null : les vendeurs d'un autre jour)
   function place() {
-    const g = GARDE[GAME], envies = new Set(wish.items.map(x => x.key)), vieux = g && Date.now() - g.t >= 864e5, hier = vieux && quoi() === 'envies' && !relu.has(GAME);
+    const g = GARDE[GAME], envies = new Set(enviesVues().map(x => x.key)), vieux = g && Date.now() - g.t >= 864e5, hier = vieux && quoi() === 'envies' && !relu.has(GAME);
     if (quoi() === 'envies') { lues0 = g && (!vieux || hier) ? g.lues.map(([k, d]) => [envies.has(k) && BYKEY.get(k), d]).filter(x => x[0]) : []; regroupe(); }
     else { regroupe(); const r = LUS.get(cleLu()); if (!r || (!r.lues && Date.now() - r.t > 6e4)) setTimeout(lire, 0); }
     const h = contenu(); vu = hier ? null : h;

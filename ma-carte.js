@@ -13,7 +13,7 @@
   const imgOf = f => f === CTR.side ? CTR.img : (CTR.faces[f] || {}).img;
   const MC = { autre: false, vu: {} }; // vu : les faces dont la personne a ouvert les traits (photo → image vérifiée)
   const k = () => (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
-  const dansCol = key => typeof collection !== 'undefined' && collection.some(it => it.key === key);
+  const dansCol = key => typeof collection !== 'undefined' && colDe(quiVu()).some(it => it.key === key);
   const fr = r => (r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '');
 
   /* La cote dépend de l'état (demande du 29/11/2026) : une fois l'état lu par l'Analyse complète, son estimation
@@ -46,7 +46,7 @@
       return `<div class="panel mc-carte"><div class="mc-row">${photo || `<span class="mc-art">${cimg(c)}</span>`}<div class="stack" style="gap:2px;min-width:0">
         <a class="mc-nom" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>
         <b class="mc-prix num">${p != null ? eurC(p) : '—'}</b>${pourEtat(c, p)}
-        ${dedans ? `<span class="small mc-ok">✓ ${F('Dans ta collection')}</span>` : `<button type="button" class="btn small" data-act="ctradd" style="align-self:flex-start">${F('Ajouter à ma collection')}</button>`}
+        ${dedans ? `<span class="small mc-ok">✓ ${esc(motDans())}</span>` : `<button type="button" class="btn small" data-act="ctradd" style="align-self:flex-start">${F('Ajouter à ma collection')}</button>`}
         <button type="button" class="linkbtn mc-lien" data-mc="autre">${F('Ce n’est pas elle ?')}</button></div></div>
         ${offres(c)}
         ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(c => tuile(c)).join('')}</div>` : ''}${chercher()}${envoi(st)}</div>` : ''}</div>`;

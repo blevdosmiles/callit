@@ -232,21 +232,21 @@ function fichePrice(c) {
 /* « La tienne 🇫🇷 NM : 133 € » : la cote mélange toutes les langues ; la mienne tient compte de sa langue et de son état, comme dans Ma collection.
    Les deux sont écrits, sinon on ne comprend pas pourquoi les valeurs diffèrent (31/12/2026). Rien si c'est la même valeur. */
 function laTienne(c) {
-  const l = collection.filter(it => it.key === c.key), v = l.map(it => ownValue(it, c)); if (!l.length || !v.every(Boolean)) return '';
+  const l = colDe(quiVu()).filter(it => it.key === c.key), de = quiVu() && esc(nomProche(quiVu())), v = l.map(it => ownValue(it, c)); if (!l.length || !v.every(Boolean)) return '';
   const n = l.reduce((t, it) => t + (it.qty || 1), 0), tot = `<b class="num">${ownMoney(v.reduce((t, x, i) => t + x.u * (l[i].qty || 1), 0))}</b>`, it = l[0];
-  if (n > 1) return `<button type="button" class="fc-tienne" data-act="fcmiens">${F('Tes {0} cartes : {1}', n, tot)}</button>`;
-  return v[0].how === 'cote' ? '' : `<button type="button" class="fc-tienne" data-act="edit" data-id="${esc(it.id)}">${F('La tienne {0} : {1}', exH(it), tot)}</button>`;
+  if (n > 1) return `<button type="button" class="fc-tienne" data-act="fcmiens">${de ? `${de} ${n} × : ${tot}` : F('Tes {0} cartes : {1}', n, tot)}</button>`;
+  return v[0].how === 'cote' ? '' : `<button type="button" class="fc-tienne" data-act="edit" data-id="${esc(it.id)}">${de ? `${de} ${exH(it)} : ${tot}` : F('La tienne {0} : {1}', exH(it), tot)}</button>`;
 }
 // Mes exemplaires de la carte : une ligne de l'onglet Infos, toujours là (« Non » tant que la carte n'est pas ajoutée), donc rien ne bouge au clic.
 // Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026 : « moi je mettrais juste Ajoutée »).
 function mesExemplaires(c) {
   const l = collection.filter(it => it.key === c.key);
-  return l.map(it => `<button type="button" class="fc-ex" data-act="edit" data-id="${esc(it.id)}"><b>${it.qty > 1 ? it.qty + ' × ' : ''}${langueH(it.lang)} ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : COND_COL[it.cond] ? etatH(it.cond, true) : '—'}${it.paid != null ? ' · ' + money(it.paid, it.cur) : ''}</b><u>${tr('Modifier')}</u></button>`).join('') || `<b>${tr('Non')}</b>`;
+  return l.map(it => `<button type="button" class="fc-ex" data-act="edit" data-id="${esc(it.id)}"><b>${procheIds.size ? esc(deQui(it) ? nomProche(deQui(it)) : F('Moi')) + ' · ' : ''}${it.qty > 1 ? it.qty + ' × ' : ''}${langueH(it.lang)} ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : COND_COL[it.cond] ? etatH(it.cond, true) : '—'}${it.paid != null ? ' · ' + money(it.paid, it.cur) : ''}</b><u>${tr('Modifier')}</u></button>`).join('') || `<b>${tr('Non')}</b>`;
 }
 // Bouton de la fiche : « Ajouter à ma collection » et « Ajoutée » sont posés l'un sur l'autre, le bouton garde donc toujours la même taille.
 // Un second clic retire la carte ; si on y a noté quelque chose (prix payé, photo, note…), on demande d'abord.
 const ajoutTitre = on => on ? tr('Retirer de ma collection') : tr('Ajouter à ma collection');
-const ajoutBtn = (c, on) => `<button class="btn fc-ajout${on ? ' on' : ''}" data-act="ficheajout" data-key="${esc(c.key)}" aria-pressed="${on}" title="${esc(ajoutTitre(on))}" aria-label="${esc(ajoutTitre(on))}"><span><i class="fc-long">${tr('Ajouter à ma collection')}</i><i class="fc-court">${tr('Ajouter')}</i></span><span>${icon('check', 18)}${tr('Ajoutée')}</span></button>`;
+const ajoutBtn = (c, on) => `<button class="btn fc-ajout${on ? ' on' : ''}" data-act="ficheajout" data-key="${esc(c.key)}" aria-pressed="${on}" title="${esc(ajoutTitre(on))}" aria-label="${esc(ajoutTitre(on))}"><span><i class="fc-long">${quiVu() ? esc(F('Ajouter pour {0}', nomProche(quiVu()))) : tr('Ajouter à ma collection')}</i><i class="fc-court">${tr('Ajouter')}</i></span><span>${icon('check', 18)}${tr('Ajoutée')}</span></button>`;
 // Les deux boutons sont dans le bloc du prix, à droite (demande du 24/12/2026 : gagner une ligne). Sur téléphone : « Ajouter » et le cœur seul.
 // Sur ordinateur (demande du 29/12/2026 : combler le creux sous la carte), ils passent sous la nébuleuse, et « Premier prix par langue » dessous.
 const FICHE_PC = window.matchMedia ? matchMedia('(min-width: 900px)') : { matches: false };
@@ -254,11 +254,11 @@ if (FICHE_PC.addEventListener) FICHE_PC.addEventListener('change', () => { if (/
 // Hauteur de la colonne de gauche, pour qu'elle s'arrête sur son bas quand la page défile (.fiche-g, styles.css) : pas de creux à côté des offres
 const ficheCol = window.ResizeObserver ? new ResizeObserver(l => l.forEach(x => x.target.style.setProperty('--hg', Math.ceil(x.target.offsetHeight) + 'px'))) : null;
 function ficheColonne() { const g = app.querySelector('.fiche-g'); if (ficheCol) { ficheCol.disconnect(); if (g && FICHE_PC.matches) ficheCol.observe(g); } }
-const ficheBtns = c => { const w = !!wished(c.key); return `<div class="fc-btns">${ajoutBtn(c, collection.some(it => it.key === c.key))}<button class="btn fc-envie${w ? ' on' : ''}" data-act="envie" data-key="${esc(c.key)}" aria-pressed="${w}" aria-label="${esc(tr('Envie'))}"><span class="fc-coeur">${icon('heart', 18)}</span><i class="fc-long">${tr('Envie')}</i></button></div>`; };
-const exVierge = it => (it.qty || 1) === 1 && !Object.entries(it).some(([k, v]) => !['id', 'key', 'lang', 'cond', 'cur', 'qty', 'date'].includes(k) && v != null && v !== '' && v !== false);
+const ficheBtns = c => { const w = !!wished(c.key); return `<div class="fc-btns">${ajoutBtn(c, colDe(quiVu()).some(it => it.key === c.key))}<button class="btn fc-envie${w ? ' on' : ''}" data-act="envie" data-key="${esc(c.key)}" aria-pressed="${w}" aria-label="${esc(tr('Envie'))}"><span class="fc-coeur">${icon('heart', 18)}</span><i class="fc-long">${tr('Envie')}</i></button></div>`; };
+const exVierge = it => (it.qty || 1) === 1 && !Object.entries(it).some(([k, v]) => !['id', 'key', 'lang', 'cond', 'cur', 'qty', 'date', 'pour'].includes(k) && v != null && v !== '' && v !== false);
 function ficheAjoutMaj(c) {
   const b = app.querySelector('.fc-ajout'), m = app.querySelector('.fc-miens'); if (!b || b.dataset.key !== c.key) return render();
-  const on = collection.some(it => it.key === c.key);
+  const on = colDe(quiVu()).some(it => it.key === c.key);
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.title = ajoutTitre(on); b.setAttribute('aria-label', ajoutTitre(on));
   if (m) m.innerHTML = mesExemplaires(c);
   const evo = app.querySelector('.fc-top .fc-evo'), mien = evo && evo.querySelector('.fc-tienne'); if (mien) mien.remove(); if (evo) evo.insertAdjacentHTML('afterbegin', laTienne(c));
@@ -266,10 +266,10 @@ function ficheAjoutMaj(c) {
 }
 function ficheAjout(key) {
   const c = BYKEY.get(key); if (!c) return;
-  const miens = collection.filter(it => it.key === key);
-  if (!miens.length) { const it = quickAdd(key, true); ficheAjoutMaj(c); return toastAction(tr('Ajoutée à ta collection'), tr('Modifier'), () => openItemSheet(key, it.id), 5000); }
+  const qui = quiVu(), miens = colDe(qui).filter(it => it.key === key);
+  if (!miens.length) { const it = quickAdd(key, true); ficheAjoutMaj(c); return toastAction(motAjoutee(), tr('Modifier'), () => openItemSheet(key, it.id), 5000); }
   const retire = () => {
-    collection = collection.filter(it => it.key !== key); miens.forEach(it => markDeleted(it.id, 'card'));
+    collection = collection.filter(it => !miens.includes(it)); miens.forEach(it => markDeleted(it.id, 'card'));
     saveCol(); recordHistory(); ficheAjoutMaj(c);
   };
   if (miens.length > 1 || !exVierge(miens[0])) return ask(F('Retirer cette carte de ta collection ? Ce que tu as noté dessus sera effacé.'), tr('Retirer'), () => { retire(); miens.forEach(it => ctrDbDel(it.id).catch(() => {})); toast('Retirée de ta collection'); });
@@ -289,7 +289,7 @@ const ficheTitre = c => { const nom = cardName(c), n = [...nom].reduce((k, x) =>
 function viewCard(key, params) {
   const c = BYKEY.get(key);
   if (!c) return `<div class="top top-start">${backBtn()}</div>${impasse('Carte introuvable. Elle a peut-être changé de numéro.')}${tabs('')}`;
-  const owned = collection.filter(it => it.key === key);
+  const owned = colDe(quiVu()).filter(it => it.key === key);
   const pick = c.langs.includes(params.get('lang')) ? params.get('lang') : null; // langue touchée dans l'onglet Infos
   const wantLang = pick || (owned[0] && owned[0].lang) || undefined;
   const nomLang = PKM ? wantLang || prefLang(c) : undefined; // langue du nom du set affiché sur la fiche

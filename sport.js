@@ -33,7 +33,7 @@
   const s = (v, n = 80) => (v == null ? '' : String(v)).slice(0, n);
   const yes = v => v === true;
   const isSport = it => !!it && typeof it.key === 'string' && it.key.startsWith(PFX);
-  const mine = () => collection.filter(isSport);
+  const mine = () => colVue().filter(isSport);
   const byId = id => collection.find(it => isSport(it) && it.id === id);
   const idOfKey = k => (typeof k === 'string' && k.startsWith(PFX) ? k.slice(PFX.length) : null);
   const route = () => parseHash();
@@ -105,7 +105,7 @@
     if (!PH.ok) return;
     PH.pret = phOpen().then(db => new Promise((ok, ko) => { const t = db.transaction('t'), o = t.objectStore('t'), k = o.getAllKeys(), v = o.getAll(); t.oncomplete = () => ok([k.result, v.result]); t.onerror = t.onabort = () => ko(t.error); }))
       .then(([keys, vals]) => {
-        const have = new Set(mine().map(it => it.id)), gone = [];
+        const have = new Set(collection.filter(isSport).map(it => it.id)), gone = [];
         // Une carte retirée emporte ses photos (sauf si la collection n'a pas pu être lue : on ne touche à rien)
         keys.forEach((k, i) => { const id = String(k).split(':')[0]; if (collection.length && !have.has(id)) gone.push(k); else PH.urls.set(k, URL.createObjectURL(vals[i])); });
         if (gone.length) phDel(gone).catch(() => {});
@@ -212,7 +212,7 @@
   function viewHome(asCol) {
     const all = mine(), list = sortCards(all.filter(it => !st.sport || it.sp === st.sport)), t = totals(all);
     const head = asCol
-      ? `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]))}` // la rangée des jeux : sans elle, on ne revenait pas à ses autres cartes (24/12/2026)
+      ? `<div class="top top-col">${colTitre()}</div>${colLigne(colVue().map(it => [gameOf(it.key), it.qty || 1]))}` // la rangée des jeux : sans elle, on ne revenait pas à ses autres cartes (24/12/2026)
       : `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a>${champAccueil()}<div class="row" style="gap:8px"><a class="iconbtn" href="#/reglages" aria-label="${esc(F('Mon profil et réglages'))}">${icon('user')}</a></div></div>${(() => { const g = myGames(); return g.length > 1 ? `<div class="pad" style="padding-top:10px"><div class="face home-games" role="group" aria-label="Mes jeux">${g.map(k => `<button data-act="gamechip" data-v="${k}" aria-pressed="${k === GAME}">${esc(GAMES[k].name)}</button>`).join('')}</div></div>` : ''; })()}</div>`; // les jeux choisis seulement, comme sur les autres accueils (17/12/2026 : la grille des 10 jeux prenait 4 lignes)
     const intro = asCol ? '' : `<div class="pad stack" style="gap:6px;margin-top:14px"><h1 class="h1">${F('Cartes de sport')}</h1><div class="sub">${F('Foot, F1, basket, tennis et les autres : ajoute tes cartes, mesure leur centrage et suis leur valeur.')}</div></div>`;
     const actions = `<div class="pad row sp-actions" style="gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn primary" href="#/sport/ajout">${F('Ajouter une carte')}</a><a class="btn" href="#/centrage">${icon('ruler', 18)} ${F('Mesurer le centrage')}</a></div>`;
@@ -353,7 +353,7 @@
     const rec = Object.assign(old || { id, key: PFX + id, added: new Date().toISOString() }, r, { cur: (old && old.cur) || userCur() });
     if (!r.grader) { delete rec.grader; delete rec.grade; }
     if (!r.cs) delete rec.cs;
-    if (!old) collection.push(rec);
+    if (!old) collection.push(aQui(rec));
     save('sportLast', r.sp); saveCol();
     const dr = PH.draft;
     for (const side of ['r', 'v']) if (dr[side] && dr[side].made) { try { await phPut(id, side, dr[side].made); } catch (e) { toast(F('La photo n’a pas pu être gardée sur cet appareil')); } }
@@ -583,7 +583,7 @@
   // Dans l'appli téléphone, la salle vient du site : les photos partent en images (data:), 400 au plus, les plus chères d'abord.
   async function salle(o = {}) {
     phOnce(); try { await PH.pret; } catch (e) { /* sans photos */ }
-    const l = mine().map(it => ({ it, nom: title(it), ligne: line(it), sport: SPORT[it.sp] && it.sp !== 'autre' ? tr(SPORT[it.sp]) : '', v: (value(it) || {}).v || 0, photo: PH.urls.get(it.id + ':r') || '' }));
+    const l = colMoi().filter(isSport).map(it => ({ it, nom: title(it), ligne: line(it), sport: SPORT[it.sp] && it.sp !== 'autre' ? tr(SPORT[it.sp]) : '', v: (value(it) || {}).v || 0, photo: PH.urls.get(it.id + ':r') || '' }));
     if (!o.dataUrl) return l;
     const lire = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result || '')); r.onerror = () => ok(''); r.readAsDataURL(b); });
     const tri = l.slice().sort((a, b) => b.v - a.v), garde = new Set(tri.slice(0, 400));
