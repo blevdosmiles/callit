@@ -524,7 +524,7 @@ function ctrType(ailleurs) { // ailleurs : le choix ouvre l'écran des traits
 }
 // Réglage fin du trait choisi, avec les deux flèches (appui long : ça avance tout seul)
 const ctrNudge = d => {
-  if (!CTR.L) return; const i = CTR.sel;
+  if (!CTR.L || (window.CallItCourbe && CallItCourbe.pas(d * 0.05))) return; const i = CTR.sel; // bord courbé : le point choisi
   CTR.L[i] = Math.max(0, Math.min(100, CTR.L[i] + d * 0.05));
   const el = document.querySelector(`#ctrwrap [data-i="${i}"]`); if (el) el.style[i < 4 ? 'left' : 'top'] = CTR.L[i] + '%'; ctrLoupe();
 };
