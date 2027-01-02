@@ -98,7 +98,8 @@ const ebayEnchere = en => { const l = ebayLink(en.url); return `<a class="fc-enc
       ${en.image ? `<img src="${esc(en.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
       <span class="fc-ench-t"><span class="fc-ench-titre">${esc(en.titre)}</span><span class="small">${esc(F(en.encheres > 1 || (!en.encheres && UI !== 'fr') ? '{0} enchères' : '{0} enchère', en.encheres))}${en.vendeur ? ' · ' + esc(ebayAvis(en.vendeur)) : ''}</span></span>
       <span class="fc-ench-p"><b>${esc(prixEn(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', prixEn(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
-const ebayEncheres = l => l.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(l.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr(l.length > 1 ? 'finissent bientôt' : 'finit bientôt'))}</span></div>${l.map(ebayEnchere).join('')}</div>` : '';
+// Une enchère finie n'est plus proposée (02/01/2027) : la réponse est gardée 10 minutes, et la carte revue plus tard la montrait encore
+const ebayEncheres = l0 => { const l = l0.filter(en => !(Date.parse(en.fin) <= Date.now())); return l.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(l.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr(l.length > 1 ? 'finissent bientôt' : 'finit bientôt'))}</span></div>${l.map(ebayEnchere).join('')}</div>` : ''; };
 async function loadEbay() {
   const box = document.getElementById('fc-ebay'); if (!box || !box.dataset.q) return;
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + '|' + ebayLang + '|' + box.dataset.v;
@@ -155,6 +156,9 @@ function ebayCompte() {
   const maj = () => {
     const els = document.querySelectorAll('.fc-ebay-reste');
     if (!els.length) { clearInterval(ebayTic); return; }
+    // Terminée sous les yeux : elle quitte la liste, et le bloc part avec la dernière
+    const finies = [...els].filter(el => el.closest('.fc-ench') && Date.parse(el.dataset.fin) <= Date.now());
+    if (finies.length) enDouceur('#fc-ebay > *, .fc-ench > *', () => finies.forEach(el => { const b = el.closest('.fc-ench'); el.closest('.fc-ench-l').remove(); if (!b.querySelector('.fc-ench-l')) b.remove(); }));
     for (const el of els) { el.textContent = ebayReste(el.dataset.fin); el.classList.toggle('vite', Date.parse(el.dataset.fin) - Date.now() < (+el.dataset.vite || 6) * 3600000); }
   };
   maj(); ebayTic = setInterval(maj, 1000);

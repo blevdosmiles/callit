@@ -203,7 +203,7 @@ void main() {
       const neuf = taille(); if (!neuf && vu && Math.abs(vu[0] - A) < .05 && Math.abs(vu[1] - T) < .05) return; vu = [A, T]; rythme();
       gl.uniform2f(u.uH, Math.sin(a) * 1.5, Math.sin((T - 5) * Math.PI / 180) * 1.25); gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    const vole = () => new Promise(ok => { const q = () => document.documentElement.classList.contains('vt-fiche') ? setTimeout(q, 50) : ok(); q(); }); // rien de lourd pendant que la carte vole
+    const vole = () => new Promise(ok => { const q = () => document.documentElement.classList.contains('vt-fiche') || scene && scene.classList.contains('f3d-passe') ? setTimeout(q, 50) : ok(); q(); }); // rien de lourd pendant que la carte vole ou glisse
     Promise.all([image(o.carte), o.masque ? image(o.masque, true).catch(() => null) : null, o.grave ? image(o.grave, true).catch(() => null) : null, t.prete]).then(r => vole().then(() => r)).then(([c, m, g]) => {
       if (!mien() || !face.isConnected) return;
       charger(t, 0, c); if (m) charger(t, 1, m); if (g) charger(t, 2, g);

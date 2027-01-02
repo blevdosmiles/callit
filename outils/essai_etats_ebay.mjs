@@ -9,7 +9,7 @@ const egal = (nom, obtenu, attendu) => { if (obtenu !== attendu) { ko++; console
 
 // L'appli lit les mêmes titres (« Vérifier une annonce », encheres.js) : ses fonctions, prises dans le fichier
 const src = readFileSync(new URL('../encheres.js', import.meta.url), 'utf8'), norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const { etatDuTitre, noteDuTitre, GRADED_RE, PAS_NOTEE, PREM_RE } = new Function(src.slice(src.indexOf('  const MOTS = r =>'), src.indexOf('  const pctMax =')) + ';return { etatDuTitre, noteDuTitre, GRADED_RE, PAS_NOTEE, PREM_RE };')();
+const { etatDuTitre, noteDuTitre, ditGradee, PAS_NOTEE, PREM_RE } = new Function(src.slice(src.indexOf('  const MOTS = r =>'), src.indexOf('  const pctMax =')) + ';return { etatDuTitre, noteDuTitre, ditGradee, PAS_NOTEE, PREM_RE };')();
 
 // État écrit : rien quand le vendeur ne l'écrit pas, du pire au meilleur quand il en écrit deux
 for (const [t, e] of [
@@ -28,8 +28,11 @@ for (const [t, e] of [
 
 // Carte gradée : sa note, une seule ; une note espérée (« PSA 10 ? ») n'en est pas une
 for (const [t, n, un] of [['1999 Pokemon GERMAN 1st Edition Base Set Glurak #4 PSA 8 NM-MT', 'PSA 8', true], ['Dracaufeu 4/102 PCA 9,5 édition 1', 'PCA 9.5', true], ['Glurak 4/102 1. Edition PSA NM-MT 8', 'PSA 8', true],
-  ['Charizard 4/102 PSA 10 ?', null, false], ['Charizard 4/102 PSA ready', null, false], ['Charizard 4/102 PSA 9 or PSA 10', '2 notes', false], ['Dracaufeu 4/102 Édition 2 NM', null, false], ['Charizard 4/102 BGS 9.5 Gem Mint', 'BGS 9.5', false]]) {
-  const x = norm(t), g = GRADED_RE.test(x) && !PAS_NOTEE.test(x), v = g && noteDuTitre(x);
+  ['Charizard 4/102 PSA 10 ?', null, false], ['Charizard 4/102 PSA ready', null, false], ['Charizard 4/102 PSA 9 or PSA 10', '2 notes', false], ['Dracaufeu 4/102 Édition 2 NM', null, false], ['Charizard 4/102 BGS 9.5 Gem Mint', 'BGS 9.5', false],
+  // Sans société (02/01/2027) : « ' 9' », la note seule. Un numéro de carte, un état allemand (« Note 2 ») ou une note espérée n'en sont pas
+  ['Dracaufeu 4/102 Set de Base Note 9', ' 9', false], ['Dracaufeu 4/102 gradée 9,5', ' 9.5', false], ['Charizard 4/102 graded 8', ' 8', false], ['Glurak 4/102 gegradet 10', ' 10', false], ['Charizard 4/102 gradata 9/10', ' 9', false],
+  ['Glurak 4/102 Zustand Note 2', null, false], ['Dracaufeu note 9 possible', null, false], ['Charizard graded 4/102', null, false], ['Charizard graded 151', null, false], ['Dracaufeu note 9 ?', null, false]]) {
+  const x = norm(t), g = ditGradee(x) && !PAS_NOTEE.test(x), v = g && noteDuTitre(x);
   egal('note : ' + t, !g ? null : v ? v.s + ' ' + v.n : '2 notes', n); egal('1re édition : ' + t, PREM_RE.test(x), un);
 }
 

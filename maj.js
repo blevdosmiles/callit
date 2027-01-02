@@ -105,6 +105,8 @@
     verifier();
     document.addEventListener('visibilitychange', verifier);
     window.addEventListener('hashchange', verifier);
+    // Les alertes se proposent sur l'accueil seulement : le bandeau se retire dès qu'on ouvre un autre écran (02/01/2027)
+    window.addEventListener('hashchange', () => { if (montre === 'alertes' && !/^(#\/?)?$/.test(ADR.hash)) { const b = document.getElementById('maj'); if (b) b.remove(); montre = ''; } });
     setInterval(verifier, 30 * 60e3);
     if (natif) {
       [2, 6, 15].forEach(s => setTimeout(proposerAlertes, s * 1000)); // le compte peut mettre un moment à être retrouvé

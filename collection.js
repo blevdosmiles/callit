@@ -151,7 +151,7 @@
     const mineN = setItems(si).reduce((t, it) => t + (it.qty || 1), 0);
     const own = ownKeys(), oRev = ownRev(), main = m.cards.filter(c => !horsSet(c)), nOwn = main.filter(c => own.has(c.key)).length, free = main.length - nOwn, ps = promoSet(m.st);
     const body = m.groups.map((g, gi) => `<section class="cs-g">${groupHead(m, g, gi, own)}${isOpen(m, g) ? `<div class="grid ms-grid">${g.cards.map(c => cardTile(c, own, oRev)).join('')}</div>` : ''}</section>`).join('');
-    const P = nOwn && window.CallItManque && window.CallItColScreen ? CallItColScreen.avance(si) : null, manque = P && P.missing ? `<a class="ms-manque" href="#/manque/${si}">${F('Compléter pour {0}', `<b class="num">${moneyR(P.cost)}</b>`)}</a>` : ''; // venu de Ma collection (01/01/2027)
+    const P = nOwn && window.CallItManque && window.CallItColScreen ? CallItColScreen.avance(si) : null, manque = P && P.missing ? `<a class="ms-manque" href="#/manque/${si}">${P.cost > 0 ? F('Compléter pour {0}', `<b class="num">${moneyR(P.cost)}</b>`) : F('Compléter')}</a>` : ''; // venu de Ma collection (01/01/2027)
     const bas = `${ps >= 0 ? `<a class="btn small" href="#/set/${ps}">${esc(setName(DB.sets[ps]))}</a>` : ''}${mineN ? `<button type="button" class="btn small" data-col="rmset">${mineN > 1 ? F('Retirer mes {0} cartes', mineN) : F('Retirer ma carte')}</button>` : ''}`;
     return `<div class="top">${backBtn()}<h1 class="title">${esc(setName(m.st))}</h1></div>
     <div class="cs-tete"><div class="cs-av">${avecBoite(m.st, `<b class="num">${surN(nOwn, main.length)}</b>${manque}`, nOwn, main.length, true)}</div>

@@ -132,7 +132,11 @@
      à la cote d'une carte sans note. Avant, une PSA 8 1re édition à 3 199 €, la moins chère d'eBay, s'affichait « 982 % au-dessus de la cote ». */
   const SOC_NOTE = '(psa|bgs|beckett|cgc|pca|sgc|ace|ccc|graad|(?:collect ?)?aura|tag)[\\s:#.-]*(?:(?:grading|gem|near|mint|mt|nm|ex|vg|good|pristine|perfect|grade|note)[\\s:#.-]+)*';
   const GRADED_RE = new RegExp('\\b' + SOC_NOTE + '\\d'), NOTE_RE = new RegExp('\\b' + SOC_NOTE + '(10|[1-9](?:[.,]5)?)(?!\\d|[.,]\\d|\\s*/)', 'g');
-  const PAS_NOTEE = /\?|\b(ready|candida\w*|potenti\w*|worthy|a grader|to grade|gradab\w*|da gradare)\b/; // « PSA 10 ? » : une carte sans note, le vendeur espère
+  /* Sans nom de société (« Note 9 », « gradée 9 », 02/01/2027) : elle passait pour une carte non gradée. Les mots seuls (note, nota, voto) à partir
+     de 7 seulement : en allemand, « Note 2 » est un état donné par le vendeur. */
+  const SEULE_RE = /\b(?:(?:gradee?s?|graded|gradat[ao]|gegradet|graduad[ao]|gradead[ao]|gradet)[\s:#.-]*(?:note[\s:#.-]*)?(10|[1-9](?:[.,]5)?)|(?:note|nota|voto)[\s:#.-]*(10|[7-9](?:[.,]5)?))(?!\d|[.,]\d|\s*\/(?!\s*10\b))/;
+  const ditGradee = t => GRADED_RE.test(t) || SEULE_RE.test(t);
+  const PAS_NOTEE = /\?|\b(possible|estime\w*|ready|candida\w*|potenti\w*|worthy|a grader|to grade|gradab\w*|da gradare)\b/; // « PSA 10 ? » : une carte sans note, le vendeur espère
   const PREM_RE = /\b(1st|first)[\s-]*ed|\b1[.°ªº]*\s*(re|ere|a|e)?\s*ed|edition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/; // comme PREMIERE (cloudflare/ebay.js)
   const SANS_RE = /shadow[\s-]*less|sans\s*ombre/; // comme SHADOWLESS (cloudflare/ebay.js)
   const premiere = (c, ref) => !!(c && (c.f & 2) && ref.un), edition = (un, sans) => un ? 1 : sans ? 2 : 0;
@@ -141,6 +145,7 @@
   const aPart = (c, ref) => premiere(c, ref) || !!(c && ref.sans), seuilBas = (c, ref) => aPart(c, ref) ? 0.7 : 0.4;
   function noteDuTitre(t) { // { s: société, n: note } ; null si le titre en donne plusieurs, ou aucune
     const v = new Map(); for (const m of t.matchAll(NOTE_RE)) { const s = m[1] === 'beckett' ? 'BGS' : /aura/.test(m[1]) ? 'Collect Aura' : m[1].toUpperCase(), n = +m[2].replace(',', '.'); v.set(s + n, { s, n }); }
+    if (!v.size) { const m = SEULE_RE.exec(t); return m ? { s: '', n: +(m[1] || m[2]).replace(',', '.') } : null; } // s vide : la société n'est pas dite
     return v.size === 1 ? [...v.values()][0] : null;
   }
   const pctMax = () => CallItMax.pct(); // null tant que la personne n'a rien choisi (mon-max.js)
@@ -288,7 +293,7 @@
     const c = cardOf(ref.card);
     ref.cl = (LANG_RE.find(([, re]) => re.test(t)) || [])[0] || (c && c.set.reg === 'ja' ? 'ja' : '');
     ref.cd = etatDuTitre(t); ref.cc = ref.cd || 'NM'; // cd : écrit par le vendeur, cc : choisi à l'écran
-    ref.gr = GRADED_RE.test(t) && !PAS_NOTEE.test(t); ref.gn = noteDuTitre(t); ref.un = PREM_RE.test(t); ref.sans = SANS_RE.test(t);
+    ref.gr = ditGradee(t) && !PAS_NOTEE.test(t); ref.gn = noteDuTitre(t); ref.un = PREM_RE.test(t); ref.sans = SANS_RE.test(t);
   }
   /* La carte est sûre quand le titre, la photo du vendeur ou l'utilisateur la désignent. Sinon ni cote, ni verdict, ni « Ailleurs sur eBay » :
      une ligne dit pourquoi, et l'utilisateur la confirme ou en choisit une autre. */
@@ -578,12 +583,16 @@
   // Les annonces eBay de la même note : la (cette note), sup (la première note au-dessus) quand il y a au moins 3 annonces, dans la devise de l'utilisateur
   function memeNote(c, ref) {
     const g = ref.gn, psa = g.s === 'PSA', un = premiere(c, ref), d = psa ? chk.g : chk.m, ok = d && d !== 'wait';
+    if (!g.s) { // société pas dite : la même note chez toutes les sociétés, en repère seulement (une note 9 ne se vend pas pareil partout)
+      const l = ok && !un && !ref.sans ? Object.values(d.notes || {}).map(o => o[g.n]).filter(x => x && x.moy) : [], n = l.reduce((s, x) => s + x.n, 0), v = n >= 3 ? prixUser(l.reduce((s, x) => s + x.moy * x.n, 0) / n, d.devise) : null;
+      return { attend: d === undefined || d === 'wait', panne: d === null, la: null, sup: v == null ? null : { k: g.n, v, n } };
+    }
     const P = !ok || ref.sans ? {} : psa ? // « Shadowless » : une autre carte, le serveur l'écarte des moyennes
       (un ? d.psa1 : REV_TITRE.test(chk.title || '') ? d.psaR : d.psa) || {} : un ? {} : (d.notes || {})[g.s] || {};
     const lis = k => { const x = P[k], v = x && x.n >= 3 ? prixUser(x.moy, d.devise) : null; return v == null ? null : { k, v, n: x.n }; };
     return { attend: d === undefined || d === 'wait', panne: d === null, la: lis(g.n), sup: Object.keys(P).map(Number).filter(k => k > g.n).sort((x, y) => x - y).map(lis).find(Boolean) || null };
   }
-  const nomNote = (c, ref, n) => `${ref.gn.s} ${n.toLocaleString(LOCALE)}${premiere(c, ref) ? ' ' + F('1re édition') : ''}`;
+  const nomNote = (c, ref, n) => `${ref.gn.s || F('Note')} ${n.toLocaleString(LOCALE)}${premiere(c, ref) ? ' ' + F('1re édition') : ''}`;
   // Une fois l'état vu, le prix tient en une ligne ; la toucher rouvre le bloc
   const prixPlie = (c, p, cls, t) => p && chk.pAuto && !chk.prixVu && window.CallItAnnonceEtat && CallItAnnonceEtat.fait(chk.a !== 'wait' ? chk.a : null, c)
     ? `<button type="button" class="av-plie" data-av-prix="1" aria-expanded="false"><b class="num">${prixEn(p)}</b><span class="${cls}">${t}</span><i aria-hidden="true">›</i></button>` : '';
@@ -604,7 +613,7 @@
   const MOTS_ED = [['prima edizione', /edizion/], ['primera edicion', /edicion/], ['1. edition', /auflage|\b1\.\s?edition/], ['edition 1', /edition[\s-]*1\b|\b1\s?(re|ere|er|e)\s?ed/]];
   function ventes(c, ref) {
     const t = norm(chk.title || ''), l = ref.cl || ['en', ...Object.keys(c.n || {})].find(k => c.n[k] && t.includes(norm(c.n[k]))) || undefined;
-    return CallItVentes.texte(c, { lang: l, cond: ref.cc, note: ref.gr && ref.gn ? ref.gn.s + ' ' + ref.gn.n : '', ed1: premiere(c, ref), mots: (MOTS_ED.find(([, re]) => re.test(t)) || [])[0], sans: ref.sans }, 'av-link');
+    return CallItVentes.texte(c, { lang: l, cond: ref.cc, note: ref.gr && ref.gn && ref.gn.s ? ref.gn.s + ' ' + ref.gn.n : '', gradee: ref.gr, ed1: premiere(c, ref), mots: (MOTS_ED.find(([, re]) => re.test(t)) || [])[0], sans: ref.sans }, 'av-link');
   }
   /* Une carte gradée : la moyenne des annonces de la même note, la même carte sans note. Moins de 3 annonces de cette note : aucun verdict,
      la note au-dessus comme repère et les ventes terminées. */
@@ -612,9 +621,9 @@
     const g = ref.gn, M = g ? memeNote(c, ref) : null, la = M && M.la, x = la || (M && M.sup), r = p && la ? p / la.v : null;
     const cls = r == null ? '' : basPrix(r) ? 'mid' : r < 0.95 ? 'gain' : r <= 1.05 ? '' : 'loss', nom = g ? nomNote(c, ref, g.n) : '';
     const tag = r == null ? '' : r < 0.95 ? F('{0} % sous la moyenne des {1}', Math.round((1 - r) * 100), nom) : r <= 1.05 ? F('Au prix moyen des {0}', nom) : F('{0} % au-dessus de la moyenne des {1}', Math.round((r - 1) * 100), nom);
-    const phr = [monte(), !g ? F('Note pas trouvée dans le titre.') : !M.attend && !M.panne && !la ? F('Pas assez d’annonces {0} pour comparer.', nom) : '', la && !p && chk.a !== 'wait' ? F('Tape le prix de l’annonce pour le situer') : ''].filter(Boolean).join(' ');
+    const phr = [monte(), !g ? F('Note pas trouvée dans le titre.') : !g.s ? F('Société pas trouvée dans le titre.') : !M.attend && !M.panne && !la ? F('Pas assez d’annonces {0} pour comparer.', nom) : '', la && !p && chk.a !== 'wait' ? F('Tape le prix de l’annonce pour le situer') : ''].filter(Boolean).join(' ');
     return prixEnLignes(c, p, cls, tag || (M && M.attend ? F('Je compare avec les prix sur eBay…') : ''), phr,
-      [x || M && M.attend ? [F('Moyenne des {0}', nomNote(c, ref, x ? x.k : g.n)), x ? prixEn(x.v) : '…'] : null, cote && !aPart(c, ref) ? [F('La même carte sans note'), cote] : null],
+      [x || M && M.attend ? [g.s ? F('Moyenne des {0}', nomNote(c, ref, x ? x.k : g.n)) : F('Moyenne des cartes notées {0}', g.n.toLocaleString(LOCALE)), x ? prixEn(x.v) : '…'] : null, cote && !aPart(c, ref) ? [F('La même carte sans note'), cote] : null],
       (x ? `<div class="small av-rang">${F('{0} annonces eBay, toutes langues, pas des ventes', x.n)}</div>` : '') + (g && !la && !M.attend ? `<div class="small">${ventes(c, ref)}</div>` : ''));
   }
   /* 1re édition ou Shadowless sans note (31/12/2026) : ni verdict, ni « ton max ». La cote multipliée par 2,5 disait 740 € pour un Dracaufeu du
@@ -662,7 +671,7 @@
     // La même édition seulement, et jamais une annonce que cette page dirait « Prix très bas » ou « 10 fois la cote »
     const memeEd = t => !(c.f & 2) || edition(PREM_RE.test(t), SANS_RE.test(t)) === edition(ref.un, ref.sans),
       loin = v => cote >= toUser(20) && v < cote * seuilBas(c, ref) || cote && !aPart(c, ref) && v >= Math.max(10 * cote, toUser(20));
-    const l = m && m.liste ? m.liste.map(x => ({ x, t: norm(x.titre), v: prixUser(x.prix, m.devise) })).filter(o => o.x.id !== id && !GRADED_RE.test(o.t) && memeEd(o.t) && !loin(o.v) && !pasElle(c, cote, o.v)).map(o => o.x).slice(0, 3) : [];
+    const l = m && m.liste ? m.liste.map(x => ({ x, t: norm(x.titre), v: prixUser(x.prix, m.devise) })).filter(o => o.x.id !== id && !ditGradee(o.t) && memeEd(o.t) && !loin(o.v) && !pasElle(c, cote, o.v)).map(o => o.x).slice(0, 3) : [];
     const cmTxt = cm ? `<a class="av-link" href="${esc(cm)}" target="_blank" rel="noopener">${F('Comparer sur Cardmarket')}</a> <span class="small">${[lg ? langueH(lg) : esc(tr('Toutes langues')), premiere(c, ref) ? F('1re édition') : '', `<span style="white-space:nowrap">${condDot(ref.cc || 'NM')}${esc(F('{0} ou mieux', ref.cc || 'NM'))}</span>`].filter(Boolean).join(lg ? ' ' : ' · ')}, ${F('sans commission')}</span>` : '';
     if (!l.length) return cm ? `<div class="panel av-others"><div class="av-cm">${cmTxt}</div></div>` : '';
     return `<div class="panel av-others"><div class="between"><b>${F(ref.gr ? 'Sans note, sur eBay' : 'Ailleurs sur eBay')}</b><span class="small">${F('achat immédiat')}</span></div>
@@ -724,7 +733,7 @@
       <div class="panel av-hero${vu ? ' vu' : ''}">
         <div class="av-head"><div style="min-width:0">${flou ? `<span class="en-chk-name av-name">${coupe(GAME === 'lor' ? cardName(c).split(' - ')[0] : cardName(c))}</span>` : `<a class="en-chk-name av-name" href="#/carte/${encodeURIComponent(c.key)}">${coupe(cardName(c))}</a><div class="small">${esc(setName(c.set))} · <span style="white-space:nowrap">${esc(numCode(c))}</span></div>`}</div>
           <div class="en-pills"><select data-en-sel="cl" data-v="check" aria-label="${F('Langue')}">${langOpts.map(l => `<option value="${l}" ${l === (ref.cl || '') ? 'selected' : ''}>${l ? esc(LANG[l].short) : F('Toutes')}</option>`).join('')}</select>
-            ${ref.gr ? (ref.gn ? `<span class="en-note">${esc(ref.gn.s)} ${ref.gn.n.toLocaleString(LOCALE)}</span>` : '') : `<select data-en-sel="cc" data-v="check" aria-label="${F('État')}">${CONDS.map(([k]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k}</option>`).join('')}</select>`}${ref.gr || vu ? '' : `<span class="small en-psa">${psaDe(ref.cc || 'NM')}</span>`}</div></div>
+            ${ref.gr ? (ref.gn ? `<span class="en-note">${esc(ref.gn.s || F('Note'))} ${ref.gn.n.toLocaleString(LOCALE)}</span>` : '') : `<select data-en-sel="cc" data-v="check" aria-label="${F('État')}">${CONDS.map(([k]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k}</option>`).join('')}</select>`}${ref.gr || vu ? '' : `<span class="small en-psa">${psaDe(ref.cc || 'NM')}</span>`}</div></div>
         ${lot ? '' : doute}
         ${blocCentrage(c, ref, lot)}${chk.adj || !ok ? '' : (window.CallItAnnonceEtat ? CallItAnnonceEtat.bloc(lit ? null : a, c, ref, chk.ctr, pastille, lit) : '')}
         <div class="av-bas">${chk.adj || !ok ? '' : aGrader(c, ref, a)}
