@@ -504,9 +504,15 @@
     const keep = RD.back && memeQ && CTR.L ? CTR.L.slice() : null; RD.back = false;
     // Image partagée : « Photo redressée automatiquement » seulement si les coins ont été trouvés par l'appli (RD.auto)
     if (straighten) (CTR.redr = CTR.redr || {})[url] = RD.auto && !RD.main ? 'auto' : 'main';
+    // Contour posé par bordsDessin : il est déjà sur le bord de la carte. Le chercher encore, c'était retomber sur l'ombre ou le plastique à côté
+    const fins = straighten && RD.fin && RD.fin.src === RD.src && RD.q.every(p => RD.fin.q.some(z => Math.abs(p[0] - z[0]) < 0.0005 && Math.abs(p[1] - z[1]) < 0.0005));
     const img0 = CTR.img; // traits réglés à la main avant ce calage : ils le restent (ctrTouche)
     const face0 = CTR.side; // la face en cours peut changer pendant le chargement : la photo redressée ne va jamais sur l'autre face (16/12/2026)
-    img.onload = () => { if (CTR.side !== face0) { if (fin) fin(); return; } CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) { if (typeof ctrTouche === 'function' && ctrTouche(img0, keep)) ctrAuto(url, []); CTR.L = keep; } else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } ctrAuto(url, CTR.L); CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
+    img.onload = () => { if (CTR.side !== face0) { if (fin) fin(); return; } CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) { if (typeof ctrTouche === 'function' && ctrTouche(img0, keep)) ctrAuto(url, []); CTR.L = keep; } else { try { const mx = MARGIN / (1 + 2 * MARGIN) * 100, my = MARGIN / (RATIO + 2 * MARGIN) * 100; CTR.L = ctrDetect(img, straighten ? { x: mx, y: my, bords: fins ? [mx, 0, 0, 100 - mx, my, 0, 0, 100 - my] : null } : null);
+        if (fins && RD.fin.cadre) { // cadre imprimé retrouvé avec le dessin : photo → photo à plat (%)
+          const h = homography(RD.q.map(([x, y]) => [x * 1000, y * 1000]), [[mx, my], [100 - mx, my], [100 - mx, 100 - my], [mx, 100 - my]]), C = RD.fin.cadre.map(([x, y]) => { x *= 1000; y *= 1000; const z = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / z, (h[3] * x + h[4] * y + h[5]) / z]; });
+          CTR.L[1] = C[0][0]; CTR.L[2] = C[1][0]; CTR.L[5] = C[2][1]; CTR.L[6] = C[3][1]; }
+      } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } ctrAuto(url, CTR.L); CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
     img.src = url;
   }
 
@@ -1814,6 +1820,7 @@
       const ec = b ? b.map((p, i) => Math.hypot(p[0] - Epx[i][0], p[1] - Epx[i][1])) : [];
       if (b && !b.deduit && formeCarte(frac(b), W, H) && ec.every(d => d < hc * 0.03) && ec.some(d => d > hc * 0.004)) { pose = frac(b); garde = false; }
     }
+    if (!garde && !pose && !r.rognee) { let b = null; try { b = await bordsDessin(img, r.q, ref, !!(o && o.bleu)); } catch (e) { b = null; } if (change() || RD.img !== img || RD.src !== src || CTR.side !== face0) return false; if (b) { pose = b.q; RD.fin = { src, q: b.q, cadre: b.cadre }; } }
     if (garde) {
       if (k) { push('c'); frameFromQuad(Ek); } // carte à l'envers ou couchée : même contour, remis debout
     } else {
@@ -1968,6 +1975,74 @@
     if (!ab || pp.length < 20 || Math.abs(ab[0]) > 0.025 || Math.abs(ab[0] + ab[1]) > 0.025) return null;
     return [[A[0] + nx * ab[0] * h, A[1] + ny * ab[0] * h], [B[0] + nx * (ab[0] + ab[1]) * h, B[1] + ny * (ab[0] + ab[1]) * h]];
   }
+  /* Carte sous plastique (02/01/2027, Pikachu-ex en toploader : 39/61 à l'avant au lieu de 48/52) : l'image de la carte
+     disait bien OÙ elle est, puis chaque côté allait seul au saut de couleur le plus proche, souvent le bord du plastique. Or les
+     quatre côtés se tiennent : le dessin a une taille fixe, donc ce que la bordure perd à gauche, elle le gagne à droite (pareil en
+     haut et en bas). Le dessin est d'abord calé finement sur la photo (centrage-or.js, retrouve) : on sait alors où tomberaient
+     les bords d'une carte parfaitement centrée. Ensuite les deux côtés d'en face sont cherchés ENSEMBLE, à 2,2 mm au plus de là : la
+     paire de droites la mieux suivie dont les deux écarts se compensent. Le plastique n'a jamais son pendant de l'autre côté.
+     q : cadre venu de l'image (fractions). Renvoie { q (fractions) } ou null au moindre doute : les règles
+     d'avant prennent alors la suite. */
+  async function bordsDessin(img, q, ref, dos, dbg) {
+    const OR = window.CallItOr; if (!OR || !OR.retrouve) return null;
+    const W = img.naturalWidth, H = img.naturalHeight, LM = 63, HM = 88, p0 = mettreAPlat(img, q, 0.07, 900), plat = await chargeImg(p0.url);
+    const D = await OR.retrouve(plat, [p0.r[0] * 100, p0.r[2] * 100, p0.r[1] * 100, p0.r[3] * 100], ref); if (!D) return null;
+    const coins = [[0, 0], [LM, 0], [LM, HM], [0, HM]], ap = (h, x, y) => { const z = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / z, (h[3] * x + h[4] * y + h[5]) / z]; };
+    const versPhoto = homography(coins, q.map(([x, y]) => [x * W, y * H])), nominal = coins.map(([x, y]) => { const d = D.at(x, y); return ap(versPhoto, x + d[0], y + d[1]); });
+    const S = pix(img), k = S.w / W, M = homography(coins, nominal.map(([x, y]) => [x * k, y * k])); // mm de la carte centrée → photo
+    const N = 40, PAS = 0.1, R = 3, n = Math.round(2 * R / PAS) + 1, L = [], LU = [];
+    for (let c = 0; c < 4; c++) { // haut, droite, bas, gauche ; t : distance au bord nominal, vers l'extérieur (mm)
+      const lg = c % 2 ? HM : LM, pt = (u, t) => c === 0 ? [u, -t] : c === 1 ? [LM + t, u] : c === 2 ? [u, HM + t] : [-t, u], G = [], lus = []; LU.push(lus);
+      for (let j = 0; j < N; j++) {
+        const u0 = lg * (0.09 + 0.82 * j / (N - 1)), C = [];
+        for (let i = -4; i < n + 4; i++) { const t = -R + i * PAS, m = [0, 0, 0]; let nb = 0; for (let e = -3; e <= 3; e++) { const a = coul(S, ...ap(M, ...pt(u0 + e * 0.22, t))); if (a) { m[0] += a[0]; m[1] += a[1]; m[2] += a[2]; nb++; } } C.push(nb > 4 ? m.map(v => v / nb) : null); }
+        const g = new Float32Array(n); for (let i = 0; i < n; i++) { const a = [0, 0, 0], b = [0, 0, 0]; let ok = true; for (let e = 1; e <= 4 && ok; e++) { const x = C[i + 4 - e], y = C[i + 3 + e]; if (!x || !y) { ok = false; break; } for (let z = 0; z < 3; z++) { a[z] += x[z] / 4; b[z] += y[z] / 4; } } g[i] = ok ? dc(a, b) : 0; }
+        G.push(g); lus.push(C);
+      }
+      // droites possibles : écart o au milieu, pente s (mm d'un bout à l'autre). Un point compte selon son saut de couleur, comparé aux sauts les plus
+      // francs de ce côté : un fond moucheté en a partout, mais de petits
+      const max = G.map(g => g.reduce((m, v) => Math.max(m, v), 0)).sort((x, y) => x - y), cap = Math.max(60, Math.min(260, max[N >> 1])), fits = [];
+      for (let o = -2.2; o <= 2.2001; o += PAS) for (let s = -0.9; s <= 0.9001; s += 0.15) {
+        let v = 0, vus = 0; for (let j = 0; j < N; j++) { const z = (o + s * (j / (N - 1) - 0.5) + R) / PAS, i = Math.floor(z), f = z - i, g = (G[j][i] || 0) * (1 - f) + (G[j][i + 1] || 0) * f; v += Math.min(1, g / cap); if (g > cap * 0.35) vus++; }
+        fits.push({ o, s, v: v / N - Math.abs(s) * 0.03, vus: vus / N });
+      }
+      L.push(fits);
+    }
+    const best = [];
+    for (const [a, b] of [[0, 2], [3, 1]]) { let m = null;
+      const A = L[a].filter(f => f.vus >= 0.55), B = L[b].filter(f => f.vus >= 0.55);
+      for (const x of A) for (const y of B) { const e = Math.max(0, Math.abs(x.o + y.o - 0.15) - 0.2); if (e > 0.5) continue; const v = x.v + y.v - e * 1.2 - Math.abs(x.o - y.o) * 0.02; if (!m || v > m.v) m = { v, x, y }; }
+      if (!m || Math.abs(m.x.o) > 2.1 || Math.abs(m.y.o) > 2.1 || Math.min(m.x.v, m.y.v) < 0.42) return null; // un côté qu'on ne voit pas bien : on ne dit rien
+      // un côté à peine suivi alors qu'un saut deux fois plus net existe tout près, ou deux bordures à plus de 2,2 mm l'une de l'autre : la paire est douteuse
+      const net = f => f.reduce((v, x) => Math.max(v, x.v), 0); if ((m.x.v < 0.5 && m.x.v < net(L[a]) * 0.55) || (m.y.v < 0.5 && m.y.v < net(L[b]) * 0.55) || Math.abs(m.x.o - m.y.o) > 2.2) return null;
+      best[a] = m.x; best[b] = m.y; }
+    /* Ombre de la carte sur la table : lumière de côté, la carte posée sur le plastique laisse à côté d'elle une bande sombre de 0,3 à 1 mm, dont
+       le bord est plus franc que celui d'une carte à bordure noire ou bleu nuit. Une ombre a la teinte du fond, en plus sombre : on
+       la reconnaît à cela, et le côté rentre jusqu'à l'endroit où la couleur de la bordure s'arrête, le même dans les trois tiers du côté. */
+    const ombre = c => { const f = best[c], tiers = [0, 1, 2].map(z => { const P = []; for (let t = -2; t <= 0.9001; t += PAS) { const v = [[], [], []]; for (let j = z * 13; j < z * 13 + 14; j++) { const a = LU[c][j][Math.round((f.o + f.s * (j / (N - 1) - 0.5) + t + R) / PAS) + 4]; if (a) for (let q = 0; q < 3; q++) v[q].push(a[q]); } P.push(v.map(l => l.sort((x, y) => x - y)[l.length >> 1])); } return P; });
+      const at = t => Math.round((t + 2) / PAS), mo = (P, a, b) => [0, 1, 2].map(q => { let r = 0, m = 0; for (let i = at(a); i <= at(b); i++) { r += P[i][q]; m++; } return r / m; }), fins = [];
+      for (const P of tiers) { if (P.some(x => x.some(y => y == null))) return;
+        const b = mo(P, 0.4, 0.8), i0 = mo(P, -0.35, -0.15), c0 = mo(P, -1.9, -1.3), lum = x => x[0] + x[1] + x[2], k1 = lum(i0) / (lum(b) || 1);
+        if (k1 < 0.15 || k1 > 0.7 || dc(i0, b.map(v => v * k1)) > 0.12 * lum(b) * k1 + 12) return; // pas la teinte du fond assombrie
+        let e = null, pic = 0; for (let i = at(-1.1); i <= at(-0.2); i++) pic = Math.max(pic, dc(P[i], c0)); if (pic < Math.max(40, lum(c0) / 3 * 0.5)) return;
+        for (let i = at(-1.2); i <= at(-0.2); i++) if (dc(P[i], c0) >= pic * 0.4) { e = i * PAS - 2; break; } if (e == null || e > -0.25) return;
+        // filet clair entre l'ombre et la bordure : la tranche blanche du carton, qui fait partie de la carte
+        const h = P.slice(at(-1.1), at(-0.2) + 1).reduce((m, x, i) => lum(x) > lum(m.x) ? { x, i } : m, { x: [0, 0, 0], i: 0 }); if (lum(h.x) > lum(i0) * 1.15) e = (h.i + at(-1.1)) * PAS - 2 + 0.05;
+        fins.push(e); }
+      if (Math.max(...fins) - Math.min(...fins) > 0.35) return;
+      best[c] = { ...f, o: f.o + fins.reduce((x, y) => x + y, 0) / 3, s: f.s + (fins[2] - fins[0]) * 1.5, ombre: true }; };
+    for (let c = 0; c < 4; c++) { const f = best[c]; ombre(c); if (best[c] !== f && Math.abs(best[c].o + best[(c + 2) % 4].o - 0.15) > 0.5) best[c] = f; }
+    const dr = c => { const f = best[c], lg = c % 2 ? HM : LM, pt = (u, t) => c === 0 ? [u, -t] : c === 1 ? [LM + t, u] : c === 2 ? [u, HM + t] : [-t, u], t = u => f.o + f.s * ((u / lg - 0.09) / 0.82 - 0.5); return [pt(0, t(0)), pt(lg, t(lg))]; };
+    const inter = (l1, l2) => { const r = [l1[1][0] - l1[0][0], l1[1][1] - l1[0][1]], s2 = [l2[1][0] - l2[0][0], l2[1][1] - l2[0][1]], cr = r[0] * s2[1] - r[1] * s2[0], t = ((l2[0][0] - l1[0][0]) * s2[1] - (l2[0][1] - l1[0][1]) * s2[0]) / (cr || 1e-9); return [l1[0][0] + r[0] * t, l1[0][1] + r[1] * t]; };
+    const out = [inter(dr(3), dr(0)), inter(dr(0), dr(1)), inter(dr(1), dr(2)), inter(dr(2), dr(3))].map(([x, y]) => ap(M, x, y)).map(([x, y]) => [x / k / W, y / k / H]);
+    if (!formeCarte(out, W, H)) return null;
+    /* Le cadre imprimé, tant qu'on y est : sa place dans le dessin est connue (dos : mesurée sur son image ; avant : 2,5 mm des quatre côtés si
+       l'image officielle le montre, à 0,25 mm près, sinon on n'en dit rien). Dans l'ombre du plastique, les traits verts s'en écartaient de 0,7 mm. */
+    let b = dos ? [2.9, 3.3, 3.5, 3.4] : null; // gauche, droite, haut, bas
+    if (!b && CTR.type === 'cls') try { const l = ctrDetect(ref, { x: 0, y: 0, bords: [0, 0, 0, 100, 0, 0, 0, 100] }, 'cls'); if ([l[1] * 0.63, (100 - l[2]) * 0.63, l[5] * 0.88, (100 - l[6]) * 0.88].every(v => Math.abs(v - 2.5) <= 0.25)) b = [2.5, 2.5, 2.5, 2.5]; } catch (e) { b = null; }
+    const cadre = b && [[b[0], HM / 2], [LM - b[1], HM / 2], [LM / 2, b[2]], [LM / 2, HM - b[3]]].map(([x, y]) => ap(M, x, y)).map(([x, y]) => [x / k / W, y / k / H]); // milieu de chaque côté
+    return { q: out, cadre, n: D.n, nominal: nominal.map(([x, y]) => [x / W, y / H]), ...(dbg ? { best } : {}) };
+  }
   const DOS_REF = 'img/dos-pokemon.webp';
   async function parDos() {
     const img = RD.img; if (!img || !window.CallItContourRef) return false;
@@ -1998,7 +2073,7 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight, main: RD.main } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h, main: !!o.main } : null; };
-  Object.assign(window.CallItRedresse, { finesse, noteFin, vientDe, aPlatFace, homographie: homography, dosDebout, oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos,
+  Object.assign(window.CallItRedresse, { finesse, noteFin, vientDe, aPlatFace, homographie: homography, dosDebout, oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos, bordsDessin,
     // Mesure en cours, photo à plat et traits ensemble (30/12/2026) : le contour repris pendant la mesure refait la photo, les traits
     // d'avant n'iraient plus dessus. « Garder mes traits » rend donc les deux. neuf() : les retours en arrière visaient l'ancienne photo.
     mesure: () => CTR.img && CTR.L ? { img: CTR.img, L: CTR.L.slice(), sel: CTR.sel, asp: CTR.asp, side: CTR.side, rd: rdSnap() } : null,

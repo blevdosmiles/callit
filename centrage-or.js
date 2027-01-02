@@ -39,10 +39,11 @@
   const ajuste = (V, tol) => { if (V.length < 12) return null; let s = 7, best = []; const rnd = n => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 8) % n; };
     for (let t = 0; t < 500; t++) { const f = mc([V[rnd(V.length)], V[rnd(V.length)], V[rnd(V.length)]], 6); if (!f || Math.max(Math.abs(f[1]), Math.abs(f[2]), Math.abs(f[4]), Math.abs(f[5])) > 3) continue; const I = V.filter(v => ec(f, v) < tol * 1.6); if (I.length > best.length) best = I; }
     if (best.length < 12) return null; let I = best, f; for (let t = 0; t < 4; t++) { f = mc(I, 8); if (!f || Math.abs(f[6]) > 1.5 || Math.abs(f[7]) > 1.5) f = mc(I, 6); if (!f) return null; I = V.filter(v => ec(f, v) < tol); if (I.length < 12) return null; } return { f, I, n: V.length }; };
-  /* img : photo à plat ; b : bords actuels de la carte en % [gauche, droite, haut, bas] ; ref : image officielle entière.
-     Renvoie { L (les 8 traits), sur } ou null si le dessin n'est pas retrouvé pour de bon. */
-  async function mesurer(img, b, ref, tol = 0.6) { // tol : écart permis entre les deux bordures d'en face et 5 mm (0,4 pour les VMAX, V, VSTAR, EX et ex, dont la bordure se perd vite dans un fond sombre)
-    const iw = img.naturalWidth, ih = img.naturalHeight, X0 = b[0] / 100 * iw, X1 = b[1] / 100 * iw, Y0 = b[2] / 100 * ih, Y1 = b[3] / 100 * ih, rw = ref.naturalWidth, rh = ref.naturalHeight;
+  /* Le dessin de l'image officielle retrouvé sur la photo à plat, petit carré par petit carré : { at, n, zone } ou null. at(x, y) : de combien
+     (mm) le point (x, y) de la carte officielle tombe à côté de sa place, à 0,2 mm près. Sert aux traits (mesurer) et au contour
+     d'une carte sous plastique (redresse.js, bordsDessin). img : photo à plat (image ou canvas) ; b : bords de la carte en %. */
+  async function retrouve(img, b, ref) {
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, X0 = b[0] / 100 * iw, X1 = b[1] / 100 * iw, Y0 = b[2] / 100 * ih, Y1 = b[3] / 100 * ih, rw = ref.naturalWidth, rh = ref.naturalHeight;
     if (!(X1 > X0 && Y1 > Y0) || rh / rw < 1.35 || rh / rw > 1.43) return null; // image officielle qui n'est pas une carte entière
     const zone = [X0 - m / LM * (X1 - X0), Y0 - m / HM * (Y1 - Y0), (1 + 2 * m / LM) * (X1 - X0), (1 + 2 * m / HM) * (Y1 - Y0)];
     let g = null;
@@ -59,7 +60,13 @@
     const h = ajuste(await passe(8, 40, 6, 28), 0.2); if (!h) return null;
     const quarts = new Set(h.I.map(v => (v.x > LM / 2 ? 1 : 0) + (v.y > 58 ? 4 : v.y > 29 ? 2 : 0))).size;
     if (h.I.length < 40 || quarts < 5) return null;
-    const at = (x, y) => ev(h.f, x, y), cad = [F + at(F, HM / 2)[0], LM - F + at(LM - F, HM / 2)[0], F + at(LM / 2, F)[1], HM - F + at(LM / 2, HM - F)[1]];
+    return { at: (x, y) => ev(h.f, x, y), n: h.I.length, zone, X0, X1, Y0, Y1, iw, ih };
+  }
+  /* img : photo à plat ; b : bords actuels de la carte en % [gauche, droite, haut, bas] ; ref : image officielle entière.
+     Renvoie { L (les 8 traits), sur } ou null si le dessin n'est pas retrouvé pour de bon. */
+  async function mesurer(img, b, ref, tol = 0.6) { // tol : écart permis entre les deux bordures d'en face et 5 mm (0,4 pour les VMAX, V, VSTAR, EX et ex, dont la bordure se perd vite dans un fond sombre)
+    const D0 = await retrouve(img, b, ref); if (!D0) return null; const { at, zone, X0, X1, Y0, Y1, iw, ih } = D0;
+    const cad = [F + at(F, HM / 2)[0], LM - F + at(LM - F, HM / 2)[0], F + at(LM / 2, F)[1], HM - F + at(LM / 2, HM - F)[1]];
     const ech = [(cad[1] - cad[0]) / (LM - 2 * F), (cad[3] - cad[2]) / (HM - 2 * F)], act = [cad[0], LM - cad[1], cad[2], HM - cad[3]]; // vraie échelle du dessin, bordures avec le contour actuel
     await pause();
     // Bords possibles : sauts de couleur entre 0,5 et 4,6 mm au-delà du cadre, sur 14 tranches de chaque côté
@@ -85,7 +92,7 @@
     const R = [px(cad[0] - bords[0], 0), px(cad[0], 0), px(cad[1], 0), px(cad[1] + bords[1], 0), px(cad[2] - bords[2], 1), px(cad[2], 1), px(cad[3], 1), px(cad[3] + bords[3], 1)];
     // place : où tombe un point de la carte officielle (mm) sur la photo à plat (%), pour l'explication du « i »
     const place = (x, y) => { const d = at(x, y); return [px(x + d[0], 0), px(y + d[1], 1)]; };
-    return { L: R, sur, n: h.I.length, place, ref: ref.src };
+    return { L: R, sur, n: D0.n, place, ref: ref.src };
   }
 
   /* ---------- Dans l'appli ---------- */
@@ -141,7 +148,7 @@
     if (!y || !r || !r.place || !CTR.L || (f === 'or' && !/[ -]ex$/i.test(cardName(c, 'en')))) return null; // Dresseurs et Énergies dorés : pas de symbole en haut
     return { ref: r.ref, off: y, toi: (r.place(SYMB_X, y)[1] - CTR.L[4]) / (CTR.L[7] - CTR.L[4]) * HM };
   }
-  window.CallItOr = { mesurer, est, famille: () => famille(CTR.key && BYKEY.get(CTR.key)),
+  window.CallItOr = { mesurer, retrouve, est, famille: () => famille(CTR.key && BYKEY.get(CTR.key)),
     // ce que les écrans et l'image partagée disent de la mesure ('' : rien à dire)
     deduit: () => { const f = famille(CTR.key && BYKEY.get(CTR.key)); return !f || f === 'or' ? '' : f === 'VMAX' ? 'Haut deviné grâce au dessin.' : 'Bordure devinée grâce au dessin.'; }, pour, suite, doute, repere, attend: () => !!enCours };
 })();
