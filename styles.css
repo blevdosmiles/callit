@@ -301,6 +301,10 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 /* Petit message de confirmation : discret, aux couleurs de la page (plus de gros bandeau noir) */
 .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--surface, #fff); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 8px 24px -12px rgba(0,0,0,.35); padding: 9px 14px; border-radius: var(--r-s); font-size: var(--t-m); font-weight: 500; z-index: 30; max-width: min(360px, calc(100% - 32px)); width: max-content; text-align: center; }
 .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; gap: 10px; text-align: center; padding: 16px; }
+/* Ouverture de l'appli : le logo au milieu exact de l'écran, comme sur l'écran d'ouverture du téléphone (mobile/outils/ouverture.py : même taille, 60) */
+.loading.ouvre { position: fixed; inset: 0; display: grid; grid-template-rows: 1fr auto 1fr; gap: 16px; justify-items: center; min-height: 0; }
+.loading.ouvre .title { grid-row: 2; line-height: 1; }
+.loading.ouvre .sub { grid-row: 3; align-self: start; }
 
 .line .px span.gain { color: var(--gain); }
 .line .px span.loss { color: var(--loss); }
@@ -2099,6 +2103,7 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 html.premiere, html.premiere body { background: #111113; }
 html.premiere #app > .loading { color: #fff; }
 html.premiere #app > .loading .call { color: #fff; }
+html.premiere #app > .loading .it, html.premiere #app > .loading .vert { color: #4cc98a; }
 html.premiere #app > .loading .sub { display: none; }
 
 /* Barre du haut ajoutée sur ordinateur seulement aux écrans plein téléphone (Scanner mon album, Mode Live) */

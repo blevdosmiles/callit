@@ -157,7 +157,7 @@ const fichiersLus = () => !/^#\/carte\//.test(location.hash) && document.readySt
   if (!app.dataset.apercu) {
     const enCours = app.querySelector('.loading .cl-mix'), sub = `<div class="sub">${esc(F('Chargement des cartes {0}…', GI.name))}</div>`;
     if (enCours) { app.querySelector('.loading .sub')?.remove(); app.querySelector('.loading').insertAdjacentHTML('beforeend', sub); }
-    else app.innerHTML = `<div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px"></span></div>${sub}</div>`;
+    else app.innerHTML = `<div class="loading ouvre"><div class="title"><span class="cl-mix" style="font-size:60px"></span></div>${sub}</div>`;
     window.CallItLogoAnime?.scan(app);
   }
   await i18nReady;
