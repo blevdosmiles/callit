@@ -2,8 +2,8 @@
 'use strict';
 
 /* « Nous écrire » (30/12/2026, avant : drapeau « Signaler un problème ») : une bulle qui ouvre la conversation (nous-ecrire.js).
-   Au téléphone elle est entière en haut de l'accueil, des Réglages et de « Pourquoi c'est gratuit ? » ; dès qu'on défile et sur
-   les autres écrans, elle se range en languette contre le bord (elle cachait les prix, 25/12/2026).
+   Au téléphone elle est entière en haut de l'accueil et de « Pourquoi c'est gratuit ? » ; dès qu'on défile et sur les autres
+   écrans, elle se range en languette contre le bord (elle cachait les prix, 25/12/2026 ; la fin des lignes des Réglages, 02/01/2027).
    Ce qui suit vaut toujours :
    Petit bouton « Signaler un problème » toujours en bas à droite (30/11/2026) : il ouvre la même fenêtre que Réglages.
    Caché dans la bulle Android et pendant la fenêtre elle-même. Caché aussi là où il recouvrait un réglage (07/12/2026) :
@@ -15,7 +15,7 @@
 (function signalerFlottant() {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'fb-fab'; b.dataset.act = 'feedback';
   const lab = () => tr('Nous écrire');
-  const entiere = () => b.classList.toggle('entiere', /^#?\/?$|^#\/?(reglages|gratuit)\b/.test(ADR.hash.split('?')[0]) && scrollY < 40);
+  const entiere = () => b.classList.toggle('entiere', /^#?\/?$|^#\/?gratuit\b/.test(ADR.hash.split('?')[0]) && scrollY < 40);
   const maj = () => { b.hidden = /^#\/?(bulle|signaler|messages|liste\/)/.test(ADR.hash); b.setAttribute('aria-label', window.CallItEcrire && CallItEcrire.neuf() ? lab() + ' · ' + tr('Nouvelle réponse') : lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.9-3.2A7.5 7.5 0 1 1 20.5 11.5z"/><path d="M9.5 11.5h7M9.5 14.5h4"/></svg><span>' + esc(lab()) + '</span>'; entiere(); placer(); };
   // Place : côté (g ou d) et hauteur en part de l'écran ; rien d'enregistré = la place d'origine (CSS)
   let pos = load('fabPos', null);

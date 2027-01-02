@@ -546,11 +546,14 @@
     const plus = p ? autres.filter(x => x.v < p).length : 0, moins = p ? autres.filter(x => x.v > p).length : 0;
     const n = autres.length, rang = !p || n < 3 ? '' : moins === n ? F('Moins chère que les {0} annonces eBay, tous états', n) : plus === n ? F('Plus chère que les {0} annonces eBay, tous états', n)
       : plus >= moins ? F('Plus chère que {0} des {1} annonces eBay, tous états', plus, n) : F('Moins chère que {0} des {1} annonces eBay, tous états', moins, n);
+    /* La cote vient des ventes Cardmarket, eBay montre des prix demandés : « 83 % au-dessus de la cote » et, plus bas, « Moins chère que les
+       16 annonces eBay » faisaient douter de la cote (02/01/2027). Quand les deux se contredisent, chaque ligne dit d'où vient son prix, et la seconde commence par « Mais ». */
+    const contre = r > 1.05 && r < 10 && n >= 3 && moins === n, verdict = contre ? F('{0} % au-dessus de la cote Cardmarket', Math.round((r - 1) * 100)) : tag;
     // Les deux mentions sous la règle : celle de gauche finit à son repère, celle de droite part du sien (« ton max » ne sort plus de l'écran)
     const labMax = mx ? `<button type="button" class="av-max-b" data-av-max="1" aria-expanded="${chk.maxEd}">${F('ton max')} <b>${v(mx)}</b></button>` : '', labCote = `${logo(12)} <b>${eurC(est.mid)}</b>`;
     const mxG = mx <= cote;
     return `<div class="av-px">
-      <div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${tag}</span>` : ''}${a || phr || !tag ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr || (tag || chk.a === 'wait' ? '' : F('Tape le prix de l’annonce pour le situer'))}</span>` : ''}</div>
+      <div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${verdict}</span>` : ''}${a || phr || !tag ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr || (tag || chk.a === 'wait' ? '' : F('Tape le prix de l’annonce pour le situer'))}</span>` : ''}</div>
       <div class="av-ruler-wrap${p ? (chk.pAuto ? '' : ' carte') : ' sans'}${hors ? ' plus' : ''}" style="--ph:${hPile}px"><div class="av-ruler" style="--st:${pas.toFixed(1)}px">
         ${points}${hors ? `<span class="av-plus">+${hors}</span>` : ''}
         ${mx ? `<span class="av-ok" style="width:${pos(mx)}"></span>` : ''}${traits}<span class="av-tick strong" style="left:${pos(cote)}"></span>
@@ -558,7 +561,7 @@
       </div>
       <div class="av-labels"${dans.length ? ` style="margin-top:${12 + dans.length * 5}px"` : ''}>${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(!mx ? [labCote, '', cote, cote] : mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
       ${fourchettes}
-      ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${rang}</div>` : ''}
+      ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${contre ? F('Mais la moins chère des {0} annonces eBay', n) : rang}</div>` : ''}
       ${evolution(c)}
       ${reglerMax(mx)}
     </div>`;
@@ -988,6 +991,7 @@
     ev.preventDefault(); const fd = new FormData(ev.target), t = String(fd.get('max') || '').trim(), v = t ? parseNum(t) : null;
     if (t && !(v > 0)) { toast(F('Le montant maximum doit être un nombre, par exemple 42,50.')); return; }
     Object.assign(it, { max: v, cur: userCur(), okAt: v ? Date.now() : null, remind: REMINDS.map(r => r[0]).filter(m => fd.get('r' + m)) }); st.edit = null; saveItems(); draw();
+    if (it.remind.length) toast(F('Le rappel sonne si l’appli est ouverte')); // appli fermée : « Agenda » (02/01/2027)
     if (it.remind.length && canNotify() && Notification.permission === 'default') Promise.resolve(Notification.requestPermission()).catch(() => {}); // « Me prévenir » coché : le navigateur doit être d'accord
   });
   document.addEventListener('submit', ev => { if (ev.target.dataset && ev.target.dataset.enLien && isHere()) { ev.preventDefault(); const g = fromShare(String(new FormData(ev.target).get('q') || ''), ''); suivreEnchere(g.url, g.title); } });

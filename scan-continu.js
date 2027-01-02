@@ -1231,6 +1231,31 @@
     }).join('');
   }
   document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.sc-rar')) return; V.rarOuv = V.rarOuv || new Set(); if (d.open) V.rarOuv.add(d.dataset.rar); else V.rarOuv.delete(d.dataset.rar); }, true);
+  /* « Corriger » à la fin du scan (02/01/2027 : une carte mal reconnue ne pouvait qu'être retirée) : les autres cartes du même
+     nom, sinon on la cherche. La carte garde sa place, son état et, si elle existe ainsi, sa langue. « Retirer » est dans la même fenêtre. */
+  function autreCarte(id) {
+    const it = SS.items.find(x => x.id === id), c0 = it && BYKEY.get(it.key); if (!c0) return;
+    const d = document.createElement('dialog'), nom = norm(cardName(c0)); d.className = 'sheet';
+    const memes = CARDS.filter(c => !c.x && c.key !== c0.key && norm(cardName(c)) === nom).sort((a, b) => (regDe(b) === regDe(c0)) - (regDe(a) === regDe(c0))).slice(0, 24);
+    const grille = l => l.map(c => `<button type="button" class="sc-au" data-k="${esc(c.key)}" aria-label="${esc([cardName(c), setName(c.set), numCode(c)].join(' · '))}">${cimg(c)}<span class="sc-au-l"><span>${esc(numCode(c).replace(/^\S+ (?=\S)/, ''))}</span><b>${esc(setName(c.set))}</b></span></button>`).join('');
+    d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${esc(tr('Laquelle est-ce ?'))}</b><button class="iconbtn" value="cancel" formnovalidate aria-label="${esc(tr('Fermer'))}">✕</button></div>
+      <input class="fld" type="search" name="q" placeholder="${esc(tr('Nom ou numéro'))}" aria-label="${esc(tr('Nom ou numéro'))}" autocomplete="off"><div class="sc-aus">${grille(memes)}</div>
+      <button type="button" class="linkbtn sc-au-non">${esc(tr('Retirer cette carte'))}</button></form>`;
+    const g = d.querySelector('.sc-aus'); let t = 0;
+    d.querySelector('form').addEventListener('submit', e => { if (!e.submitter || e.submitter.value !== 'cancel') e.preventDefault(); });
+    d.querySelector('[name=q]').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { const q = e.target.value.trim(), r = q.length < 2 ? memes : (searchCards(new URLSearchParams({ q })) || []).slice(0, 30); g.innerHTML = grille(r) || `<p class="small">${esc(tr('Aucune carte trouvée.'))}</p>`; }, 200); });
+    d.addEventListener('click', e => {
+      // Au doigt : toucher un nom coupé par « … » le montre en entier (et le referme) ; l'image choisit la carte
+      const l = e.target.closest('.sc-au-l'), dit = d.querySelector('.sc-au-l.vu'), n = l && l.querySelector('b'); if (dit) dit.classList.remove('vu');
+      if (l && (l === dit || n.scrollWidth > n.clientWidth)) { if (l !== dit) l.classList.add('vu'); return; }
+      const b = e.target.closest('[data-k]'), c = b && BYKEY.get(b.dataset.k);
+      if (c) { it.key = c.key; it.reg = regDe(c); delete it.ld; if (!langsDe(c).includes(it.lang)) it.lang = langFor(c, { langs: [] }, ''); }
+      else if (e.target.closest('.sc-au-non')) SS.items = SS.items.filter(x => x.id !== id);
+      else { if (e.target === d) d.close(); return; }
+      saveS(); d.close(); draw();
+    });
+    d.addEventListener('close', () => d.remove()); document.body.appendChild(d); d.showModal();
+  }
   function viewFin() {
     const xs = live(), n = xs.length, k = xs.filter(it => !it.off).length;
     const tierOf = it => { const v = valOf(it); return v == null ? -1 : v >= seuil(20) ? 20 : v >= seuil(5) ? 5 : 0; };
@@ -1239,7 +1264,7 @@
       return `<div class="line sc-row${it.off ? ' off' : ''}"><input type="checkbox" class="sc-pick" data-id="${esc(it.id)}" ${it.off ? '' : 'checked'} aria-label="${esc(F('Ajouter {0}', cardName(c)))}"><a class="thumb" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c, { lang: it.lang })}</a><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span>${inCol(c) ? `<span class="small sc-owned">${esc(inCol(c) > 1 ? F('Déjà {0} dans ta collection', inCol(c)) : tr('Déjà dans ta collection'))}</span>` : ''}
         <span class="sc-sels"><select class="sc-ilang" data-id="${esc(it.id)}" aria-label="${esc(tr('Langue'))}">${langsListe(c, it.lang).map(l => `<option value="${l}" ${l === it.lang ? 'selected' : ''}>${esc(langName(l))}</option>`).join('')}</select><select class="sc-icond" data-id="${esc(it.id)}" aria-label="${esc(tr('État'))}">${CONDS.map(([ck, cn]) => `<option value="${ck}" ${ck === cond ? 'selected' : ''}>${esc(cn)}</option>`).join('')}</select></span>
         ${t >= 5 && !SS.pourLive ? `<a class="sc-measure ${t >= 20 ? 'hot' : ''}" href="#/centrage?carte=${encodeURIComponent(c.key)}">${icon('ruler', 14)} ${esc(tr('Mesurer le centrage'))}</a>` : ''}</span>
-        <span class="px"><b class="num">${fmt(v)}</b><button class="linkbtn small" data-sc="del" data-id="${esc(it.id)}">${esc(tr('Retirer'))}</button></span></div>`;
+        <span class="px"><b class="num">${fmt(v)}</b><button class="linkbtn small" data-sc="autre" data-id="${esc(it.id)}">${esc(tr('Corriger'))}</button></span></div>`;
     };
     const reste = AUTO && n > 8 ? xs.filter(it => tierOf(it) < 5) : [];
     const groups = (reste.length ? TIERS.filter(([t]) => t >= 5) : TIERS).map(([t, label, tip]) => {
@@ -1366,6 +1391,7 @@
     else if (a === 'setcond') answer('cond', el.dataset.v);
     else if (a === 'skip') answer();
     else if (a === 'retry') { V.err = ''; draw(); }
+    else if (a === 'autre') autreCarte(el.dataset.id);
     else if (a === 'del') { SS.items = SS.items.filter(it => it.id !== el.dataset.id); saveS(); draw(); }
     else if (a === 'clear') { SS.items = []; saveS(); V.view = 'setup'; draw(); }
     else if (a === 'addall') addAll();

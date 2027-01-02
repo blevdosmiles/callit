@@ -22,7 +22,7 @@ document.addEventListener('click', e => {
   else if (a === 'theme') { const v = el.dataset.v, f = () => { S.theme = v; saveS(); applyTheme(); render(); }; if (v !== S.theme && document.startViewTransition && !calmMotion()) vtFondu(f); else f(); }
   else if (a === 'cptrenvoi') { const em = el.closest('.cpt-code').dataset.em; el.disabled = true; codeDit(''); sendMagicLink(em, acctMode === 'connecter').then(r => { el.disabled = false; codeDit(r ? compteErreur(r, em) : F('Nouveau code envoyé.')); }); }
   else if (a === 'cptadresse') { acctAdresse = el.closest('.cpt-code').dataset.em; codeOublie(); acctOuvert = true; render(); const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); } // Réglages ; dans une feuille : feuilleCompte (social.js)
-  else if (a === 'acctouvrir') { acctOuvert = true; render(); setTimeout(() => { const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); }, 60); }
+  else if (a === 'acctouvrir') { acctOuvert = true; if (load('dejaCompte', false)) acctMode = 'connecter'; render(); setTimeout(() => { const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); }, 60); }
   else if (a === 'back') { if (navDepth > 0) { goingBack = true; history.back(); } else { versArriere = true; ADR.hash = el.dataset.to || '#/'; } }
   else if (a === 'more') { shown += 60; render(); }
   else if (a === 'showhidden') { showHidden = !showHidden; render(); }
@@ -215,6 +215,6 @@ document.addEventListener('submit', e => {
   }
   if (fm === 'cptcode') { e.preventDefault(); compteValider(e.target); return; }
   if (e.target.dataset.act === 'testeur') { e.preventDefault(); sendTester(e.target); return; }
-  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { const f = e.target; sendMagicLink(v, x).then(r => { if (r && r !== 'inconnu') { toast(compteErreur(r, v)); return; } if (!r) testerNote(f, v); render(); if (!r) codeVise(); }); } return; }
+  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { const f = e.target; sendMagicLink(v, x).then(r => { if (r && r !== 'inconnu' && r !== 'deja') { toast(compteErreur(r, v)); return; } if (r !== 'inconnu') testerNote(f, v); render(); if (r !== 'inconnu') codeVise(); if (r === 'deja') codeDit(compteErreur(r, v)); }); } return; }
   if (e.target.dataset.act !== 'search') return; e.preventDefault(); const i = e.target.querySelector('input'); i.blur();
 });
