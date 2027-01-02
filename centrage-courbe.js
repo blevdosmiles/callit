@@ -63,8 +63,19 @@
       for (let k = -K - 2 * g; k <= K + 2 * g; k++) { const q = Math.round(o) + k; if (q < 0 || q >= lim) { P.push(null); continue; } const c = [0, 0, 0]; let n = 0; for (let u = m - e; u <= m + e; u++) { if (u < 0 || u >= (v ? S.h : S.w)) continue; const z = (v ? u * S.w + q : q * S.w + u) * 4; c[0] += S.d[z]; c[1] += S.d[z + 1]; c[2] += S.d[z + 2]; n++; } P.push(n ? c.map(x => x / n) : null); }
       const G = P.map((_, k) => { let d = 0; for (let h = 1; h <= g; h++) { const a = P[k - h], b = P[k + h]; if (!a || !b) return 0; d += Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); } return d / g; }), l = [];
       for (let k = 1; k < G.length - 1; k++) if (G[k] > 8 && G[k] >= G[k - 1] && G[k] > G[k + 1]) { let s = 0, w = 0; for (let h = -g; h <= g; h++) { const x = Math.max(0, (G[k + h] || 0) - G[k] * 0.5); s += x * h; w += x; } l.push({ u: (k - K - 2 * g + s / w + Math.round(o) - o) / pmm, f: G[k] }); }
-      C.push({ x: X(t), l: l.sort((a, b) => b.f - a.f).slice(0, 3) });
+      C.push({ x: X(t), P, l: l.sort((a, b) => b.f - a.f).slice(0, 3) });
     }
+    const A = accorde(C); if (!A || (i !== 0 && i !== 3 && i !== 4 && i !== 7)) return A;
+    // L'ombre de la carte sur la table : son bord est souvent plus franc que celui de la carte (02/01/2027, dos sur un bureau clair, signalé courbé à tort). Un autre arc net
+    // juste derrière, et entre les deux la couleur de la table en plus sombre : le vrai bord, c'est le second
+    const s = i === 0 || i === 4 ? 1 : -1, y = (Z, x) => Z.a * x * x + Z.b * x + Z.c, B = accorde(C.map(c => ({ x: c.x, l: c.l.filter(p => s * (p.u - y(A, c.x)) > 0.12) })));
+    if (!B || B.n < 0.6) return A;
+    const teinte = (Z, d) => { const k = [[], [], []]; C.forEach(c => { const q = c.P[Math.round((y(Z, c.x) + d) * pmm) + K + 2 * g]; if (q) q.forEach((v, n) => k[n].push(v)); }); return k.map(v => v.sort((a, b) => a - b)[v.length >> 1] || 0); };
+    const e = s * (B.c - A.c) / 2, T0 = teinte(A, -0.35 * s), O = teinte(A, s * Math.max(0.06, e)), I = teinte(B, 0.35 * s), som = c => c[0] + c[1] + c[2] + 1, ton = (a, b) => a.reduce((m, v, n) => Math.max(m, Math.abs(v / som(a) - b[n] / som(b))), 0), r = som(O) / som(T0);
+    return r > 0.2 && r < 0.93 && ton(O, T0) < 0.035 && ton(O, I) > 0.07 ? B : A;
+  }
+  // L'arc sur lequel le plus de tranches tombent d'accord
+  function accorde(C) {
     const tol = 0.1, pres = (A, c) => { let r = null; for (const p of c.l) { const d = Math.abs(p.u - (A.a * c.x * c.x + A.b * c.x + A.c)); if (d <= tol && (!r || d < r.d)) r = { d, u: p.u, f: p.f }; } return r; };
     let best = null, gr = 7; const al = n => (gr = (gr * 16807) % 2147483647) % n;
     for (let r = 0; r < 500; r++) {
