@@ -1573,7 +1573,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 /* « Signaler un problème » : petit, discret, toujours en bas à droite (au-dessus des onglets sur téléphone) */
 .fb-fab { position: fixed; right: 12px; bottom: calc(84px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); z-index: 9; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); color: var(--muted); font: inherit; font-size: var(--t-s); font-weight: 600; box-shadow: 0 4px 14px -8px rgba(0,0,0,.35); cursor: pointer; opacity: .92; }
 .fb-fab:hover { color: var(--ink); opacity: 1; }
-.fb-fab[hidden] { display: none; }
+.fb-fab[hidden], body:has(#app > .loading.ouvre) .fb-fab { display: none; } /* pas de bulle pendant l'ouverture : elle arrive avec l'écran */
 .fb-fab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .fb-fab.glisse { opacity: 1; cursor: grabbing; box-shadow: 0 10px 24px -10px rgba(0,0,0,.45); }
 @media (min-width: 700px) { .fb-fab { bottom: 20px; right: calc(20px - (100vw - 100%)); } } /* 100vw - 100% : la barre de défilement, si elle est là */
