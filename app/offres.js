@@ -217,7 +217,7 @@ function gradeesBloc(d) {
    l'affichage : les prix arrivent l'un après l'autre, et chacun faisait descendre les cartes du dessous (25/12/2026). */
 function enviesEbay(garde, max = 12) {
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, l = [];
-  for (const x of wish.items) {
+  for (const x of garde ? wish.items : enviesVues()) { // l'alerte des prix regarde celles de tout le monde
     if (garde && !garde(x)) continue;
     const c = BYKEY.get(x.key), y = !c && SEALED && x.key.startsWith('sealed:') ? SEALED.byId.get(+x.key.slice(7)) : null; if (!c && !y) continue;
     const q = c ? ebayApiQuery(c) : sealQ(y), v = c && PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0';

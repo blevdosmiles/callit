@@ -13,7 +13,7 @@ Anche senza account, alcune funzioni inviano qualcosa quando le usi: condividere
 ## compte | Con un account gratuito
 Che cosa conserviamo:
 - Il tuo indirizzo e-mail, per farti accedere con il codice o il link ricevuto per e-mail. Non c’è password.
-- Ciò che salvi in CallIt!: la tua collezione (carte, prodotti sigillati, lingua, condizione, prezzo pagato, data, nota), la tua lista desideri e le sue cartelle, i tuoi mazzi, i tuoi raccoglitori e le loro copertine, le tue vendite, le aste che segui e le tue scelte: Pokémon preferiti, illustratori seguiti, negozi etichettati o visitati, vetrina, impostazioni dei prezzi. Servono solo a farteli ritrovare sui tuoi dispositivi.
+- Ciò che salvi in CallIt!: la tua collezione (carte, prodotti sigillati, lingua, condizione, prezzo pagato, data, nota), la tua lista desideri e le sue cartelle, i tuoi mazzi, i tuoi raccoglitori e le loro copertine, le tue vendite, le aste che segui e le tue scelte: Pokémon preferiti, illustratori seguiti, negozi etichettati o visitati, vetrina, impostazioni dei prezzi. Se conservi anche le carte dei tuoi cari: il nome o soprannome che scrivi per ciascuno, che nessun altro vede. Servono solo a farteli ritrovare sui tuoi dispositivi.
 - Le analisi e le centrature che salvi o condividi, i tuoi punti di partecipazione, il tuo grado e i tuoi risultati al quiz.
 - I tuoi crediti e le tue letture con l’IA: quanti ne hai usati, quando e in quale modalità. Mai le foto.
 - I tuoi promemoria delle uscite e i tuoi avvisi, se li chiedi.

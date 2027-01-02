@@ -13,7 +13,7 @@ Incluso sin cuenta, algunas funciones envían algo cuando las usas: compartir un
 ## compte | Con una cuenta gratuita
 Lo que guardamos:
 - Tu correo electrónico, para que inicies sesión con el código o el enlace que recibes por correo. No hay contraseña.
-- Lo que guardas en CallIt!: tu colección (cartas, productos sellados, idioma, estado, precio pagado, fecha, nota), tu lista de deseos y sus carpetas, tus mazos, tus archivadores y sus portadas, tus ventas, las subastas que sigues y lo que eliges: Pokémon favoritos, ilustradores que sigues, tiendas etiquetadas o visitadas, vitrina, ajustes de precio. Solo sirve para que lo encuentres en tus dispositivos.
+- Lo que guardas en CallIt!: tu colección (cartas, productos sellados, idioma, estado, precio pagado, fecha, nota), tu lista de deseos y sus carpetas, tus mazos, tus archivadores y sus portadas, tus ventas, las subastas que sigues y lo que eliges: Pokémon favoritos, ilustradores que sigues, tiendas etiquetadas o visitadas, vitrina, ajustes de precio. Si guardas también las cartas de tus allegados: el nombre o apodo que escribes para cada uno, que nadie más ve. Solo sirve para que lo encuentres en tus dispositivos.
 - Los análisis y los centrados que guardas o compartes, tus puntos de participación, tu rango y tus resultados en el quiz.
 - Tus créditos y tus lecturas con IA: cuántos has usado, cuándo y en qué modo. Nunca las fotos.
 - Tus avisos de lanzamientos y tus alertas, si los pides.

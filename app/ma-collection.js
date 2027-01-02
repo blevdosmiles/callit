@@ -34,15 +34,15 @@ const ownMoney = x => { const y = Math.round(x * 100) / 100, a = Math.abs(y); re
 /* Valeur de la collection et mouvements réels du guide Cardmarket */
 // value : valeur estimée de tout ; paid : tout ce qui a été payé ; gain et base : plus-value et mise des seuls éléments dont on connaît
 // le prix payé ET la valeur (sinon une carte sans prix payé compterait comme un gain entier)
-function portfolio() {
+function portfolio(l = colVue(), sc = mesScelles()) { // la personne regardée (app/proches.js) ; l'accueil et le profil passent les miennes
   let value = 0, paid = 0, gain = 0, base = 0, n = 0;
   const add = (v, pd, q) => { if (v != null) value += v * q; if (pd != null) { paid += pd * q; if (v != null) { gain += (v - pd) * q; base += pd * q; } } };
-  for (const it of collection) {
+  for (const it of l) {
     const c = BYKEY.get(it.key); if (!c) continue;
     const q = it.qty || 1, e = ownValue(it, c); n += q;
     add(e ? e.u : null, toUser(ownPaid(it)), q);
   }
-  for (const it of mesScelles()) { const x = SEALED ? SEALED.byId.get(it.pid) : null; add(x ? prixAff(sPrice(x)) : null, toUser(ownPaid(it)), it.qty || 1); }
+  for (const it of sc) { const x = SEALED ? SEALED.byId.get(it.pid) : null; add(x ? prixAff(sPrice(x)) : null, toUser(ownPaid(it)), it.qty || 1); }
   return { value, paid, gain, base, n };
 }
 function recordHistory() {
@@ -68,7 +68,7 @@ function recordHistory() {
 const showDecks = () => !!S.joue || myDecks.length > 0;
 // La valeur de la collection, en haut des quatre onglets : rien ne bouge en passant de l'un à l'autre (collection-ecran.js, 25/12/2026)
 const colHaut = () => (window.CallItColScreen && CallItColScreen.haut ? CallItColScreen.haut() : '');
-const colTabs = cur => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Ma collection'))}">${[['col', '#/collection', 'Mes cartes'], ['envies', '#/envies', 'Mes envies'], ['classeurs', '#/classeurs', 'Mes classeurs'], ['decks', '#/decks', 'Mes decks']].filter(([k]) => k !== 'decks' || cur === 'decks' || showDecks()).map(([k, h, l]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="${h}">${esc(F(l))}</a>`).join('')}</div></div>`;
+const colTabs = cur => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Ma collection'))}">${(chezProche() ? [['col', '#/collection', 'Cartes'], ['envies', '#/envies', 'Envies'], ['classeurs', '#/classeurs', 'Classeurs'], ['decks', '#/decks', 'Mes decks']] : [['col', '#/collection', 'Mes cartes'], ['envies', '#/envies', 'Mes envies'], ['classeurs', '#/classeurs', 'Mes classeurs'], ['decks', '#/decks', 'Mes decks']]).filter(([k]) => k !== 'decks' || cur === 'decks' || (!chezProche() && showDecks())).map(([k, h, l]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="${h}">${esc(F(l))}</a>`).join('')}</div></div>`;
 // Ma collection : toutes mes cartes s'y voient, quel que soit leur état (le réglage « État minimum » ne sert qu'aux achats)
 function viewCollection() { return window.CallItColScreen ? CallItColScreen.view() : `<div class="top top-start"><h1 class="title">Ma collection</h1></div>${tabs('collection')}`; }
 function importBox(mode) {
@@ -83,8 +83,8 @@ function importBox(mode) {
 // le plus courant : langue préférée, Near Mint, brute, un exemplaire, aujourd'hui. « Modifier » ouvre la fenêtre complète.
 function quickAdd(key, surPlace) {
   const c = BYKEY.get(key); if (!c) return;
-  collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, lang: prefLang(c), cond: 'NM', rev: false, grader: '', grade: '', val: null, paid: null, cur: userCur(), qty: 1, date: new Date().toISOString().slice(0, 10), note: '' });
-  saveCol(); recordHistory(); if (!surPlace) { toast('Ajoutée à ta collection'); render(); }
+  collection.push(aQui({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, lang: prefLang(c), cond: 'NM', rev: false, grader: '', grade: '', val: null, paid: null, cur: userCur(), qty: 1, date: new Date().toISOString().slice(0, 10), note: '' }));
+  saveCol(); recordHistory(); if (!surPlace) { toast(motAjoutee()); render(); }
   return collection[collection.length - 1];
 }
 // Prix payé et quantité sur une seule ligne, le même morceau pour une carte et pour un scellé (01/01/2027)
@@ -97,8 +97,9 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond, rev } proposés (e
   const hasRev = PKM && !!quoteHolo(c); // la carte existe aussi en reverse ou en holo, avec sa propre cote
   // Un montant déjà saisi (dans la devise du moment) est montré dans la devise affichée aujourd'hui
   const shown = v => (v == null ? '' : String(saisi(v, it.cur)).replace('.', ','));
+  carteDe = it ? deQui(it) : quiVu(); // à qui elle est : le bouton à droite du nom (app/proches.js)
   const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog">${colExtra('photoField', it, c) || `<div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div>`}
+  d.innerHTML = `<form class="sheet-in" method="dialog">${colExtra('photoField', it, c) || `<div class="between">${ligneDe(`<b style="font-size:var(--t-l)">${esc(cardName(c))}</b>`)}<span class="sub">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div>`}
   ${it && ctrLigne(it) ? `<div class="small ctr-garde"><b>${esc(F('Centrage'))}</b> ${esc(ctrLigne(it))}${it.ctr.d ? ` <span class="sub">(${esc(new Date(it.ctr.d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }))})</span>` : ''}</div>` : ''}${it && it.ctr ? `<div class="ctr-garde-vue" data-ctrvue="${esc(it.id)}"></div>` : ''}
   <label class="field fl"><span>Langue</span><select name="lang">${langs.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}${others.length ? `<optgroup label="Autres langues">${others.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</optgroup>` : ''}</select></label>
   <div class="field fl"><span>${esc(F('Gradation'))}</span><span class="fl-2"><select name="grader" aria-label="${esc(F('Brute ou gradée'))}"><option value="">Brute</option>${GRADERS.map(g => `<option ${it && it.grader === g ? 'selected' : ''}>${g}</option>`).join('')}</select><input class="fl-c" data-show="graded" name="grade" inputmode="decimal" placeholder="ex. 9" aria-label="${esc(F('Note'))}" value="${esc(it ? it.grade || '' : '')}"></span></div>
@@ -147,8 +148,10 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond, rev } proposés (e
     const v = d.returnValue;
     if (v === 'ok') {
       const rec = Object.assign({ id: it ? it.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key }, draft(), { qty: Math.max(1, parseInt(f.qty.value, 10) || 1), date: f.date.value, note: f.note.value.trim() });
-      if (it) Object.assign(it, rec); else collection.push(rec);
-      saveCol(); recordHistory(); toast(it ? 'Modifié' : 'Ajoutée à ta collection'); render();
+      const qui = carteDe, passe = it && deQui(it) !== qui; aQui(rec, qui);
+      if (it) aQui(Object.assign(it, rec), qui); else collection.push(rec);
+      if (passe && window.CallItClasseurs && CallItClasseurs.partie) CallItClasseurs.partie([it.id]); // elle quitte les classeurs de l'autre personne
+      saveCol(); recordHistory(); toast(passe ? (qui ? sansTr(F('Elle est à {0}', nomProche(qui))) : tr('Elle est à toi')) : it ? 'Modifié' : qui ? sansTr(F('Ajoutée à la collection de {0}', nomProche(qui))) : 'Ajoutée à ta collection'); render();
     } else if (v === 'sold' && it) { colExtra('soldOpen', it.id);
     } else if (v === 'delete' && it) {
       collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); ctrDbDel(it.id).catch(() => {}); saveCol(); toast('Retirée de ta collection'); render();
@@ -183,13 +186,13 @@ const manqueUn = (l, ici, cle) => { const s = new Set(ici.map(x => x.id)); retur
 function enviesManquent(w) {
   if (!w || typeof w !== 'object') return false;
   const d = new Set(wish.folders.map(f => f.id)), i = new Set(wish.items.map(x => x.id));
-  return cleanList(w.folders, 'folder').some(f => !d.has(f.id)) || cleanList(w.items, 'wish').some(x => x.key && !i.has(x.id) && !wished(x.key));
+  return cleanList(w.folders, 'folder').some(f => !d.has(f.id)) || cleanList(w.items, 'wish').some(x => x.key && !i.has(x.id) && !wished(x.key, deQui(x)));
 }
 function importEnvies(w, quand) { // les envies étaient dans le fichier, mais n'en revenaient pas (02/01/2027)
   if (!w || typeof w !== 'object') return;
   const d = new Set(wish.folders.map(f => f.id)), i = new Set(wish.items.map(x => x.id)); let n = 0;
   for (const f of cleanList(w.folders, 'folder')) if (!d.has(f.id)) { f.m = quand; wish.folders.push(f); d.add(f.id); n++; }
-  for (const x of cleanList(w.items, 'wish')) if (x.key && !i.has(x.id) && !wished(x.key)) { x.m = quand; if (!d.has(x.folder)) x.folder = 'f0'; wish.items.push(x); n++; }
+  for (const x of cleanList(w.items, 'wish')) if (x.key && !i.has(x.id) && !wished(x.key, deQui(x))) { x.m = quand; if (!d.has(x.folder)) x.folder = 'f0'; wish.items.push(x); n++; }
   if (n) saveWish();
 }
 function importCol(file) {

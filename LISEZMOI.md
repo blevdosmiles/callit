@@ -40,7 +40,7 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 | Écrans de scan : carte, album, page de classeur, scellé | `scanner-carte.js`, `aide-photo.js`, `photo-guidee.js`, `scan-continu.js`, `page-classeur.js`, `page-grille.js`, `scelles-scan.js` |
 | Centrage | `app/centrage.js`, `app/centrage-notes.js`, `redresse.js`, `contour-ref.js`, `redresse-anim.js`, `centrage-or.js`, `centrage-verifier.js`, `centrage-image.js`, `usure.js`, `reponse-express.js` |
 | Analyse de l’état | `app/analyse.js`, `app/analyses-gardees.js`, `app/mes-analyses.js`, `app/lien-analyse.js`, `app/photo-nette.js`, `app/partage-analyse.js`, `app/a-grader.js`, `attente-analyse.js`, `traits.js`, `zooms.js`, `gros-plans.js`, `lumiere.js`, `defauts.js`, `partage-scans.js`, `ma-carte.js`, `rangs-badges.js` |
-| Ma collection | `app/ma-collection.js`, `app/decks.js`, `app/scelles.js`, `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
+| Ma collection | `app/ma-collection.js`, `app/proches.js` (les cartes, envies et classeurs de ses proches), `app/decks.js`, `app/scelles.js`, `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
 | Mes envies, acheter, vendre | `app/envies.js`, `liste.js`, `lots-vendeurs.js`, `encheres.js`, `annonce-page.js`, `annonce-photos.js`, `annonce-etat.js`, `ou-acheter.js`, `boutique-3d.js`, `mon-max.js`, `ventes-ebay.js`, `vendre.js`, `revenus.js`, `voyage.js` |
 | Lives | `live.js`, `lives.js`, `bulle.js` |
 | Social et jeux | `social.js`, `signalements.js`, `decouvrir.js`, `controle-images.js`, `controle-travail.js`, `quiz.js` ; signalements, pour l’équipe : `signalements.js` |
@@ -53,6 +53,8 @@ Règles pour que ça reste rangé :
 - Une nouvelle fonction va dans le fichier de `app/` qui traite son sujet. Un nouveau fichier de `app/` s'ajoute dans `index.html`, avant `app.js`.
 - Ce que le membre range ou choisit suit son compte (`app/synchro.js`, tables `collection_items` et `compte_donnees`). Supprimer une ligne = appeler aussi
   `markDeleted(id, sorte)`, sinon elle revient de l'autre appareil ; une nouvelle clé à faire suivre s'ajoute dans `SY_DOCS`. `node outils/test_synchro.mjs`.
+- `collection`, `wish` et `sealedCol` contiennent TOUT, les lignes des proches aussi (champ `pour`). Un écran lit `colVue()`, `enviesVues()`, `scellesVus()` (la personne
+  regardée) ; ce qui est public (Social, vitrine, salle 3D) lit `colMoi()`, `enviesDe('')`, `scellesDe('')`. Une ligne ajoutée passe par `aQui({ … })`. `node outils/essai_proches.mjs`.
 - À la mise en ligne, `outils/recoller.mjs` remet `app/` et `app.js` dans un seul fichier : le site n'a rien de plus à charger.
 - Avant de supprimer une fonction, chercher aussi son nom entre guillemets : `colExtra('nom')` appelle `CallItCollection.nom`,
   `revExtra('nom')` appelle `CallItRevenus.nom`. Un `window.CallItXxx` peut aussi servir seulement à dire « cet écran existe ».

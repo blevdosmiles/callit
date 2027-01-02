@@ -4,7 +4,8 @@
 /* ---------- Réglages et stockage local ---------- */
 const STORE = 'callit.v1.';
 const load = (k, d) => { try { const v = localStorage.getItem(STORE + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) { toast("Impossible d'enregistrer sur cet appareil"); } synchroSuit(k); };
+let prochesN = 0; // listes de la collection enregistrées : app/proches.js les trie de nouveau
+const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) { toast("Impossible d'enregistrer sur cet appareil"); } if (k === 'collection' || k === 'wish' || k === 'sealed') prochesN++; synchroSuit(k); };
 // Une clé qui suit le compte vient de changer (sa liste et la suite : app/synchro.js, chargé après)
 function synchroSuit(k) { if (synchroSuit.cles && synchroSuit.cles.has(k)) synchroBientot(); }
 // Sécurité : les éléments de la collection peuvent venir d'un fichier importé ou du compte. On remet chaque champ
@@ -14,7 +15,7 @@ const NUMV = (v, d) => { const n = typeof v === 'number' ? v : parseFloat(String
 function cleanRow(o, kind) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const r = Object.assign({}, o); r.id = SAFE_ID(o.id); if (!r.id) return null;
-  for (const k of ['folder', 'from']) if (k in r) r[k] = SAFE_ID(r[k]);
+  for (const k of ['folder', 'from', 'pour']) if (k in r) r[k] = SAFE_ID(r[k]);
   for (const k of ['lang', 'cond', 'cur']) if (k in r && r[k] != null) r[k] = String(r[k]).replace(/[^\w-]/g, '').slice(0, 12);
   if ('qty' in r) r.qty = Math.max(1, Math.round(NUMV(r.qty, 1)));
   for (const k of ['paid', 'max', 'val', 'goal']) if (k in r) r[k] = r[k] == null || r[k] === '' ? null : NUMV(r[k], null);

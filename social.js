@@ -328,7 +328,7 @@
   const sujet = c => PKM ? (c.dex ? 'd' + c.dex : '') : (cardName(c, 'en') || '').toLowerCase();
   const nomSujet = c => (PKM && UI === 'fr' && speciesFr(c)) || cardName(c);
   function prefs() {
-    const k = GAME + '|' + collection.length + '|' + wish.items.length;
+    const k = GAME + '|' + colMoi().length + '|' + enviesDe('').length;
     if (prefs.k === k) return prefs.v;
     const P = new Map(), I = new Map(), St = new Map(), noms = new Map();
     const add = (key, w) => {
@@ -337,8 +337,8 @@
       const i = ill(c); if (i && !/^(none|unknown|n\/a)$/i.test(i)) I.set(i, (I.get(i) || 0) + w);
       if (c.set) St.set(c.set.id, (St.get(c.set.id) || 0) + w);
     };
-    for (const x of collection) add(x.key, Math.min(x.qty || 1, 3));
-    for (const x of wish.items) add(x.key, 2);
+    for (const x of colMoi()) add(x.key, Math.min(x.qty || 1, 3));
+    for (const x of enviesDe('')) add(x.key, 2);
     const top = (m, n) => new Set([...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]));
     prefs.k = k; return (prefs.v = { P: top(P, 10), I: top(I, 8), S: top(St, 6), noms });
   }
@@ -605,7 +605,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const carteSure = (p, detail) => { try { return carte(p, detail); } catch (e) { return ''; } };
   function carte(p, detail) {
     const ph = photosDe(p), titre = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '';
-    const sous = p.kind === 'salle' ? tr(QUOI.salle) : titre || tr(QUOI[p.kind] || '');
+    const sous = p.kind === 'salle' ? tr(QUOI.salle) : (p.kind === 'classeur' ? sansTr(titre) : titre) || tr(QUOI[p.kind] || '');
     const moi = me && p.user_id === me.id;
     const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi || p.suivi || ADR.hash.startsWith('#/salles/u/' + p.user_id) ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
     let corps = '';
@@ -875,7 +875,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function rangerPrefs() {
     const cfg = prefCfg(), tous = prefTous(), n = PREF_FMT[cfg.fmt][1];
     let ids = prefListe(cfg, tous).map(x => x.it.id);
-    const par = new Map(tous.map(x => [x.it.id, x])), rang = new Map(collection.map((it, i) => [it.id, i]));
+    const par = new Map(tous.map(x => [x.it.id, x])), rang = new Map(colMoi().map((it, i) => [it.id, i]));
     const d = document.createElement('dialog'); d.className = 'sheet so-ranger';
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row" style="gap:10px"><b class="grow" style="font-size:var(--t-l)">${tr('Ranger mes préférées')}</b><span class="small so-rg-nb"></span></div>
       <div class="row" style="gap:10px"><span class="small grow">${tr('Glisse pour ranger')}</span><div class="so-fmt" role="group" aria-label="${tr('Trier')}"><button type="button" data-t="v">${tr('Plus chères')}</button><button type="button" data-t="r">${tr('Plus récentes')}</button></div></div>
@@ -919,8 +919,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const teteMoi = () => `<div class="top">${MENU_BTN}<h1 class="title grow">${tr('Mon profil')}</h1>${ROUE}</div>`;
   const HEART_R = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/></svg>';
   function blocMesCartes(extra = '') {
-    const p = typeof portfolio === 'function' ? portfolio() : { n: 0, value: 0 };
-    const nE = typeof wish !== 'undefined' && wish.items ? wish.items.length : 0;
+    const p = typeof portfolio === 'function' ? portfolio(colMoi(), PKM ? scellesDe('') : []) : { n: 0, value: 0 };
+    const nE = typeof wish !== 'undefined' && wish.items ? enviesDe('').length : 0;
     const vign = (typeof vtItems === 'function' ? vtItems() : []).slice(0, 3).map(x => cimg(x.c, { it: x.it })).join('');
     const salleOk = window.CallItSalle && CallItSalle.dispo();
     const ligne = (h, ic, c, titre, sous, plus = '') => `<a class="so-mc-l" href="${h}"><span class="so-mc-ic" style="--c:${c}">${ic}</span><span class="grow"><b>${titre}</b><span class="small">${sous}</span></span>${plus}<span class="so-mc-chev">${CHEV}</span></a>`;
@@ -985,7 +985,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function mesGouts(avant) {
     if (load('goutsCaches', false)) return null;
     const a = objet(avant) || {}, nJ = {}, nL = {};
-    collection.forEach(it => { const j = jeuDeCle(it.key); nJ[j] = (nJ[j] || 0) + 1; if (it.lang && LANG_FLAG[it.lang]) nL[it.lang] = (nL[it.lang] || 0) + 1; });
+    colMoi().forEach(it => { const j = jeuDeCle(it.key); nJ[j] = (nJ[j] || 0) + 1; if (it.lang && LANG_FLAG[it.lang]) nL[it.lang] = (nL[it.lang] || 0) + 1; });
     const jeux = Object.keys(nJ).filter(j => GAMES[j]).sort((x, y) => nJ[y] - nJ[x]).slice(0, 5);
     const langues = Object.keys(nL).sort((x, y) => nL[y] - nL[x]).slice(0, 4);
     // Pokémon préférés (favs de revenus.js) : une image de carte à son effigie, seulement quand les cartes Pokémon sont chargées
@@ -993,7 +993,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (PKM && typeof CARDS !== 'undefined') { const f = load('favs', {}) || {};
       pk = tab(f.pkm).filter(x => x && x.t === 'dex').slice(0, 10).map(x => { const c = CARDS.find(y => String(y.dex) === String(x.v) && imgOrder(y, 'en').length); return { d: +x.v || 0, n: court(x.l, 40), i: c ? imgCarte(c) : '' }; }); }
     // Sets : ceux où il a le plus de cartes, pour le jeu ouvert ; ceux des autres jeux restent tels qu'écrits la dernière fois
-    const nS = new Map(); collection.forEach(it => { const c = BYKEY.get(it.key); if (c && c.set) nS.set(c.set, (nS.get(c.set) || 0) + 1); });
+    const nS = new Map(); colMoi().forEach(it => { const c = BYKEY.get(it.key); if (c && c.set) nS.set(c.set, (nS.get(c.set) || 0) + 1); });
     const sets = [...nS].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([s]) => ({ j: GAME, n: court(setName(s), 50), y: court(s.date, 4) }))
       .concat(tab(a.sets).filter(s => objet(s) && s.j !== GAME)).slice(0, 6);
     const arts = (load('follows', []) || []).filter(x => typeof x === 'string').slice(0, 10).map(x => court(x, 60));
@@ -1046,7 +1046,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function blocClasseurs(x, moi) {
     const l = (x.posts || []).filter(p => p.kind === 'classeur' && p.carte && PHOTO_URL(p.carte.photos[0])); if (!l.length) return '';
     return `<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes classeurs') : tr('Ses classeurs')}</h2><span class="so-sec-n">${l.length}</span></div>
-      <div class="so-cls">${l.map(p => `<a class="so-cl" href="#/salles/p/${p.id}"><span class="so-cl-c"><img src="${PHOTO_URL(p.carte.photos[0])}" alt="" loading="lazy"></span><b>${esc(court(p.carte.nom, 40) || tr('Classeur'))}</b><span class="small">${F(p.carte.photos.length > 1 ? '{0} photos' : '{0} photo', p.carte.photos.length)}</span></a>`).join('')}</div></section>`;
+      <div class="so-cls">${l.map(p => `<a class="so-cl" href="#/salles/p/${p.id}"><span class="so-cl-c"><img src="${PHOTO_URL(p.carte.photos[0])}" alt="" loading="lazy"></span><b data-noi18n>${esc(court(p.carte.nom, 40) || tr('Classeur'))}</b><span class="small">${F(p.carte.photos.length > 1 ? '{0} photos' : '{0} photo', p.carte.photos.length)}</span></a>`).join('')}</div></section>`;
   }
   // Ses préférées : la page de classeur qu'il a rangée sur son appareil, telle qu'il l'a publiée
   function blocPrefAutre(g) {
@@ -1204,7 +1204,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (AV_OK(x.av_img)) AV.set(x.uid, { i: x.av_img, x: x.av_x, y: x.av_y, z: x.av_z }); return av(x.uid, x.pseudo, cl); };
   // Montrer une carte de sa collection (jeu ouvert) dans la conversation
   function choisirCarteMsg(uid) {
-    const items = collection.map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c);
+    const items = colMoi().map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c);
     if (!items.length) { toast(tr('Ajoute d’abord des cartes à ta collection.')); return; }
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${tr('Montrer une carte')}</b><button class="iconbtn" value="cancel" formnovalidate aria-label="${tr('Fermer')}">✕</button></div><input class="fld" name="q" placeholder="${tr('Chercher dans ma collection')}" autocomplete="off"><div class="so-m-choix"></div></form>`;
@@ -1380,7 +1380,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const peutVoter = p.a_grader && !(me && p.user_id === me.id) && !(p.grade && p.grade.etat === 'recue');
     const d = document.createElement('dialog'); d.className = 'so-vue';
     const draw = () => {
-      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div>${lienOk(p.carte && p.carte.lien) ? `<a class="btn small so-vue-lien" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener">${tr('Voir l’analyse')}</a>` : ''}</div>
+      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b${p.kind === 'classeur' ? ' data-noi18n' : ''}>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div>${lienOk(p.carte && p.carte.lien) ? `<a class="btn small so-vue-lien" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener">${tr('Voir l’analyse')}</a>` : ''}</div>
       <div class="so-vue-big"><img src="${vues[cur].u}" alt="" draggable="false"><span class="so-vue-aide small">${matchMedia('(pointer: fine)').matches ? tr('Molette ou double clic pour zoomer') : tr('Deux doigts ou double toucher pour zoomer')}</span></div>
       <div class="so-strip">${vues.map((v, i) => `<button class="so-t${i === cur ? ' on' : ''}" data-v="t" data-i="${i}"><img src="${v.u}" alt="">${esc(v.l)}</button>`).join('')}</div>
       ${peutVoter ? `<div class="so-dock"><div class="row"><b class="grow">${tr('Ta note')}</b><span class="small">${tr('facultatif')}</span></div><div class="so-notes">${NOTES.map(n => `<button class="${note === n ? 'on' : ''}" data-v="n" data-n="${n}" aria-pressed="${note === n}">${n}</button>`).join('')}</div>
@@ -1580,7 +1580,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     let question = info.kind === 'analyse' || info.kind === 'carte' ? 'grader' : 'montrer', pour = 'tous', coms = true, envoi = false;
     const qPossibles = QUESTIONS.filter(([k]) => info.kind !== 'classeur' || k === 'montrer' || k === 'histoire');
     const d = document.createElement('dialog'); d.className = 'sheet';
-    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : info.kind === 'classeur' && info.nom ? info.nom : tr(info.kind === 'classeur' ? 'Publier un classeur' : 'Publier une carte');
+    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : info.kind === 'classeur' && info.nom ? sansTr(info.nom) : tr(info.kind === 'classeur' ? 'Publier un classeur' : 'Publier une carte');
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(titre)}</b>
     ${info.note ? '<div>' : ''}${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr(info.ctr ? 'centrage seul, état pas analysé' : 'note maximale espérée')}</span></div>` : ''}
     ${info.ctr && typeof ctrIaRun === 'function' ? `<div class="row so-offert"><span class="small grow">${tr('Coins, bords et surface pas encore analysés : l’analyse est offerte pour le Social.')}</span><button type="button" class="btn" data-offert>${tr('Analyser l’état')}</button></div>` : ''}
@@ -1778,7 +1778,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     try {
       if (g.sujet === 'pokemon' && g.cle) { const f = load('favs', {}) || {}; if (tab(f[g.jeu || 'pkm']).some(x => x && x.t === 'dex' && 'd' + x.v === g.cle)) return tr('Dans tes préférés'); }
       if (g.sujet === 'illustrateur' && g.cle && typeof illKey === 'function') { if ((load('follows', []) || []).some(x => typeof x === 'string' && illKey(x) === illKey(g.cle))) return tr('Illustrateur que tu suis'); }
-      if (g.sujet === 'set' && g.cle) { let n = 0; collection.forEach(it => { const c = BYKEY.get(it.key); if (c && c.set && c.set.id === g.cle) n++; }); if (n) return F(n > 1 ? 'Tu as {0} cartes de ce set' : 'Tu as {0} carte de ce set', n); }
+      if (g.sujet === 'set' && g.cle) { let n = 0; colMoi().forEach(it => { const c = BYKEY.get(it.key); if (c && c.set && c.set.id === g.cle) n++; }); if (n) return F(n > 1 ? 'Tu as {0} cartes de ce set' : 'Tu as {0} carte de ce set', n); }
     } catch (e) { /* sans raison, le groupe garde sa place */ }
     return '';
   }

@@ -327,7 +327,7 @@
   const etatsVus = c => { const Px = P(), { l, d } = v10Data(c); return Px && !CallItVentes.sansCote(c, st.first) ? Px.prixEtats(c, l, d).map(p => p.k) : []; };
   // Déjà dans la collection : une ligne, et rien quand on ne l'a pas (« Je l'ai eu ! » est juste au-dessus)
   function dejaLa(c) {
-    const own = collection.filter(it => it.key === c.key); if (!own.length) return '';
+    const own = colVue().filter(it => it.key === c.key); if (!own.length) return '';
     return `<div class="lv-block lv-deja"><b>${esc(tr('Dans ma collection'))}</b><span class="small">${own.map(it => langueH(it.lang) + ' ' + (it.grader ? esc(tr(it.grader) + ' ' + (it.grade || '')) : etatH(it.cond)) + (it.qty > 1 ? ' × ' + it.qty : '')).join(', ')}</span></div>`;
   }
 
@@ -457,8 +457,8 @@
   function v10Ajouter(c) {
     const inp = root && root.querySelector('#lvpaye'), p = inp ? parseNum(inp.value) : null;
     const lg = st.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en');
-    collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: lg, cond: L.graded ? 'NM' : L.cond, rev: !!L.reverse,
-      grader: L.graded ? L.grader : '', grade: L.graded ? L.grade : '', val: null, qty: 1, paid: p != null && p >= 0 ? p : null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' });
+    collection.push(aQui({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: lg, cond: L.graded ? 'NM' : L.cond, rev: !!L.reverse,
+      grader: L.graded ? L.grader : '', grade: L.graded ? L.grade : '', val: null, qty: 1, paid: p != null && p >= 0 ? p : null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' }));
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
   }
   function verdictHtml(ref, range) {

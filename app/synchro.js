@@ -47,16 +47,17 @@ const clJeu = g => (g && g !== 'pkm' ? '-' + g : ''), clCle = g => 'callit-salle
 function clPropre(n) {
   if (!n || typeof n.id !== 'string' || !/^m[0-9a-z]{1,16}$/.test(n.id)) return null;
   return { id: n.id, nom: String(n.nom || '').slice(0, 28), couleur: /^#[0-9a-f]{6}$/i.test(n.couleur) ? n.couleur : '#1b1c20', format: ['2x2', '3x3', '4x3'].includes(n.format) ? n.format : '3x3',
-    cartes: (Array.isArray(n.cartes) ? n.cartes : []).filter(s => typeof s === 'string' && s.length < 80).slice(0, 1000) };
+    cartes: (Array.isArray(n.cartes) ? n.cartes : []).filter(s => typeof s === 'string' && s.length < 80).slice(0, 1000), ...(/^q[0-9a-z]{1,16}$/.test(n.pour) ? { pour: n.pour } : {}) }; // pour : le classeur d'un proche (app/proches.js)
 }
 function clLire(g) { // tous les classeurs d'un jeu, ceux de la salle d'abord
   const vus = new Set(), a = syLire(clCle(g)).mesClasseurs, b = syLire(clClePlus(g)).liste;
   return [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].map(clPropre).filter(n => n && !vus.has(n.id) && vus.add(n.id));
 }
 function clEcrire(g, liste, brut) {
-  brut = brut || syLire(clCle(g)); brut.mesClasseurs = liste.slice(0, CL_MAX);
-  if (brut.classeur && /^m/.test(brut.classeur.nom || '') && !liste.some(x => x.id === brut.classeur.nom)) brut.classeur = null; // supprimé : plus posé sur la table basse de la salle
-  const plus = liste.slice(CL_MAX); // écrits en premier : si la place manque, rien n'a bougé
+  const miens = liste.filter(x => !x.pour), salle = miens.slice(0, CL_MAX); // ceux des proches n'entrent pas dans la salle 3D : elle se visite, et n'a que 21 places
+  brut = brut || syLire(clCle(g)); brut.mesClasseurs = salle;
+  if (brut.classeur && /^m/.test(brut.classeur.nom || '') && !salle.some(x => x.id === brut.classeur.nom)) brut.classeur = null; // supprimé : plus posé sur la table basse de la salle
+  const plus = [...miens.slice(CL_MAX), ...liste.filter(x => x.pour)]; // écrits en premier : si la place manque, rien n'a bougé
   if ((plus.length || localStorage.getItem(clClePlus(g))) && !syEcrire(clClePlus(g), { liste: plus })) return false;
   return syEcrire(clCle(g), brut);
 }
@@ -80,6 +81,7 @@ const SY_DOCS = {
   follows: { bon: syTab, un: (a, b) => { const vus = new Set(b.map(illKey)); return [...b, ...a.filter(x => !vus.has(illKey(x)))].slice(0, 200); }, pris: v => { follows = v.filter(x => typeof x === 'string').slice(0, 200); } },
   anyLang: { bon: syTab, un: syListe, pris: v => { anyLang = new Set(v); } },
   favs: { bon: syObjet, un: (a, b) => { const r = Object.assign({}, b); for (const g of Object.keys(a)) { const id = f => f && f.t + ':' + f.v, la = syTab(r[g]) ? r[g] : [], vus = new Set(la.map(id)); r[g] = [...la, ...(syTab(a[g]) ? a[g] : []).filter(f => !vus.has(id(f)))]; } return r; } },
+  proches: { bon: syTab, un: prochesReunis, pris: v => prochesPoses(v) },
   boutiques: { bon: syObjet, un: syCles },
   style: { bon: syObjet, un: syCles },
   vitrine: { bon: syObjet, lire: () => S.vitrine, ecrire: v => { S.vitrine = v; save('settings', S); } },
@@ -245,7 +247,7 @@ function syReunir(loin, ids) {
     }
     if (q === 'prendre') {
       if (r.k === 'wish' && !L) { // la même carte cherchée, ajoutée sur deux appareils : une seule reste, la même partout
-        const x = wish.items.find(w => w.key === d.key);
+        const x = wish.items.find(w => w.key === d.key && (w.pour || '') === (d.pour || ''));
         if (x) { const petit = x.id < id; Object.assign(x, syRemplir(petit ? x : d, petit ? d : x), { id: petit ? x.id : id }); touche.add('wish'); change = true;
           const autre = petit ? id : [...ici].find(y => y[1].it === x)[0]; SY.t[autre] = [Date.now(), 'wish', 1]; delete SY.b[autre];
           if (!petit) { ici.delete(autre); ici.set(id, { k: 'wish', it: x }); }

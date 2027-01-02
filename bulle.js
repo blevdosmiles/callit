@@ -274,7 +274,7 @@
     const l = langDe(c), inp = app.querySelector('#blpaye'), p = inp && inp.value !== '' ? +inp.value : null;
     const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: l, cond: lv.grad ? 'NM' : (lv.euCond || 'NM'), rev: false,
       grader: lv.grad ? lv.soc : '', grade: lv.grad ? String(lv.note) : '', val: null, qty: 1, paid: p != null && p >= 0 ? p : null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' };
-    collection.push(rec); saveCol(); if (typeof recordHistory === 'function') recordHistory();
+    collection.push(aQui(rec)); saveCol(); if (typeof recordHistory === 'function') recordHistory();
     return true;
   }
   // Feu d'artifice (1,4 s, couleurs CallIt! et des états) ; rien si l'appareil demande moins d'animations

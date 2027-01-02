@@ -24,14 +24,14 @@
   const pret = () => !!E;
   // Les groupes de cette carte, les plus grands d'abord (les cartes absentes de la base sont déjà retirées)
   const groupesDe = key => (parCle.get(key) || []).slice().sort((a, b) => b.cles.length - a.cles.length);
-  const mesCles = () => new Set(collection.map(it => it.key));
+  const mesCles = () => new Set(colVue().map(it => it.key));
   const sorte = g => tr(g.t === 'h' ? 'Ces cartes racontent une histoire' : 'Les dessins se raccordent');
   const largeur = g => Math.max(...g.l.map(r => r.length));
 
   function ajouterEnvie(key) {
     if (wished(key)) return false;
-    const f = wish.folders.find(x => x.id === lastFolder) || wish.folders[0]; if (!f) return false;
-    wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) });
+    const f = dossierCourant(); if (!f) return false;
+    wish.items.push(aQui({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) }));
     return true;
   }
 

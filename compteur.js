@@ -46,7 +46,7 @@
     out.sort((a, b) => d(a) < d(b) ? -1 : d(a) > d(b) ? 1 : (a.c.set.id < b.c.set.id ? -1 : a.c.set.id > b.c.set.id ? 1 : (parseInt(a.c.num, 10) || 0) - (parseInt(b.c.num, 10) || 0)));
     cache.set(k, out); return out;
   }
-  function possede() { const s = new Set(); for (const it of collection) { const c = BYKEY.get(it.key); s.add(c ? c.key : it.key); } return s; }
+  function possede() { const s = new Set(); for (const it of /^(salles)?$/.test(parseHash().parts[0] || '') ? colMoi() : colVue()) { const c = BYKEY.get(it.key); s.add(c ? c.key : it.key); } return s; }
   function compte(dex, have) {
     const all = cartesDe(dex); have = have || possede();
     let n = 0, cam = 0; for (const x of all) { if (have.has(x.c.key)) n++; if (x.cam) cam++; }
@@ -159,9 +159,9 @@
   function addEnvies(dex) {
     const nm = speciesName(dex), name = F('Mes {0}', nm), K = compte(dex);
     const liste = ST.vue === 'cartes' ? K.all.filter(x => !x.cam) : ST.vue === 'cameos' ? K.all.filter(x => x.cam) : K.all;
-    let f = wish.folders.find(x => x.name === name); if (!f) { f = { id: 'f' + Date.now().toString(36), name }; wish.folders.push(f); }
+    let f = dossiersDe(quiVu()).find(x => x.name === name); if (!f) { f = aQui({ id: 'f' + Date.now().toString(36), name }); wish.folders.push(f); }
     let n = 0;
-    for (const x of liste) if (!K.have.has(x.c.key) && !wished(x.c.key)) { wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key: x.c.key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) }); n++; }
+    for (const x of liste) if (!K.have.has(x.c.key) && !wished(x.c.key)) { wish.items.push(aQui({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key: x.c.key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) })); n++; }
     saveWish(); toast(n ? F(n > 1 ? '{0} cartes ajoutées au dossier « {1} »' : '{0} carte ajoutée au dossier « {1} »', n, name) : F('Déjà dans tes envies'));
   }
 

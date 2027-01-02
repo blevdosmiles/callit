@@ -56,8 +56,8 @@
   let compte = null; // pour l'avis : combien de cartes, de sets, de gradées et de scellés
 
   function scelles() {
-    if (!PKM || !SEALED || !sealedCol.length) return [];
-    return sealedCol.map(s => {
+    if (!PKM || !SEALED || !scellesDe('').length) return [];
+    return scellesDe('').map(s => {
       const x = SEALED.byId.get(s.pid); if (!x) return null;
       const st = sealSet(x);
       return { id: String(s.id), pid: +s.pid || 0, nom: x.name, cat: CATS.indexOf(x.cat), ext: st ? String(st.id) : '', extNom: st ? setName(st) : '', serie: st ? st.serie || '' : '', qte: Math.max(1, +s.qty || 1) };

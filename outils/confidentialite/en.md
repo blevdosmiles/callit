@@ -13,7 +13,7 @@ Even without an account, a few features send something when you use them: sharin
 ## compte | With a free account
 What we keep:
 - Your email address, to sign you in with the code or the link you receive by email. There is no password.
-- What you store in CallIt!: your collection (cards, sealed products, language, condition, price paid, date, note), your wishlist and its folders, your decks, your binders and their covers, your sales, the auctions you follow, and your choices: favourite Pokémon, followed illustrators, shops you tagged or visited, showcase, price settings. This is only used to give them back to you on your devices.
+- What you store in CallIt!: your collection (cards, sealed products, language, condition, price paid, date, note), your wishlist and its folders, your decks, your binders and their covers, your sales, the auctions you follow, and your choices: favourite Pokémon, followed illustrators, shops you tagged or visited, showcase, price settings. If you also keep the cards of people close to you: the first name or nickname you enter for each of them, which nobody else sees. This is only used to give them back to you on your devices.
 - The analyses and centering checks you save or share, your participation points, your rank and your quiz results.
 - Your credits and your AI reads: how many you have used, when and in which mode. Never the photos.
 - Your release reminders and your alerts, if you ask for any.

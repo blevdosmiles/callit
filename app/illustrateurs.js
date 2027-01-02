@@ -117,7 +117,7 @@ function viewArtist(name) {
   if (!a) return `<div class="top">${backBtn()}</div>${impasse('Illustrateur introuvable.', [['#/illustrateurs', 'Voir les illustrateurs']])}${tabs('')}`;
   loadArtLinks();
   const all = CARDS.filter(c => a.idx.has(c.i) && !isHidden(c));
-  const mine = new Set(collection.map(it => it.key));
+  const mine = new Set(colVue().map(it => it.key));
   const owned = all.filter(c => mine.has(c.key)).length;
   const genre = window.CallItStyle ? CallItStyle.artiste(a.name) : '';
   const best = all.filter(hasImg).sort((x, y) => (price(y) || 0) - (price(x) || 0)).slice(0, 6);
@@ -143,7 +143,7 @@ function viewArtist(name) {
 /* Accueil : les cartes récentes des artistes suivis, celles que je n'ai pas */
 function followedBlock() {
   if (!follows.length) return '';
-  const idx = artistIndex(), mine = new Set(collection.map(it => it.key)), set = new Set();
+  const idx = artistIndex(), mine = new Set(colVue().map(it => it.key)), set = new Set();
   for (const f of follows) { const a = idx.byKey.get(illKey(f)); if (a) a.idx.forEach(i => set.add(i)); }
   const cs = CARDS.filter(c => set.has(c.i) && !mine.has(c.key) && hasImg(c) && !isHidden(c)).sort((x, y) => (y.set.date || '').localeCompare(x.set.date || '')).slice(0, 12);
   if (!cs.length) return '';
