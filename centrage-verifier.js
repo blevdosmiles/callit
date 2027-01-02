@@ -523,6 +523,7 @@
       if (verif) CTR.okd = avant; return; } // on reste sur l'écran : « Suivant » mène au résultat
     if (a === 'cote') { if (ctrSideOf(CTR.sel) === b.dataset.v) return; CTR.sel = CTR_SIDE[b.dataset.v][CADRE(CTR.sel) ? 1 : 0]; document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel)); WIN = null; if (window.CallItCourbe) CallItCourbe.va('', 0.5); ctrLoupe(); return; }
     if (a === 'courbe') { glisse(document.getElementById('vcloupe')); WIN = null; CallItCourbe.bascule(); return; }
+    if (a === 'lz' && window.CallItCourbe && CallItCourbe.zoom(+b.dataset.v)) return;
     if (a === 'lz') { zoomLoupe(+b.dataset.v > 0 ? LZ * 1.6 : LZ / 1.6); return; }
     if (a === 'pasusure') { CallItUsure.retirer(); render(); return; }
     if (a === 'choisir') CallItScanner.choisirCarte();

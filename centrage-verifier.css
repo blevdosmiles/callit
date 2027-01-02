@@ -189,15 +189,17 @@ body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(s
 .vc-peut .vc-courbe { display: inline-flex; }
 .vc-arc .vc-dit { display: grid; align-content: center; min-height: 2.9em; }
 .pad.vc.vg:has(.vc-arc) { --vg-reste: 484px; }
-.vc-arc .vc-loupe { cursor: grab; } .vc-arc .vc-loupe i, .vc-arc .vg-lz, .vc-arc .ctr-line { display: none; }
+.vc-arc .vc-loupe { cursor: grab; } .vc-arc .vc-loupe i, .vc-arc .ctr-line { display: none; }
 .vc-loupe svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: vc-arc-vient .24s ease both; }
 @keyframes vc-arc-vient { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .vc-loupe svg { animation: none; } }
 .vc-loupe path, .vc-arcs path { fill: none; stroke: var(--tb); stroke-width: 2; stroke-dasharray: 7 5; }
 .vc-loupe .c path, .vc-arcs .c { stroke: var(--tc); }
-.vc-loupe .sel path, .vc-arcs .sel { stroke-dasharray: none; }
+.vc-loupe g { filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); } /* pointillé partout, même le trait choisi : on voit la bordure dessous */
 .vc-loupe circle { fill: var(--tb); stroke: rgba(0, 0, 0, .7); stroke-width: 1.5; } .vc-loupe .c circle { fill: var(--tc); }
 .vc-loupe circle.auto { fill: #1a1a1a; stroke: var(--tb); } .vc-loupe .c circle.auto { stroke: var(--tc); }
 .vc-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 0 .45px rgba(0, 0, 0, .95)); }
 .vc-arcs path { stroke-width: var(--tw); stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
 .vc-arcs .pt { stroke: #fff; stroke-width: 5; stroke-dasharray: none; stroke-linecap: round; } .vc-arcs .ici { stroke: var(--tc); stroke-width: 8; }
+.vc-ens .vg-photo { display: none; } .vc-ens .vc-loupe { grid-column: 1 / -1; justify-self: center; width: calc(var(--vg-loupe) * .7159); cursor: pointer; }
+.vc-ens .vg-lz { display: none; } .vc-ens .vc-loupe circle { stroke-width: 1; } .vc-dit small { font-size: inherit; font-weight: 400; color: var(--muted); }

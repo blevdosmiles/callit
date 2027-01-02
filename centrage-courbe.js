@@ -8,7 +8,8 @@
   if (typeof CTR === 'undefined' || typeof CTR_SIDE === 'undefined') return;
   const T = [0.06, 0.28, 0.5, 0.72, 0.94], R = 1 / (T[4] - T[0]), X = t => (t - 0.5) * 2 * R, R2 = R * R / 3; // points, en part du côté ; X : de -1 à 1 entre les deux bouts
   const SEUIL = 0.3, FAUX = 0.15; // mm : courbure à signaler, écart d'un point à l'arc
-  let pt = 2, tire = null; // point choisi, geste en cours
+  const GROS = 6; // vue d'ensemble : 0,4 mm sur 88 ne se voit pas (« il semble droit »), l'arc y est donc dessiné 6 fois plus creusé, et c'est écrit
+  let pt = 2, tire = null, ens = true; // point choisi, geste en cours, carte entière affichée
   const face = () => CTR.img && CTR.courbes && CTR.courbes[CTR.img], on = () => !!(CTR.L && face());
 
   // L'arc d'un trait : a·x² + b·x + c. Par les deux bouts et le milieu ; avec un quart corrigé, au plus juste entre tous les points posés
@@ -50,7 +51,7 @@
     const faux = [0, 3, 4, 7].some(i => { const o = trait(i), A = arc(o); return [0, 1, 2, 3, 4].some(k => Math.abs(o.p[k] - val(A, T[k])) * mm(i) > FAUX); });
     if (faux) return F('Un point ne suit pas l’arc : vérifie-le, ou un coin est relevé.');
     const c = courbee([0, 3, 4, 7].map(creux)); if (!c) return F('Tire un point s’il tombe à côté du bord.');
-    return `<b>${F('Semble courbée de {0} mm', Math.abs(c).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}</b><span>${F('Reprends la photo avec une plaque de verre posée dessus.')}</span>`;
+    return `<b>${F('Semble courbée de {0} mm', Math.abs(c).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}${ens ? ` <small>· ${F('arc grossi {0} fois', GROS)}</small>` : ''}</b><span>${F('Reprends la photo avec une plaque de verre posée dessus.')}</span>`;
   }
 
   /* ---------- Les points posés par l'appli (02/01/2027 : « c'est surtout nous qui plaçons les points ») ----------
@@ -98,9 +99,12 @@
   function loupe(lp) {
     const f = lp.closest('.vg-fin'), p = f && f.querySelector('.vc-courbe'), d = f && f.querySelector('.vc-dit'), act = on();
     if (p) p.setAttribute('aria-pressed', String(act)); if (f) { f.classList.toggle('vc-arc', act); f.classList.toggle('vc-peut', act || !!(VUS.get(CTR.img) || {}).c); } if (d && act) d.innerHTML = phrase();
+    if (f) f.classList.toggle('vc-ens', act && ens); const lz = lp.querySelectorAll('.vg-lz button'); if (act && lz[1]) { lz[0].disabled = ens; lz[1].disabled = !ens; }
     let s = lp.querySelector('svg'); regarde(); if (!act) petite(false); if (!act) { if (s) s.remove(); vue = null; return false; }
     const L = CTR.L, sd = cote(), v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd], w = lp.clientWidth, h = lp.clientHeight, [n0, n1] = v ? [L[4], L[7]] : [L[0], L[3]];
     const im = document.querySelector('#ctrwrap img'), nat = im && im.naturalWidth ? (v ? im.naturalWidth : im.naturalHeight) : 1200, asp = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.716;
+    if (!s) { s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('aria-hidden', 'true'); lp.prepend(s); }
+    if (ens) { ensemble(lp, s, w, h); return true; }
     const ub = trait(ib).p[pt], uc = trait(ic).p[pt], k = sd + pt + CTR.img, dans = u => vue && u > vue.x0 + vue.z * 0.06 && u < vue.x0 + vue.z * 0.94;
     if (!vue || (!tire && (vue.k !== k || vue.w !== w || vue.h !== h || !dans(ub) || !dans(uc)))) { // le cadrage ne bouge ni sous le doigt, ni entre deux appuis sur les flèches
       const z = Math.max(Math.abs(ub - uc) * (v ? 3.2 : 2.4), (v ? w : h) * 100 / (nat * 3)), E = (v ? w : h) * 100 / z, G = v ? E / asp : E * asp, l = (v ? h : w) * 100 / G;
@@ -110,7 +114,6 @@
     if (lp._src !== CTR.img) { lp.style.backgroundImage = `url("${ctrSrc(CTR.img)}")`; lp._src = CTR.img; }
     lp.style.backgroundSize = v ? `${E}px ${G}px` : `${G}px ${E}px`; lp.style.backgroundPosition = v ? `${-x0 / 100 * E}px ${-a / 100 * G}px` : `${-a / 100 * G}px ${-x0 / 100 * E}px`;
     lp._win = null;
-    if (!s) { s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('aria-hidden', 'true'); lp.prepend(s); }
     s.setAttribute('viewBox', `0 0 ${w} ${h}`);
     const P = (u, t) => { const x = (u - x0) / 100 * E, y = (n0 + t * (n1 - n0) - a) / 100 * G; return v ? [x, y] : [y, x]; };
     vue.P = P;
@@ -119,6 +122,20 @@
       return `<g class="${i === ib ? 'b' : 'c'}${ch ? ' sel' : ''}"><path d="M${t.join('L')}"/>${T.map((u, k) => { const [x, y] = P(o.p[k], u), auto = k % 2 && !o.q.includes(k); return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${ch ? k === pt ? 9 : auto ? 5 : 7 : 3.5}"${auto ? ' class="auto"' : ''}/>`; }).join('')}</g>`;
     }).join('');
     petite(true); return true;
+  }
+  /* La carte entière, à ses vraies proportions : l'arc grossi sur les bords qui se courbent, et les points. Tout en
+     pointillé fin, sans remplissage : un trait plein cachait la bordure. */
+  function ensemble(lp, s, w, h) {
+    const L = CTR.L; vue = null; lp._win = null; if (lp._src !== CTR.img) { lp.style.backgroundImage = `url("${ctrSrc(CTR.img)}")`; lp._src = CTR.img; }
+    lp.style.backgroundSize = `${w}px ${h}px`; lp.style.backgroundPosition = '0 0'; s.setAttribute('viewBox', `0 0 ${w} ${h}`); const PT = [], cr = [0, 3, 4, 7].map(creux), plie = [courbee([cr[0], cr[1], null, null]), courbee([null, null, cr[2], cr[3]])]; let d = '', c = '';
+    for (const i of [1, 2, 5, 6, 0, 3, 4, 7]) {
+      const v = i < 4, A = arc(trait(i)), [a, b] = v ? [L[4], L[7]] : [L[0], L[3]], e0 = val(A, T[0]), e1 = val(A, T[4]), cad = i % 4 === 1 || i % 4 === 2;
+      const P = (t, u) => { const q = [u / 100 * (v ? w : h), (a + t * (b - a)) / 100 * (v ? h : w)]; return v ? q : q.reverse(); }, droit = t => e0 + (e1 - e0) * (t - T[0]) / (T[4] - T[0]), gros = (t, u) => droit(t) + (u - droit(t)) * (plie[v ? 0 : 1] ? GROS : 1);
+      const l = []; for (let k = 0; k <= 30; k++) { const t = T[0] + (T[4] - T[0]) * k / 30; l.push(P(t, gros(t, val(A, t))).map(x => x.toFixed(2)).join(' ')); }
+      d += `<g class="${cad ? 'c' : 'b sel'}"><path d="M${l.join('L')}"/></g>`;
+      if (!cad) T.forEach((t, k) => { const q = P(t, gros(t, trait(i).p[k])); PT.push({ i, k, q }); c += `<circle cx="${q[0].toFixed(2)}" cy="${q[1].toFixed(2)}" r="3.5"/>`; });
+    }
+    s.innerHTML = d + c; lp._pts = PT; petite(false);
   }
   // La petite carte : les mêmes arcs, à leur vraie taille ; la zone claire couvre tout le côté réglé
   function petite(act) {
@@ -132,11 +149,13 @@
     o.style.left = x[0] + '%'; o.style.top = y[0] + '%'; o.style.width = x[1] - x[0] + '%'; o.style.height = y[1] - y[0] + '%';
   }
   // Petite carte touchée : le point le plus proche
-  function va(sd, t) { if (!on()) return; pt = T.reduce((m, x, k) => Math.abs(x - t) < Math.abs(T[m] - t) ? k : m, 0); }
+  function va(sd, t) { if (!on()) return; ens = false; pt = T.reduce((m, x, k) => Math.abs(x - t) < Math.abs(T[m] - t) ? k : m, 0); }
 
   /* ---------- Les gestes ---------- */
   document.addEventListener('pointerdown', e => {
-    const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !on() || !vue) return;
+    const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !on() || e.target.closest('.vg-lz')) return;
+    if (ens) { e.stopPropagation(); e.preventDefault(); const r = lp.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, n = (lp._pts || []).reduce((m, p) => { const d = Math.hypot(p.q[0] - x, p.q[1] - y); return !m || d < m.d ? { d, p } : m; }, null); if (n) { CTR.sel = n.p.i; pt = n.p.k; ens = false; ctrSoft(); } return; } // un point touché : la loupe y va
+    if (!vue) return;
     e.stopPropagation(); e.preventDefault(); if (tire) return;
     const r = lp.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null;
     [vue.ib, vue.ic].forEach(i => { const [a, b] = vue.P(trait(i).p[pt], T[pt]), d = (vue.v ? Math.abs(a - x) : Math.abs(b - y)) - (i === CTR.sel ? 6 : 0); if (!best || d < best.d) best = { d, i }; });
@@ -154,12 +173,12 @@
     try { await new Promise(r => setTimeout(r, 60)); const im = await image(ctrSrc(src)); if (CTR.img !== src || !CTR.L) { VUS.delete(src); return; }
       const r = propose(im, CTR.L); VUS.set(src, r); if (r.c && !on() && !CTR.okd.has(src) && !tire) pose5(r); } catch (e) { /* photo illisible : les traits droits restent */ }
   }
-  function pose5(r) { const C = CTR.courbes = CTR.courbes || {}; C[CTR.img] = JSON.parse(JSON.stringify(r.arcs)); C[CTR.img].forEach((o, i) => { CTR.L[i] = moyenne(pose(o)); }); pt = 2; CTR.sel = CTR_SIDE[cote()][0]; ctrSoft(); document.dispatchEvent(new Event('change')); }
+  function pose5(r) { const C = CTR.courbes = CTR.courbes || {}; C[CTR.img] = JSON.parse(JSON.stringify(r.arcs)); C[CTR.img].forEach((o, i) => { CTR.L[i] = moyenne(pose(o)); }); pt = 2; ens = true; CTR.sel = CTR_SIDE[cote()][0]; ctrSoft(); document.dispatchEvent(new Event('change')); }
   async function bascule() {
     if (on()) { delete CTR.courbes[CTR.img]; ctrSoft(); document.dispatchEvent(new Event('change')); return; }
     const src = CTR.img, im = await image(ctrSrc(src)).catch(() => null); if (CTR.img !== src) return; // relue avec les traits du moment
     pose5(im ? propose(im, CTR.L) : { arcs: CTR.L.map(u => ({ p: [u, u, u, u, u], q: [], moi: false })) });
   }
   document.addEventListener('callit-ctr-repart', () => { CTR.courbes = null; VUS.clear(); });
-  window.CallItCourbe = { on, va, lit, propose, loupe, bascule, pas: d => { if (!on()) return false; bouge(CTR.sel, pt, d); ctrSoft(); return true; }, etat: () => face() || null, remet: o => { const C = CTR.courbes = CTR.courbes || {}; if (o) C[CTR.img] = o; else delete C[CTR.img]; } };
+  window.CallItCourbe = { on, va, lit, propose, loupe, bascule, zoom: n => { if (!on()) return false; ens = n < 0; ctrSoft(); return true; }, pas: d => { if (!on()) return false; if (ens) { ens = false; ctrSoft(); return true; } bouge(CTR.sel, pt, d); ctrSoft(); return true; }, etat: () => face() || null, remet: o => { const C = CTR.courbes = CTR.courbes || {}; if (o) C[CTR.img] = o; else delete C[CTR.img]; } };
 })();
