@@ -1245,6 +1245,9 @@
     d.querySelector('form').addEventListener('submit', e => { if (!e.submitter || e.submitter.value !== 'cancel') e.preventDefault(); });
     d.querySelector('[name=q]').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { const q = e.target.value.trim(), r = q.length < 2 ? memes : (searchCards(new URLSearchParams({ q })) || []).slice(0, 30); g.innerHTML = grille(r) || `<p class="small">${esc(tr('Aucune carte trouvée.'))}</p>`; }, 200); });
     d.addEventListener('click', e => {
+      // Au doigt : toucher un nom coupé par « … » le montre en entier (et le referme) ; l'image choisit la carte
+      const l = e.target.closest('.sc-au-l'), dit = d.querySelector('.sc-au-l.vu'), n = l && l.querySelector('b'); if (dit) dit.classList.remove('vu');
+      if (l && (l === dit || n.scrollWidth > n.clientWidth)) { if (l !== dit) l.classList.add('vu'); return; }
       const b = e.target.closest('[data-k]'), c = b && BYKEY.get(b.dataset.k);
       if (c) { it.key = c.key; it.reg = regDe(c); delete it.ld; if (!langsDe(c).includes(it.lang)) it.lang = langFor(c, { langs: [] }, ''); }
       else if (e.target.closest('.sc-au-non')) SS.items = SS.items.filter(x => x.id !== id);
