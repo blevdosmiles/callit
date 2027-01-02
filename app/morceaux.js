@@ -19,6 +19,7 @@ const ICONS = {
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   social: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.6 3.5-5.5 6.5-5.5s5.5 1.9 6.5 5.5"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.8 3 2.5 3.5 5.2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  cadeau: '<path d="M3 7.5h18V11H3zM12 7.5C10 7.5 7 6.5 7.5 4.4 8 2.5 11 3 12 7.5zM12 7.5c2 0 5-1 4.5-3.1C16 2.5 13 3 12 7.5z"/><path d="M4.5 11v8.5A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5V11M12 11v10"/>',
   share: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
@@ -109,7 +110,7 @@ function vrDemo(kind, c) {
   const S = {
     collection: () => `${k}${viseur}${bulle('vx-b-col', nom, p)}<span class="vx-tuile"><span>${F('Ma collection')}</span><b>${p}</b><em>+1</em></span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
     classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
-    envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
+    envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Ta liste'), `${icon('cadeau', 14)} ${F('Envoyée')}`)}${caps([F('Touche le cœur'), F('Envoie ta liste'), F('Un proche te l’offre')])}`,
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Avant'), '52/48')}${bulle('vx-b2', F('Arrière'), '55/45')}${caps([F('On mesure l’avant'), F('Puis l’arrière'), F('On compare les prix')])}`,
     vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
     // Vérifier une annonce eBay (13/12/2026) : Partager dans l'appli eBay → CallIt! → cote et prix à ne pas dépasser (70 % de la cote)
@@ -122,7 +123,7 @@ function videRiche(o) {
   const art = o.demo && l.length ? vrDemo(o.demo, l[1]) : l.length ? `<div class="vr-cartes" aria-hidden="true">${l.map((c, k) => `<span class="vr-c vr-c${k}">${cimg(c)}</span>`).join('')}</div>`
     : `<div class="vr-pic" aria-hidden="true">${o.pic || icon('coll', 34)}</div>`;
   const acts = (o.actions || []).map(([h, lab, prim, extra]) => h == null ? `<button type="button" class="btn${prim ? ' primary' : ''}"${extra || ''}>${lab}</button>` : prim ? `<a class="btn primary" href="${h}"${extra || ''}>${lab}</a>` : `<a class="linkbtn" href="${h}"${extra || ''}>${lab}</a>`).join('');
-  const pts = o.points ? `<ul class="vr-pts">${o.points.map(t => `<li>${icon('check', 14)}<span>${t}</span></li>`).join('')}</ul>` : '';
+  const pts = o.points ? `<ul class="vr-pts">${o.points.map(t => Array.isArray(t) ? t : ['check', t]).map(([ic, t]) => `<li>${icon(ic, 14)}<span>${t}</span></li>`).join('')}</ul>` : '';
   const pad = o.cls === 'vr-dans' ? ['', ''] : ['<div class="pad">', '</div>'];
   return `${pad[0]}<div class="vr${o.cls ? ' ' + o.cls : ''}"><div class="vr-art">${art}</div><div class="vr-tx"><h2 class="vr-t">${o.titre}</h2>${o.texte ? `<p class="vr-p">${o.texte}</p>` : ''}${pts}<div class="vr-acts">${acts}</div></div></div>${pad[1]}`;
 }

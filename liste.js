@@ -60,7 +60,7 @@
       plus: { figurines: !!c.figurines && pkm.length > 0, peluches: !!c.peluches && pkm.length > 0, protections: oui('protections') } };
   }
   const cartesArtiste = n => { const a = artistIndex().byKey.get(illKey(n)); return a ? CARDS.filter(c => a.idx.has(c.i)) : []; };
-  const bouton = () => (wish.items.some(x => gameOf(x.key) === GAME) ? `<button type="button" class="btn small soft lk-part" data-lk="part" aria-expanded="${ouvert}"${ouvert ? ' style="visibility:hidden"' : ''}>${icon('share', 16)} ${esc(F('Partager'))}</button>` : '');
+  const bouton = () => (wish.items.some(x => gameOf(x.key) === GAME) ? `<button type="button" class="btn small lk-part" data-lk="part" aria-expanded="${ouvert}"${ouvert ? ' style="visibility:hidden"' : ''}>${icon('share', 16)} ${esc(F('Partager'))}</button>` : '');
   function panneau() {
     if (!ouvert) return '';
     const f = dossierOuvert(), nom = nomme(f), lien = liens()[cleLien(f)];
@@ -296,13 +296,19 @@
     const etq = pris || o ? `<span class="lk-ok">${icon('check', 16)}${esc(pris ? par(k) : F(o === 'achete' ? 'Acheté' : 'Tu l’offres'))}</span>` : prixTxt(k);
     return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}${on && cote(k) ? ' · ' + esc(F('Cote {0}', cote(k))) : ''}</span>${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
   }
+  // Une carte à offrir, en image : la même vignette dans « Choisi par Lucas » et « Lucas collectionne » ; touchée, elle s'ouvre sur toute la largeur.
+  // gd : les cartes gardées, avec leur cœur (« Lucas collectionne » seulement)
+  function tuile(x, gd) {
+    const k = x.c.key, o = P.offres[k];
+    return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<div class="lk-tu${o === 'pris' ? ' pris' : ''}" data-b="${esc(k)}"><button type="button" class="lk-tb" ${o === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${o ? `<span class="lk-ok">${esc(o === 'pris' ? par(k) : F('Tu l’offres'))}</span>` : prixTuile(k)}</span></button>${o || !gd ? '' : `<button type="button" class="lk-gd" data-lk="garder" data-k="${esc(k)}" aria-pressed="${gd.has(k)}" aria-label="${esc(F('Garder cette carte'))}">${icon('heart', 16)}</button>`}</div>`;
+  }
   const PLIS = [['cher', 'Au-dessus de ton budget'], ['tard', ''], ['rien', 'Pas d’annonce en ce moment']];
   const ENVIES = () => P.d.envies.map(x => x.k).filter(k => BYKEY.has(k) || scelle(k)), OBJETS = () => (P.d.plus.protections && PKM ? ['objet:etb', 'objet:boite', 'objet:coffre'] : []);
   function blocEnvies() {
     const tous = [...ENVIES(), ...OBJETS()], par = { cher: [], tard: [], rien: [] }, vus = []; for (const k of tous) { const p = place(k); if (p) par[p].push(k); else vus.push(k); }
-    const partis = Object.keys(P.offres).filter(k => P.offres[k] !== 'pris' && BYKEY.has(k) && P.d.eues.includes(k));
+    const cartes = vus.filter(k => BYKEY.has(k)), partis = Object.keys(P.offres).filter(k => P.offres[k] !== 'pris' && BYKEY.has(k) && P.d.eues.includes(k));
     const plis = PLIS.filter(([p]) => par[p].length).map(([p, t]) => `<button type="button" class="lk-pl" data-b="pli:${p}" data-lk="pli" data-v="${p}" aria-expanded="${P.plis.has(p)}"><span>${esc(p === 'tard' ? (limite() ? F('Arrive après le {0}', dateC(P.date + 'T12:00')) : F('Arrivent trop tard')) : F(t))}</span><span class="num">${par[p].length}</span>${CHEVRON}</button>${P.plis.has(p) ? par[p].map(k => ligne(k)).join('') : ''}`).join('');
-    return vus.length || plis ? `<div class="panel lk-pan2" data-b="envies"><h2>${esc(nomDe() ? F('Choisi par {0}', nomDe()) : F('Ses envies'))}</h2>${partis.map(k => `<div class="lk-it lk-deja" data-b="deja:${esc(k)}">${esc(F('{0} : déjà dans sa collection', titre(k)))}</div>`).join('')}${vus.map(k => ligne(k)).join('')}${plis}</div>` : '';
+    return vus.length || plis ? `<div class="panel lk-pan2" data-b="envies"><h2>${esc(nomDe() ? F('Choisi par {0}', nomDe()) : F('Ses envies'))}</h2>${partis.map(k => `<div class="lk-it lk-deja" data-b="deja:${esc(k)}">${esc(F('{0} : déjà dans sa collection', titre(k)))}</div>`).join('')}${cartes.length ? `<div class="lk-gr">${cartes.map(k => tuile({ c: BYKEY.get(k) })).join('')}</div>` : ''}${vus.filter(k => !BYKEY.has(k)).map(k => ligne(k)).join('')}${plis}</div>` : '';
   }
 
   // « Lucas collectionne » : les cartes qui manquent d'un Pokémon préféré ou d'un artiste suivi, les plus proches du budget d'abord
@@ -385,12 +391,11 @@
     // Une carte déjà montrée garde sa place : seules les autres se retournent
     const avant = P.places.slice(0, vues.length), reste = vues.filter(x => !avant.includes(x.c.key));
     const rangees = vues.map((_, i) => vues.find(x => x.c.key === avant[i]) || reste.shift()); vues.splice(0, vues.length, ...rangees); P.places = vues.map(x => x.c.key);
-    const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), tuile = (x, i) => { const k = x.c.key;
-      return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<div class="lk-tu${P.offres[k] === 'pris' ? ' pris' : ''}" data-b="${esc(k)}"><button type="button" class="lk-tb" ${P.offres[k] === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${P.offres[k] ? `<span class="lk-ok">${esc(P.offres[k] === 'pris' ? par(k) : F('Tu l’offres'))}</span>` : prixTuile(k)}</span></button>${P.offres[k] ? '' : `<button type="button" class="lk-gd" data-lk="garder" data-k="${esc(k)}" aria-pressed="${gd.has(k)}" aria-label="${esc(F('Garder cette carte'))}">${icon('heart', 16)}</button>`}</div>`; }, gd = new Set(gardees());
+    const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), gd = new Set(gardees()), uneTuile = x => tuile(x, gd);
     const objs = t.d ? [P.d.plus.figurines && 'objet:funko:' + t.d, P.d.plus.peluches && 'objet:peluche:' + t.d].filter(Boolean) : []; lirePrix(objs.map(k => [k, '']));
-    return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? F('{0} collectionne', nomDe()) : F('Aussi dans sa collection'))}</h2><span>${esc(F('Des idées selon ton budget'))}</span></span></div>
+    return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? F('{0} collectionne', nomDe()) : F('Aussi dans sa collection'))}</h2></span></div>
       ${T.length > 1 ? `<div class="lk-cho">${T.map((x, i) => `<button type="button" data-lk="theme" data-v="${i}" class="${x === t ? 'on' : ''}" aria-pressed="${x === t}">${esc(x.nom)}</button>`).join('')}</div>` : `<div class="lk-cho"><b>${esc(t.nom)}</b></div>`}
-      <div class="lk-gr">${vues.map(tuile).join('')}</div>${restent ? `<div class="lk-suite"><button type="button" class="btn small soft" data-lk="autres">${RECHARGER}${esc(F('D’autres cartes'))}</button><button type="button" class="lk-plus" data-lk="plus">${esc(F('Voir plus'))}</button></div>` : ''}
+      <div class="lk-gr">${vues.map(uneTuile).join('')}</div>${restent ? `<div class="lk-suite"><button type="button" class="btn small soft" data-lk="autres">${RECHARGER}${esc(F('D’autres cartes'))}</button><button type="button" class="lk-plus" data-lk="plus">${esc(F('Voir plus'))}</button></div>` : ''}
       ${objs.filter(k => !place(k)).map(k => ligne(k)).join('')}${blocLots(t)}</div>`;
   }
 
@@ -416,7 +421,7 @@
     if (ici()) bouge(dessiner);
   }
 
-  const reglages = () => `<div class="panel lk-qq" data-b="reglages"><b class="t">${esc(F('C’est pour quand ?'))}</b><div class="lk-ch">${[['jour', F('Aujourd’hui')], ['demain', F('Demain')], ['date', P.quand === 'date' && P.date ? dateC(P.date + 'T12:00') : F('Une date')], ['calme', F('Pas pressé')]].map(([v, t]) => `<button type="button" data-lk="quand" data-v="${v}" class="${P.quand === v ? 'on' : ''}" aria-pressed="${P.quand === v}">${esc(t)}</button>`).join('')}<input type="date" class="lk-date" tabindex="-1" aria-label="${esc(F('Une date'))}" min="${jour(Date.now() + 864e5)}" value="${esc(P.date)}"></div>
+  const reglages = () => `<div class="panel lk-qq" data-b="reglages"><div class="lk-ch" role="group" aria-label="${esc(F('C’est pour quand ?'))}">${[['jour', F('Aujourd’hui')], ['demain', F('Demain')], ['date', P.quand === 'date' && P.date ? dateC(P.date + 'T12:00') : F('Une date')], ['calme', F('Pas pressé')]].map(([v, t]) => `<button type="button" data-lk="quand" data-v="${v}" class="${P.quand === v ? 'on' : ''}" aria-pressed="${P.quand === v}">${esc(t)}</button>`).join('')}<input type="date" class="lk-date" tabindex="-1" aria-label="${esc(F('Une date'))}" min="${jour(Date.now() + 864e5)}" value="${esc(P.date)}"></div>
     <label class="lk-bu"><span>${esc(F('Mon budget'))}</span><input type="range" min="0" max="${PALIERS.length - 1}" step="0.01" value="${P.budget}" aria-valuetext="${esc(budgetTxt())}" style="--v:${P.budget / (PALIERS.length - 1) * 100}%"><b class="num">${esc(budgetTxt())}</b></label></div>`;
   const budgetTxt = () => (budget() === Infinity ? F('Sans limite') : prixEn(budget(), userCur()));
 
@@ -424,11 +429,10 @@
     if (P.etat === 'perdue' || !P.code) return `<div class="lk-haut">${logo(22)}</div>${videRiche({ titre: esc(F('Cette liste n’est plus partagée')), texte: esc(F('Demande un nouveau lien à la personne qui te l’a envoyé.')), actions: [['#/', esc(F('Découvrir CallIt!')), true]] })}`;
     if (P.etat === 'panne') return `<div class="lk-haut">${logo(22)}</div><div class="loading"><div class="sub">${esc(F('La liste ne se charge pas. Vérifie ta connexion.'))}</div><button class="btn" data-act="reload">${esc(F('Recharger'))}</button></div>`;
     if (!P.d) return `<div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px"></span></div><div class="sub">${esc(F('Chargement de la liste…'))}</div></div>`;
-    const n = ENVIES().length + OBJETS().length;
     lirePrix(P.quand === 'jour' ? [] : (P.quand === 'demain' ? [] : [...ENVIES(), ...OBJETS()]).map(k => [k, langDe(k)]));
     if (P.ouv) lirePrix(languesDe(P.ouv).map(l => [P.ouv, l]));
     const mag = blocMagasin(), env = blocEnvies(), col = blocCollection(), avant = P.quand !== 'date';
-    return `<div class="lk-page"><div class="lk-haut">${logo(22)}</div><div class="lk-tit" data-b="titre"><h1 class="title">${esc(nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux'))}</h1><div class="sub">${esc([P.d.dossier, n ? F(n > 1 ? '{0} idées' : '{0} idée', n) : ''].filter(Boolean).join(' · '))}</div></div>
+    return `<div class="lk-page"><div class="lk-haut">${logo(22)}</div><div class="lk-tit" data-b="titre"><h1 class="title">${esc(nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux'))}</h1>${P.d.dossier ? `<div class="sub">${esc(P.d.dossier)}</div>` : ''}</div>
       ${P.d.sienne ? `<div class="lk-sienne" data-b="sienne">${esc(F('C’est ta liste, vue par tes proches. Ce qui est réservé ne s’affiche pas chez toi.'))}</div>` : ''}${reglages()}${avant ? mag + env + col : env + mag + col}
       <div class="lk-pied">${esc(F('eBay et Amazon : liens partenaires. Port en plus.'))} ${esc(F('Cote d’après Cardmarket.'))} ${F('En tant que Partenaire Amazon, {0} réalise un bénéfice sur les achats remplissant les conditions requises.', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}${col && P.d.pkm.length ? ` ${esc(F('Caméos :'))} <a href="${esc((CAMEOS && CAMEOS.url) || 'https://docs.google.com/spreadsheets/d/18nIkOgqQrHZTz0TrH_gL1e1nL1RcHiCmPF5finAjToY/htmlview')}" target="_blank" rel="noopener">RotomAmiti ↗</a>` : ''}</div></div>`;
   }
@@ -491,8 +495,8 @@
   let tourFin = Promise.resolve(), tourN = 0;
   function tourner(a, b, vu) {
     const run = ++tourN, finis = [];
-    const grille = app.querySelector('.lk-tu') && app.querySelector('.lk-tu').parentElement; if (!grille) return; if (getComputedStyle(grille).position === 'static') grille.style.position = 'relative';
-    const tuiles = m => [...m].filter(([, x]) => x.el.matches('.lk-tu')), vieilles = tuiles(a);
+    const grille = app.querySelector('.lk-cc .lk-gr'); if (!grille) return; if (getComputedStyle(grille).position === 'static') grille.style.position = 'relative';
+    const tuiles = m => [...m].filter(([, x]) => x.el.matches('.lk-tu') && x.pere === 'collection'), vieilles = tuiles(a);
     tuiles(b).forEach(([k, n], i) => {
       const v = vieilles[i]; if (a.has(k) || !v || b.has(v[0]) || !vu(n.r)) return;
       const g = v[1].el, im = n.el.querySelector('img'), T = 210;
