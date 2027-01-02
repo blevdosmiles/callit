@@ -774,7 +774,7 @@ dialog.sheet:focus { outline: none; } .sheet-in > .row > .grow { flex: 1; min-wi
   .vt-net::view-transition-old(carte) { opacity: 0; }
   .vt-net::view-transition-new(carte) { opacity: 1; }
   /* Retour, place de la carte cachée dans la liste : la carte part avec la fiche, du même glissé */
-  .vt-seul::view-transition-old(carte), .vt-seul::view-transition-old(cote) { animation: vg-carte-part .56s cubic-bezier(.3, .7, .2, 1) both; }
+  .vt-seul::view-transition-old(carte) { animation: vg-carte-part .56s cubic-bezier(.3, .7, .2, 1) both; }
   .vt-fiche::view-transition-old(cote), .vt-fiche::view-transition-new(cote) { animation-duration: .3s; height: 100%; width: auto; object-fit: none; object-position: left center; }
   /* Fond : la fiche glisse par-dessus la liste pendant que la carte vole (même glissé que les autres écrans, sans transparence) */
   .vt-fiche::view-transition-old(root), .vt-fiche::view-transition-new(root) { animation-duration: .56s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); animation-fill-mode: both; mix-blend-mode: normal; }
