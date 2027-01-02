@@ -279,32 +279,45 @@
     let r = null; try { const p = new URLSearchParams({ p: pays() }); lire.forEach(o => p.append('a', o.m[1] + ':' + o.m[2])); const f = await fetch(SHARE_API + '/api/ebay/livraison?' + p); r = f.ok ? (await f.json()).livraison : null; } catch (e) { /* pas de réseau */ }
     lire.forEach((o, i) => { const a = vraies[i], v = r && r[o.m[2]]; if (a && v) { a.tri = a.port || 0; Object.assign(a, v); } }); if (P.code === code && ici()) bouge(dessiner);
   }
+  // État écrit par le vendeur : lu pour les annonces montrées d'une carte ouverte (un appel à eBay chacune, gardé 6 h par le serveur)
+  async function lireEtats(k, l) {
+    if (!BYKEY.get(k)) return;
+    const code = P.code, brutes = (P.prix.get(clePrix(k)) || { annonces: [] }).annonces, par = {};
+    l.forEach(x => { const m = /^https:\/\/www\.ebay\.([a-z.]{2,6})\/itm\/(\d{9,15})/.exec(x.url), a = m && brutes.find(a => a.url === x.url); if (a && !a.etatLu) { a.etatLu = 1; (par[m[1]] = par[m[1]] || {})[m[2]] = a; } });
+    const lus = await Promise.all(Object.entries(par).map(async ([site, as]) => { // pas de réseau : l'état reste inconnu, la cote reste celle d'une belle carte
+      try { const f = await fetch(SHARE_API + '/api/ebay/etats?' + new URLSearchParams({ ids: Object.keys(as).join(','), m: site })), e = f.ok ? (await f.json()).etats : {}; return Object.keys(as).filter(id => e[id] && OWN_COND_K[e[id]] && (as[id].etat = e[id])).length; } catch (e) { return 0; } }));
+    if (lus.some(n => n) && P.code === code && ici()) bouge(dessiner);
+  }
+  const nomEtat = e => (CONDS.find(x => x[0] === e) || [])[1] || '';
   function detail(k) {
     const v = vendeurs(k), t = v.filter(aTemps), l = (t.length ? t : v).slice(0, 3), r = P.prix.get(clePrix(k)), o = objet(k), moi = P.offres[k] === 'moi', lgs = languesDe(k), d = demande(k, langDe(k)), am = amazon(k);
-    setTimeout(() => lireLivraison(k, l), 0);
+    setTimeout(() => { lireLivraison(k, l); lireEtats(k, l); }, 0);
     const noms = z => (LANG[z] ? tr(LANG[z].name) : z === 'zh' ? tr('Chinois') : z), deja = k => { const m = vendeurs(...k)[0]; return m ? ' ' + prixEn(m.p, m.d) : ''; };
     const lg = lgs.length > 1 ? `<div class="lk-lgs">${lgs.map(z => `<button type="button" class="${z === langDe(k) ? 'on' : ''}" data-lk="lang" data-k="${esc(k)}" data-v="${z}">${esc(noms(z))}<span class="num">${esc(deja([k, z]))}</span></button>`).join('')}</div>` : '';
     const toutes = d ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(d.q)}&LH_BIN=1`) : null;
     return `<div class="lk-det">${o && VENTE[o[1]] ? `<p>${esc(F(VENTE[o[1]]))}</p>` : ''}${lg}<div class="lk-eb"><span>${EBAY_LOGO}</span><b>${esc(F('Achat immédiat'))}</b><span class="small">${esc(F('Sans compte sous {0}', siteEbay() === 'co.uk' ? '£1,000' : prixEn(1000, 'EUR')))}</span></div>
-      ${l.map(x => { const u = ebayLink(x.url); return `<a class="lk-an" href="${esc(u.url)}" ${ebayRel(u)} data-lk="vendeur" data-k="${esc(k)}" data-u="${esc(x.u)}"><span><b>${esc(x.u)}</b><span>${esc([ebayAvis(x.av), x.port ? F('port {0}', prixEn(x.port, x.d)) : x.port === 0 ? F('port offert') : x.non ? F('ne livre pas ce pays') : x.lue ? F('port à voir sur eBay') : ''].filter(Boolean).join(' · '))}</span>${x.a2 ? camion(entreDates(x), x.a1 && dateC(x.a1) !== dateC(x.a2) ? F('Chez toi : {0} au {1}', dateC(x.a1), dateC(x.a2)) : F('Chez toi le {0} au plus tard', dateC(x.a2))) : enJours(x)}${x.of ? `<span class="lk-of">${esc(F('Offre possible'))}</span>` : ''}</span><b class="num">${esc(prixEn(x.p, x.d))}</b><span class="lk-go${moi ? ' v' : ''}">${esc(F(moi ? 'Acheter' : 'Voir'))} ↗</span></a>`; }).join('') || `<div class="lk-rien">${esc(F(P.prix.has(clePrix(k)) ? (r ? 'Aucun vendeur bien noté en ce moment.' : 'Les annonces ne se chargent pas. Réessaie dans une minute.') : 'Recherche des annonces…'))}</div>`}
+      ${l.map(x => { const u = ebayLink(x.url); return `<a class="lk-an" href="${esc(u.url)}" ${ebayRel(u)} data-lk="vendeur" data-k="${esc(k)}" data-u="${esc(x.u)}"><span><b>${esc(x.u)}</b><span>${esc([ebayAvis(x.av), x.port ? F('port {0}', prixEn(x.port, x.d)) : x.port === 0 ? F('port offert') : x.non ? F('ne livre pas ce pays') : x.lue ? F('port à voir sur eBay') : ''].filter(Boolean).join(' · '))}</span>${x.a2 ? camion(entreDates(x), x.a1 && dateC(x.a1) !== dateC(x.a2) ? F('Chez toi : {0} au {1}', dateC(x.a1), dateC(x.a2)) : F('Chez toi le {0} au plus tard', dateC(x.a2))) : enJours(x)}${x.etat || x.of ? `<span class="lk-of">${esc([nomEtat(x.etat), x.of ? F('Offre possible') : ''].filter(Boolean).join(' · '))}</span>` : ''}</span><b class="num">${esc(prixEn(x.p, x.d))}</b><span class="lk-go${moi ? ' v' : ''}">${esc(F(moi ? 'Acheter' : 'Voir'))} ↗</span></a>`; }).join('') || `<div class="lk-rien">${esc(F(P.prix.has(clePrix(k)) ? (r ? 'Aucun vendeur bien noté en ce moment.' : 'Les annonces ne se chargent pas. Réessaie dans une minute.') : 'Recherche des annonces…'))}</div>`}
       ${l.some(x => x.of) ? `<p class="lk-sec">${esc(F('Faire une offre demande un compte eBay.'))}</p>` : ''}<div class="lk-tt">${toutes ? `<a href="${esc(toutes.url)}" ${ebayRel(toutes)}>${esc(F('Toutes les annonces'))} ↗</a>` : ''}${am ? `<a href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>` : ''}</div></div>`;
   }
   // La cote (toutes langues ; celle de la version japonaise si on la regarde), pour juger le prix du vendeur
   const carteDe = k => { const c = BYKEY.get(k); return c ? (langDe(k) === 'ja' && versionJa(c)) || c : null; };
   const coteDeK = k => { const c = carteDe(k), x = c ? null : scelle(k); return (c ? price(c) : x ? sPrice(x) : null) || 0; };
-  const cote = k => { const v = coteDeK(k); return v ? eur(v) : ''; };
+  // Une carte moins belle vaut moins : la cote suit l'état de l'annonce la moins chère, dès qu'il est lu (même règle que Ma collection)
+  const etatMoins = k => { const m = carteDe(k) && meilleur(k); return m && m.etat && OWN_COND_K[m.etat] < 1 ? m.etat : ''; };
+  const coteEtat = k => coteDeK(k) * (OWN_COND_K[etatMoins(k)] || 1);
+  const cote = k => { const v = coteEtat(k); return v ? eur(v) : ''; };
   // Prévenir un proche qui ne connaît pas les prix (02/01/2027, son idée) : « Cher » quand l'annonce la moins chère, port compris, demande au moins
   // le double de la cote et 20 € de plus ; sinon « En hausse » quand la cote a pris 30 % en un mois et que l'annonce n'est pas en dessous. Rien si la cote est peu sûre.
   function alerte(k) {
-    const c = carteDe(k), v = coteDeK(k), m = v && meilleur(k); if (!m || P.offres[k] || (c && PKM && (quote(c) || {}).conf === 0)) return null;
+    const c = carteDe(k), v = coteEtat(k), m = v && meilleur(k); if (!m || P.offres[k] || (c && PKM && (quote(c) || {}).conf === 0)) return null;
     const u = toUser(v), h = c ? evolSur(c) : null;
     if (m.e >= 2 * u && m.e - u >= 20) return { cher: 1, t: F('Cher'), d: F('{0} % plus cher', Math.round((m.e / u - 1) * 100)) };
     return h >= .3 && v >= 10 && m.e >= u ? { t: F('En hausse'), d: F('{0} sur 30 jours', `+${Math.round(h * 100)} %`) } : null;
   }
   function ligne(k, cam) {
-    const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = k === 'objet:etb', m = !o && limite() && meilleur(k), al = (on || !c) && alerte(k);
+    const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = k === 'objet:etb', m = !o && limite() && meilleur(k), al = (on || !c) && alerte(k), et = on && etatMoins(k), co = (on || al) && cote(k) ? F('Cote {0}', cote(k)) : '';
     const etq = pris || o ? `<span class="lk-ok">${icon('check', 16)}${esc(pris ? par(k) : F(o === 'achete' ? 'Acheté' : 'Tu l’offres'))}</span>` : prixTxt(k);
-    return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}${on && cote(k) && !al ? ' · ' + esc(F('Cote {0}', cote(k))) : ''}</span>${al ? `<span class="lk-sb${al.cher ? ' lk-al' : ''}">${esc(F('Cote {0}', cote(k)))} · ${esc(al.d)}</span>` : ''}${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
+    return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}${co && !al && !et ? ' · ' + esc(co) : ''}</span>${et ? `<span class="lk-sb">${esc(nomEtat(et) + ' · ' + co)}</span>` : ''}${al ? `<span class="lk-sb${al.cher ? ' lk-al' : ''}">${et ? '' : esc(co) + ' · '}${esc(al.d)}</span>` : ''}${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
   }
   // Une carte à offrir, en image : la même vignette dans « Choisi par Lucas » et « Lucas collectionne » ; touchée, elle s'ouvre sur toute la largeur.
   // gd : les cartes gardées, avec leur cœur (« Lucas collectionne » seulement)
