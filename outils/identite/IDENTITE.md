@@ -156,6 +156,7 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 - Dessins plats ou géométriques, halos et dégradés « néon » gratuits, badges brillants : vrai volume, vraies cartes, courbes travaillées.
 - Un premier jet trop peu détaillé (01/01/2027) : un objet en couleur unie. Le carton a son scotch, ses plis, une couleur qui évolue ; un objet qui entre dans un autre passe derrière son bord, jamais à travers.
 - Un texte court sur deux lignes : **toujours une seule ligne quand c'est possible** (02/01/2027). Trop long : il finit par « … » et se lit en entier quand la souris passe dessus ; le numéro avant la collection (« 28/64  Jungle », `.sc-au-l`, scan-continu.css).
+- Un numéro, un rond ou un picto calé en haut, à côté d'un texte sur deux lignes : il se centre sur le texte (02/01/2027, « un peu au-dessus »).
 - Deux chiffres de même couleur côte à côte (mettre le pourcentage en pastille) ; un grand vide à côté d'un bloc ; des noms sur deux lignes.
 - Sur une illustration (01/01/2027) : un nom posé sur un fond flou ou teinté, une bande de couleur dessous, les textes de la carte qui passent derrière. Cadrer le dessin seul, sous le nom et
   au-dessus de la première attaque, sans la bordure ; dessous, sans fond et toujours sur une seule ligne, le nom à gauche et le prix à droite (01/01/2027). Morceau à reprendre : `.set-t` (app/tuiles-set.js) ; un nom trop long finit par « … ».
