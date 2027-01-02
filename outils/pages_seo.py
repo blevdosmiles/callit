@@ -582,7 +582,7 @@ def set_tuile(si, l, n):
         im = (f'<span class="bx"><img class="carte" loading="lazy" src="{e(img_url(k_, l))}" alt="" onerror="this.remove()"></span>'
               if k_ else f'<span class="bx vide">{picto("jeux")}</span>')
     return (f'<li><a href="{set_path(si, l)}">{im}<span class="sn">{e(set_name(s_, l))}</span>'
-            f'<span class="sd">{e(s_.get("date") or "")} · {e(combien(T[l], n))}</span></a></li>')
+            f'<span class="sd">{e(date_courte(s_["date"], l) if s_.get("date") else "")} · {e(combien(T[l], n))}</span></a></li>')
 
 
 def numkey(k):
@@ -862,6 +862,18 @@ def date_longue(d, l):
     return f'{int(j)} de {mois} de {a}' if l == 'es' else f'{int(j)}. {mois} {a}' if l == 'de' else f'{int(j)} {mois} {a}'
 
 
+MOIS_COURTS = {
+    'fr': 'janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.', 'en': 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec',
+    'de': 'Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.', 'es': 'ene feb mar abr may jun jul ago sept oct nov dic',
+    'it': 'gen feb mar apr mag giu lug ago set ott nov dic'}
+
+
+def date_courte(d, l):
+    """Sous une vignette de set : le mois en entier passait à la ligne (02/01/2027)."""
+    a, m, j = d.split('-')
+    return f'{int(j)}{"." if l == "de" else ""} {MOIS_COURTS[l].split()[int(m) - 1]} {a}'
+
+
 def euros(c, l):
     """Cote en euros (centimes en entrée), écrite comme dans la langue de la page. Même arrondi que l'appli (arrondi dans app/prix.js) :
     dès 10 €, à l'euro supérieur ; en dessous, les centimes."""
@@ -1014,7 +1026,7 @@ for si in order_sets:
         if tx:
             desc += TX_DROP[l]['d']
         desc += ' ' + APPLI[l]
-        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(s.get("date") or "")} · {e(nb)}</p>{val}{tx}{liste_cartes(ks, l, True)}'
+        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(date_longue(s["date"], l) if s.get("date") else "")} · {e(nb)}</p>{val}{tx}{liste_cartes(ks, l, True)}'
         crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l))]
         write(set_path(si, l), page(l, alts, title, desc, body, crumbs), l)
 

@@ -66,9 +66,11 @@ button.ms-gh { cursor: pointer; }
 .ms-bar .btn { flex: none; }
 .ms-bar .btn[disabled] { opacity: .4; cursor: default; }
 body:has(.ms-bar) .toast { bottom: 156px; }
+body:has(.ms-bar):has(.cs-fin) .toast { bottom: 220px; } /* au-dessus aussi de « Retirer mes cartes », juste sur la barre (02/01/2027) */
 @media (min-width: 860px) {
   .ms-bar { bottom: 16px; }
   body:has(.ms-bar) .toast { bottom: 96px; }
+  body:has(.ms-bar):has(.cs-fin) .toast { bottom: 160px; }
 }
 
 /* Cartes à revendre : l'alerte « prix visé atteint », les lignes de la page, la case de la fiche */

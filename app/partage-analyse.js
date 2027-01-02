@@ -7,10 +7,9 @@
 // le signalement des visiteurs masque l'image (cloudflare/analyse.js).
 /* Un envoi vers le lien. Le serveur refuse au-delà d'un certain nombre par minute (429) : on attend puis on renvoie, deux fois
    au plus (revue du 23/12/2026 : un refus laissait la page du lien sans carte à retourner ou sans image dans une langue,
-   sans rien dire et sans nouvel essai). vif() faux : le lien a été laissé, on n'insiste pas. */
-async function ctrEnvoi(url, corps, vif) {
+   sans rien dire et sans nouvel essai). */
+async function ctrEnvoi(url, corps) {
   for (let n = 0; n < 3; n++) {
-    if (vif && !vif()) return false;
     const r = await fetch(url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: corps }).catch(() => null);
     if (r && r.ok) return true;
     if (!r || r.status !== 429 || n === 2) return false;
@@ -21,14 +20,13 @@ async function ctrEnvoi(url, corps, vif) {
 const ctrPhotoSure = async b => { try { const r = window.CallItControle && await CallItControle.verifier([{ b, r: 'libre' }], { libre: true }); return !(r && r.raison === 'image'); } catch (e) { return true; } };
 function ctrLinkImage(link, blob, lang, rr, rv) {
   if (!link) return; if (window.ctrImageLien) ctrImageLien(link); // l'image à l'écran prend le lien à son tour
-  // Lien laissé (avis décoché : un autre lien le remplace) : ses images des autres langues ne partent plus
-  const put = async (b, l, main) => !(await ctrPhotoSure(b)) ? false : ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/image?cle=${encodeURIComponent(link.cle)}&lang=${l}${main ? '' : '&main=0'}`, b, () => main || !link.laisse);
+  const put = async (b, l, main) => !(await ctrPhotoSure(b)) ? false : ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/image?cle=${encodeURIComponent(link.cle)}&lang=${l}${main ? '' : '&main=0'}`, b);
   if (link.sent !== lang) { link.sent = lang; put(blob, lang, true).then(ok => { if (!ok) link.sent = ''; else (link.langs = link.langs || new Set()).add(lang); }); }
   if (link.tous) return; link.tous = true;
   const img0 = CTR.img;
   (async () => {
     for (const l of SHARE_LANGS) {
-      if (CTR.img !== img0 || link.laisse) { link.tous = false; return; } // la carte a changé entre-temps, ou le lien a été laissé : on s'arrête
+      if (CTR.img !== img0) { link.tous = false; return; } // la carte a changé entre-temps : on s'arrête
       if (l === lang || (link.langs && link.langs.has(l))) continue;
       const b = await ctrShareImage(l, rr, rv, link).catch(() => null);
       if (b && await put(b, l, false)) (link.langs = link.langs || new Set()).add(l);
@@ -99,7 +97,7 @@ function ctrShare(deja = null) {
     if (!link) { pretes.clear(); maj(true); } else maj(false, true);
     if (!me && hadSession()) await supa().catch(() => null);
     if (t !== tok || !d.open) return;
-    if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; if (l) l.laisse = false; maj(true); origMaj(); }
+    if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; maj(true); origMaj(); }
     const enLigne = f => fetch(`${SHARE_API}/a/${link.code}${f}.jpg?f=1`).then(r => r.ok ? r.blob() : null).catch(() => null);
     const bl = pretes.get(langue) || (deja ? await enLigne('-' + langue) || await enLigne('') : await ctrShareImage(langue, rr, rv, link).catch(() => null));
     if (t !== tok || !d.open) return;
@@ -113,7 +111,9 @@ function ctrShare(deja = null) {
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
     if (b.dataset.sl === 'compte') { demandeCompte({ pour: F('Pour suivre les avis sur tes analyses.'), apres: () => maj(!link && !blob) }); return; }
-    if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); if (link) link.laisse = true; link = null; make(); return; }
+    if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); if (!link) { make(); return; }
+      b.disabled = true; const ok = await ctrLinkPub(link, b.checked); if (!d.isConnected) return; b.disabled = false; // même lien, même image (02/01/2027)
+      if (!ok) { b.checked = !b.checked; S.avisPub = b.checked; saveS(); toast(F('Envoi impossible, réessaie.')); } maj(!blob, true); return; }
     if (b.dataset.sl === 'orig') { origTouche = true; if (b.checked) origMaj(); else ctrOrigRetirer(link && link.code).then(ok => { if (!ok) { b.checked = true; origRate(); } }); return; }
     if (b.dataset.sl === 'origx') { b.disabled = true; const moi = link && link.code, autres = [...ctrOrigListe().values()].filter(l => l.code !== moi).map(l => l.code); let ok = true;
       for (const c of autres) ok = await ctrOrigRetirer(c) && ok;
@@ -128,8 +128,9 @@ function ctrShare(deja = null) {
       try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
     if (b.dataset.sl !== 'go' || !blob) return;
     const D = await shareDict(lang), file = new File([blob], 'callit-centrage.jpg', { type: 'image/jpeg' });
+    const dit = (deja ? !deja.seul : ctrIaFaces().length) ? 'Mon analyse avec CallIt!' : 'Mon centrage mesuré avec CallIt!'; // 02/01/2027
     try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { window.__ciPartage = 'image'; await navigator.share({ files: [file], text: (D['Mon centrage mesuré avec CallIt!'] || 'Mon centrage mesuré avec CallIt!') + ' · ' + (link ? lienP : 'https://callitcards.com') }); return; }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { window.__ciPartage = 'image'; await navigator.share({ files: [file], text: (D[dit] || dit) + ' · ' + (link ? lienP : 'https://callitcards.com') }); return; }
     } catch (er) { if (er && er.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = url; a.download = 'callit-centrage.jpg'; document.body.appendChild(a); a.click(); a.remove();
     if (window.CallItEtape) CallItEtape('partage/analyse/image-enregistree');

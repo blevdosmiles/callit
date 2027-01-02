@@ -103,6 +103,18 @@ async function lire(env, code) {
   return vivante(a) ? a : null; // gardée dans un compte : pas de date de fin (cloudflare/comptes.js)
 }
 
+// Change la fiche d'un lien. Les photos, l'image et la demande d'avis arrivent souvent en même temps : si un autre envoi l'a changée
+// entre-temps, on la relit, pour n'effacer ni ses dates ni son choix (02/01/2027)
+async function changerFiche(env, code, fn) {
+  const k = DOSSIER + code + '.json';
+  for (let n = 0; n < 8; n++) {
+    const o = await env.R2.get(k); if (!o) return false;
+    const a = await o.json(); fn(a);
+    if (await env.R2.put(k, JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) }, onlyIf: { etagMatches: o.etag } })) return true;
+  }
+  return false;
+}
+
 // Trop d'envois depuis la même adresse : refusé (règle Cloudflare « ratelimits », wrangler.jsonc)
 export async function tropDEnvois(env, request) {
   if (!env.LIMITE) return false;
@@ -158,7 +170,7 @@ function lecture(d) {
 const cleLecture = code => DOSSIER + code + '-lecture.json';
 const rangerLecture = (env, code, l, exp) => l ? env.R2.put(cleLecture(code), JSON.stringify(l), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(exp) } }) : env.R2.delete(cleLecture(code));
 // Peut être sauvegardée par qui a le lien : lecture rangée avec lui, ou centrage seul (ses traits suffisent, liens d'avant compris)
-const aPrendre = a => !((a.signImg || 0) >= 3) && !!(a.lect || (a.marge && ((a.recto || {}).l || (a.verso || {}).l)));
+const aPrendre = a => !((a.signImg || 0) >= 3) && !!(a.lect || (a.pub && a.marge && ((a.recto || {}).l || (a.verso || {}).l)));
 async function donnerLecture(env, code) {
   const a = await lire(env, code); if (!a || !aPrendre(a)) return json({ erreur: 'introuvable' }, 404);
   const o = a.lect ? await env.R2.get(cleLecture(code)).catch(() => null) : null, M = 4, l = o ? await o.json().catch(() => null) : { lang: '', first: false, type: '' };
@@ -227,13 +239,12 @@ async function mettreImage(request, env, code, face = '') { // face : '' (image 
   const meta = { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { exp: String(a.exp) } };
   if (face) { await env.R2.put(DOSSIER + code + '-' + face + '.jpg', buf, meta); await env.R2.delete(DOSSIER + code + '-fine-' + face + '.jpg'); } // la version fine de l'ancienne photo ne va plus avec elle
   else await Promise.all([ml ? env.R2.put(DOSSIER + code + '-' + lang + '.jpg', buf, meta) : null, main ? env.R2.put(DOSSIER + code + '.jpg', buf, meta) : null]);
-  if (face) (a.faces = a.faces || {})[face] = Date.now();
-  else {
+  const ok = await changerFiche(env, code, a => {
+    if (face) { (a.faces = a.faces || {})[face] = Date.now(); return; }
     if (ml) (a.imgs = a.imgs || {})[lang] = Date.now();
     if (main) { a.image = Date.now(); if (ml) a.lang = lang; }
-  }
-  await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
-  return json({ ok: true });
+  });
+  return ok ? json({ ok: true }) : json({ erreur: 'réessaie' }, 503);
 }
 
 // Photo originale (23/12/2026) : la photo entière, avant recadrage. Envoyée seulement si le propriétaire l'a demandé, effacée dès
@@ -281,6 +292,18 @@ async function changerCarte(request, env, code) {
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   if (a.uid) await renommer(env, a.uid, code, a);
   return json({ ok: true });
+}
+
+// « Demander l'avis des visiteurs » coupé ou remis (02/01/2027) : sur le même lien, pour qu'une mesure garde une seule ligne dans
+// « Mes analyses ». Les avis déjà donnés restent rangés, et reviennent avec la demande.
+async function changerAvis(request, env, code) {
+  if (await tropDePartages(env, request)) return json({ erreur: 'trop' }, 429);
+  const a = await lire(env, code);
+  if (!a || a.cle !== await empreinte(new URL(request.url).searchParams.get('cle') || '')) return json({ erreur: 'introuvable' }, 404);
+  const brut = await request.text(); if (brut.length > 200) return json({ erreur: 'trop gros' }, 413);
+  let d; try { d = JSON.parse(brut) || {}; } catch (e) { return json({ erreur: 'illisible' }, 400); }
+  const ok = await changerFiche(env, code, a => { a.pub = d.pub === true; a.seul = a.pub && d.seul === true && !!(a.recto || a.verso).l; });
+  return ok ? json({ ok: true }) : json({ erreur: 'réessaie' }, 503);
 }
 
 // Analyse refaite (22/12/2026 : « relancer l'analyse et actualiser ») : le propriétaire remplace les mesures, la note
@@ -457,13 +480,16 @@ export async function analyse(request, env, url) {
     if (o && m === (o[2] === 'origine' ? 'DELETE' : 'PUT')) return origine(request, env, o[1], o[2]);
     const fi = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(fine-recto|fine-verso)$/);
     if (fi && m === 'PUT') return fine(request, env, fi[1], fi[2]);
-    const k = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(carte|mesures)$/);
-    if (k && m === 'PUT') return (k[2] === 'carte' ? changerCarte : changerMesures)(request, env, k[1]);
+    const k = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(carte|mesures|pub)$/);
+    if (k && m === 'PUT') return ({ carte: changerCarte, mesures: changerMesures, pub: changerAvis })[k[2]](request, env, k[1]);
     // Les défauts, pour l'écran « Défauts » de l'appli ouvert depuis la page du lien (rien d'autre que ce que la page montre)
     const df = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/defauts$/);
     if (df && m === 'GET') { const a = await lire(env, df[1]); if (!a || !(a.defs || []).length || (a.signImg || 0) >= 3) return json({ erreur: 'introuvable' }, 404);
       const h = await Promise.all(['recto', 'verso'].map(k => env.R2.head(DOSSIER + df[1] + '-' + k + '.jpg').catch(() => null)));
       return json({ defs: a.defs, marge: !!a.marge, pub: !!a.pub, faces: ['recto', 'verso'].filter((k, i) => h[i]) }); }
+    // Ce lien existe-t-il encore ? L'appli le demande pour dire « expiré » au lieu de « Vérifie ta connexion » (lien-appli.js)
+    const la = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/la$/);
+    if (la && m === 'GET') return await lire(env, la[1]) ? json({ ok: true }) : json({ erreur: 'introuvable' }, 404);
     const lc = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/lecture$/);
     if (lc && m === 'GET') return donnerLecture(env, lc[1]);
     const uidDe = r => compteDe(jetonDe(r));

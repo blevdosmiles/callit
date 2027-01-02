@@ -338,6 +338,16 @@ if (load('salleAvant', null) && !/^#\/salle(\?|$)/.test(ADR.hash)) setTimeout(sa
 
 /* ---------- Le fichier de « Sauvegarder » ---------- */
 const sauvegardeSuivie = () => [...syIci(true)].map(([id, x]) => [id, x.d]);
+// Ce fichier a-t-il quelque chose à rendre ? Les mêmes règles que restaurerSuivie, sans rien écrire (02/01/2027)
+function suivieManque(l) {
+  const ici = syIci(true), taille = v => Array.isArray(v) ? v.length : Object.values(v).reduce((n, x) => n + 1 + (syTab(x) ? x.length : 0), 0);
+  return (Array.isArray(l) ? l : []).some(x => {
+    const [id, d] = Array.isArray(x) ? x : []; if (typeof id !== 'string' || !/^[cdvep]:/.test(id) || d == null) return false;
+    const L = ici.get(id), s = id[0] === 'p' && SY_DOCS[id.slice(2)];
+    if (s === undefined || (s && !s.bon(d))) return false;
+    return !L || !!(s && s.un && taille(s.un(L.d, d)) > taille(L.d));
+  });
+}
 function restaurerSuivie(l) { // ajoute ce qui manque, réunit les listes, ne remplace rien ; rend le nombre de classeurs, ventes et enchères ajoutés
   let n = 0, fait = false; const ici = syIci(true);
   for (const x of Array.isArray(l) ? l : []) {

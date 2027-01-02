@@ -111,7 +111,9 @@
     if (s <= 0) return s > -3 * 3600 ? { t: T('En direct'), live: true } : { t: T('Terminé') };
     if (s < 3600) return { t: F('dans {0} min', Math.max(1, Math.round(s / 60))) };
     if (s < 86400) return { t: F('dans {0} h', Math.round(s / 3600)) };
-    return { t: F('dans {0} j', Math.round(s / 86400)) };
+    // Au-delà, en jours du calendrier : « dans 2 j » pour un live de demain soir trompait (02/01/2027). Plus loin, la date écrite à côté suffit
+    const jour = x => { const y = new Date(x); return Date.UTC(y.getFullYear(), y.getMonth(), y.getDate()) / 864e5; }, n = jour(d) - jour(Date.now());
+    return { t: n === 1 ? T('demain') : n === 2 ? T('après-demain') : '' };
   }
   // La base n'accepte que les plateformes connues (lives_lien_ok) ; l'écran ne montre lui aussi qu'une adresse https
   const lienLive = live => { const l = /^https:\/\//i.test(live.lien) ? live.lien : ''; return live.plateforme === 'ebay' && window.callitPartnerLink ? callitPartnerLink(l) : { url: l, partner: false }; };
@@ -365,7 +367,7 @@
       const c = await client();
       const r = B.id ? await c.from('lives').update(ligne).eq('id', +B.id).select(CHAMPS).single() : await c.from('lives').insert({ ...ligne, jeu: GAME }).select(CHAMPS).single();
       if (r.error) throw r.error;
-      FICHES.set(String(r.data.id), r.data); miensLus = ''; listeT = 0; PSEUDOS.delete(me.id); PROFILS.delete(me.id);
+      FICHES.set(String(r.data.id), r.data); miensLus = ''; listeT = 0; PSEUDOS.delete(me.id); PROFILS.delete(me.id); await lirePseudos([me.id]); // sans lui, ma fiche disait « un vendeur » jusqu'au rechargement (02/01/2027)
       // Annoncer un live = vendre : c'est écrit sur son profil s'il ne l'avait pas déjà dit (boutique gardée)
       if (window.CallItSalles && CallItSalles.vend && !CallItSalles.vend() && CallItSalles.ecrireVend) CallItSalles.ecrireVend('vendeur');
       const modif = !!B.id; B = vide(); save('liveBrouillon', {}); envoi = false;
@@ -430,6 +432,9 @@
     const i = e.target;
     if (i.dataset && i.dataset.lv === 'rappel') basculerRappel(i.dataset.id, i.checked);
     else if (i.closest && i.closest('form[data-lv="form"]')) lireFormulaire(i.closest('form'));
+  });
+  document.addEventListener('input', e => { // le message d'erreur s'efface dès qu'on corrige (02/01/2027)
+    const f = e.target.closest && e.target.closest('form[data-lv="form"]'), m = f && f.querySelector('.lv-err'); if (m) m.textContent = '';
   });
   document.addEventListener('submit', e => {
     const f = e.target; if (!f.matches || !f.matches('form[data-lv="form"]')) return;
