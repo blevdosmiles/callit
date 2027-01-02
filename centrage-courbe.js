@@ -40,7 +40,7 @@
   /* La réglette : la courbure des deux bords d'en face, en mm, 0 au centre (« un peu vers la gauche, un peu vers la droite »). À gauche les bords rentrent, à droite ils
      ressortent. Les bouts ne bougent pas, seul le milieu ; le cadre, imprimé sur la même carte, prend la même courbe. */
   const AXES = new Map(); // photo : les deux bords qui se courbent le plus, et si la carte est signalée
-  const axe = () => { if (!AXES.has(CTR.img)) { const c = BORD.map(creux), d = courbee(c), v = Math.abs(c[0] + c[1]), h = Math.abs(c[2] + c[3]); AXES.set(CTR.img, { b: v >= h ? [0, 3] : [4, 7], avis: !!d, penche: Math.abs(tourne(pentes())) / DEG * taille()[1] >= PENCHE }); } return AXES.get(CTR.img); };
+  const axe = () => { if (!AXES.has(CTR.img)) { const c = BORD.map(creux), d = courbee(c), v = Math.abs(c[0] + c[1]), h = Math.abs(c[2] + c[3]); AXES.set(CTR.img, { b: v >= h ? [0, 3] : [4, 7], avis: !!d, travers: Math.abs(tourne(pentes())) / DEG * taille()[1] >= PENCHE }); AXES.get(CTR.img).penche = AXES.get(CTR.img).travers; } return AXES.get(CTR.img); };
   const courbure = () => { const { b } = axe(); return -(creux(b[0]) + creux(b[1])) / 2; };
   function creuse(m) {
     const d = courbure() - m; axe().b.forEach(b => { const k = d / mm(b) * (b === 0 || b === 4 ? 1 : -1); [b, b < 2 || b === 4 ? b + 1 : b - 1].forEach(i => { const o = trait(i); o.p[2] += k; CTR.L[i] = moyenne(pose(o)); }); });
@@ -65,13 +65,15 @@
      Un milieu plus loin de l'appareil rapetisse, les bords rentrent ; plus près, ils ressortent. Vue de dos, c'est l'inverse. Un pli donne la même chose : on ne tranche pas. */
   const cause = c => (c < 0) === (CTR.side !== 'verso') ? F('Carte peut-être trop humide, ou pliée') : F('Carte peut-être trop sèche, ou pliée');
   function regle(d) { // mise à jour sur place : refaite, elle échapperait au doigt
-    if (!d.querySelector('input')) d.innerHTML = `<label class="vc-regle"><span></span><input type="range" min="-${MAXI}" max="${MAXI}" step="0.05"><b class="num"></b></label><span class="vc-avis" role="status"><b></b><span></span></span>`;
-    const pn = axe().penche, c = pn ? inclinaison() : courbure(), nom = d.querySelector('.vc-regle span'), dit = pn ? F('Inclinaison') : F('Courbure'); if (nom.textContent !== dit) nom.textContent = dit;
+    if (!d.querySelector('input')) d.innerHTML = `<div class="vc-barre"><button type="button" class="vc-sens"></button><input type="range" min="-${MAXI}" max="${MAXI}" step="0.05"><b class="num"></b></div><span class="vc-avis" role="status"><b></b><span></span></span>`;
+    const pn = axe().penche, c = pn ? inclinaison() : courbure(), nom = d.querySelector('.vc-sens'), dit = pn ? F('Inclinaison') : F('Courbure'); if (nom.textContent !== dit) { nom.textContent = dit; d.querySelector('input').setAttribute('aria-label', dit); }
     const i = d.querySelector('input'), m = Math.max(MAXI, Math.ceil(Math.abs(c))), p = 50 + c / m * 50; i.max = m; i.min = -m; if (Math.abs(i.value - c) > 0.03) i.value = c;
     i.style.setProperty('--a', Math.min(50, p) + '%'); i.style.setProperty('--b', Math.max(50, p) + '%'); i.setAttribute('aria-valuetext', nb(c)); d.querySelector('.num').textContent = nb(c);
-    const a = d.querySelector('.vc-avis'), x = pn ? [F('Impression ou coupe de travers'), F('{0} d’écart du haut au bas', nb(Math.abs(c)))] : [cause(c), F('Refais la photo sous une plaque de verre.')]; a.hidden = !pn && !axe().avis; a.style.visibility = Math.abs(c) >= (pn ? PENCHE : SEUIL) - 0.01 ? '' : 'hidden'; x.forEach((v, k) => { if (a.children[k].textContent !== v) a.children[k].textContent = v; }); // sa place est gardée tant que la réglette bouge
+    const a = d.querySelector('.vc-avis'), x = pn ? [F('Impression ou coupe de travers'), F('{0} d’écart du haut au bas', nb(Math.abs(c)))] : [cause(c), F('Refais la photo sous une plaque de verre.')]; const A = axe(); a.hidden = !A.travers && !A.avis; a.style.visibility = (pn ? A.travers : A.avis) && Math.abs(c) >= (pn ? PENCHE : SEUIL) - 0.01 ? '' : 'hidden'; x.forEach((v, k) => { if (a.children[k].textContent !== v) a.children[k].textContent = v; }); // sa place est gardée tant que la réglette bouge
   }
-  document.addEventListener('input', e => { if (!on() || !e.target.closest || !e.target.closest('.vc-regle')) return; (axe().penche ? incline : creuse)(+e.target.value); ctrSoft(); });
+  // Toucher « Courbure » passe à « Inclinaison », et retour : pour pencher le cadre soi-même quand l'appli ne l'a pas vu
+  document.addEventListener('click', e => { if (!on() || !e.target.closest || !e.target.closest('.vc-sens')) return; const A = axe(); A.penche = !A.penche; ctrSoft(); });
+  document.addEventListener('input', e => { if (!on() || !e.target.closest || !e.target.closest('.vc-barre')) return; (axe().penche ? incline : creuse)(+e.target.value); ctrSoft(); });
 
   /* ---------- Les points posés par l'appli (02/01/2027 : « c'est surtout nous qui plaçons les points ») ----------
      Chaque bord est lu en 48 tranches. Dans chacune, les 3 sauts de couleur les plus francs à moins de 1,3 mm du trait ; l'arc gardé est celui sur lequel
