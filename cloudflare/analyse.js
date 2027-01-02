@@ -332,15 +332,17 @@ ${img ? `<meta property="og:image" content="${img}"><meta property="og:image:wid
 
 // Règle de sécurité de la page du lien (31/12/2026) : seuls s'exécutent les fichiers de ce site et les scripts écrits ci-dessous,
 // reconnus à un signe tiré au hasard à chaque réponse (« nonce »). Un nouveau <script> dans page() doit le porter aussi.
+// Seuls notre site et notre appli (Android, puis iPhone) peuvent montrer cette page dans un cadre, et recevoir ses messages (02/01/2027).
+const CADRES = ['https://callitcards.com', 'https://localhost', 'capacitor://localhost'];
 const SUPA = 'gumeodpxjyjtkihynnsu.supabase.co', VISITES = 'https://callit.goatcounter.com';
-const regles = n => `default-src 'none'; script-src 'self' 'nonce-${n}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${VISITES}; font-src 'self'; connect-src 'self' https://${SUPA} wss://${SUPA} ${VISITES}; base-uri 'none'; form-action 'none'`;
+const regles = n => `default-src 'none'; script-src 'self' 'nonce-${n}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${VISITES}; font-src 'self'; connect-src 'self' https://${SUPA} wss://${SUPA} ${VISITES}; base-uri 'none'; form-action 'none'; frame-ancestors ${CADRES.join(' ')}`;
 
 // La page ouverte dans l'appli du téléphone (lien-appli.js, 01/01/2027) : elle est dans un cadre, sans la mémoire de l'appli, qui lui donne
 // après « #appli= » son thème et ce qui revient de ses écrans, puis, par message, le compte connecté (callit-compte). Ses liens sont ouverts par l'appli ; les invitations à ouvrir CallIt! s'en vont.
 const DANS_APPLI = n => `<script nonce="${n}">(()=>{if(parent===window||!location.hash.startsWith('#appli='))return;let o;try{o=JSON.parse(decodeURIComponent(location.hash.slice(7)))}catch(e){return}
 const h=document.documentElement,met=(s,k,v)=>{if(v&&typeof v==='string')try{s().setItem(k,v)}catch(e){}};h.dataset.appli='';if(o.mien===true)h.dataset.mien='';if(o.theme==='dark'||o.theme==='light')h.dataset.theme=o.theme;
 met(()=>localStorage,'callit.appareil',o.appareil);met(()=>sessionStorage,'callit.defautsLien',o.defauts);met(()=>sessionStorage,'callit.centrageLien',o.centrage);history.replaceState(null,'',location.pathname+location.search);
-const dire=m=>parent.postMessage(m,'*');window.CallItAller=u=>{let moi='';try{moi=sessionStorage.getItem('callit.defautsMoi')||''}catch(e){}dire({type:'callit-lien-aller',href:new URL(u,location.href).href,moi})};
+const lui=(location.ancestorOrigins||[])[0],chez=${JSON.stringify(CADRES)}.filter(x=>!lui||x===lui),dire=m=>chez.forEach(x=>parent.postMessage(m,x));window.CallItAller=u=>{let moi='';try{moi=sessionStorage.getItem('callit.defautsMoi')||''}catch(e){}dire({type:'callit-lien-aller',href:new URL(u,location.href).href,moi})};
 addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&!e.defaultPrevented){e.preventDefault();window.CallItAller(a.href)}});window.CallItJeton=new Promise(ok=>{addEventListener('message',e=>{const m=e.data||{};if(e.source===parent&&/^(https|capacitor):\\/\\/localhost$/.test(e.origin)&&m.type==='callit-compte')ok(typeof m.jeton==='string'?m.jeton:'')});setTimeout(ok,8000,'')});dire({type:'callit-lien-pret'})})()</script><style>[data-appli] main{padding-top:0}[data-appli] .top,[data-appli] .cta,[data-appli] .bar,[data-appli] .thb,[data-mien] .sv{display:none}</style>`;
 
 function page(a, code, lang, choisie, nonce) { // choisie : langue écrite dans le lien (?l=), sinon vide

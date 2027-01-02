@@ -1647,6 +1647,15 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
 .tst-case .small { color: var(--muted); }
 .tst-case .tst-pq { display: block; margin-top: 4px; }
+.tst-ordi { flex-wrap: wrap; gap: 0 12px; cursor: default; }
+.tst-ordi > label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.tst-ordi .tst-pq { flex-basis: 100%; margin: 0 0 0 32px; }
+.tst-os { display: flex; gap: 8px; }
+.tst-os label { position: relative; }
+.tst-os input { position: absolute; opacity: 0; pointer-events: none; }
+.tst-os span { display: inline-flex; align-items: center; min-height: var(--h-s); padding: 0 12px; border-radius: var(--r-s); border: 1px solid var(--field-line); font-weight: 600; cursor: pointer; }
+.tst-case:has([name="testeur"]:checked) .tst-os input:checked + span { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
+.tst-os input:focus-visible + span { outline: 2px solid var(--gain); outline-offset: 2px; }
 .fc-ebay-pic { width: 13px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
 .fc-ebay-pic .f { fill: currentColor; stroke: none; opacity: .35; }
 /* Mes envies : prix eBay le plus bas sous la carte (vert : sous le prix max choisi) */
