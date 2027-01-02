@@ -152,7 +152,7 @@ function myDecksBlock(sansTitre) {
 function copyMetaDeck(id) {
   const d = META && META.decks.find(x => x.id === id); if (!d) return;
   const nd = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: d.name, list: (d.list || []).map(x => x.slice(0, 6)), created: new Date().toISOString().slice(0, 10), from: d.id, game: GAME };
-  myDecks.unshift(nd); saveDecks(); toast(F('Deck copié dans « Mes decks »')); location.hash = '#/mondeck/' + nd.id;
+  myDecks.unshift(nd); saveDecks(); toast(F('Deck copié dans « Mes decks »')); ADR.hash = '#/mondeck/' + nd.id;
 }
 // Grille ou liste dans la recherche (11/12/2026), au choix de chacun
 function vueSw() {

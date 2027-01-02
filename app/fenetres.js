@@ -96,7 +96,7 @@ function enDouceur(sel, fn) {
   });
   // La page change (geste retour du téléphone, lien) : une fenêtre ouverte sur la page d'avant part avec elle. « Partager » restait
   // ouverte par-dessus l'accueil (24/12/2026). Ouverte à l'instant, elle appartient à la nouvelle page : on n'y touche pas.
-  const page = u => ((String(u).split('#')[1] || '').split('?')[0]).replace(/\/$/, '');
+  const page = u => ((ADR.fr(u).split('#')[1] || '').split('?')[0]).replace(/\/$/, '');
   addEventListener('hashchange', e => {
     if (page(e.oldURL) === page(e.newURL)) return;
     document.querySelectorAll('dialog[open]').forEach(d => { if (!d.ciT && performance.now() - (ouvertA.get(d) || 0) > 120) close0.call(d); });

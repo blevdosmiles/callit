@@ -6,7 +6,7 @@
 (() => {
   const N = 5, PTS = 40, PERIODES = [[7, '7 j'], [30, '1 mois'], [91, '3 mois'], [182, '6 mois'], [365, '1 an']];
   let D = null, route = null, jours = 30, ordre = [], cle = '';
-  const charge = () => route || (route = fetch('data/courbes/scelles_haut.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { D = d || { l: [] }; if (document.querySelector('.srch-ligne') && /t=scelles/.test(location.hash)) render(true); }));
+  const charge = () => route || (route = fetch('data/courbes/scelles_haut.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { D = d || { l: [] }; if (document.querySelector('.srch-ligne') && /t=scelles/.test(ADR.hash)) render(true); }));
   // Un seul produit par collection, à 100 € et plus d'abord, puis 50 €, puis tous. Hausses et baisses en alternance (26/12/2026),
   // une hausse en grand. Le bloc suit le type et la langue choisis ; sans aucune hausse (displays chinois en décembre 2026), les prix comme ils sont.
   const GROS = ['Displays', 'ETB', 'Coffrets'];

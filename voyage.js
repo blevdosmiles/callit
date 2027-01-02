@@ -58,6 +58,7 @@
   let marks = load('boutiques', {});         // { id: { tags: [], visited: 'AAAA-MM-JJ', snap: {…} } }
   if (!marks || typeof marks !== 'object' || Array.isArray(marks)) marks = {};
   const saveMarks = () => save('boutiques', marks);
+  addEventListener('callit:recu', () => { const m = load('boutiques', {}); marks = m && typeof m === 'object' && !Array.isArray(m) ? m : {}; });
   let cache = load('voyageCache', {});       // { clé: { at, list } }
   if (!cache || typeof cache !== 'object' || Array.isArray(cache)) cache = {};
 
@@ -255,8 +256,8 @@
   // La destination s'affiche dès l'appui, et l'attente est à la place de la liste : rien ne descend quand les boutiques arrivent
   function vers(but) { st.but = but; st.run = null; st.tard = st.autre = false; startLoading(); st.err = ''; st.places = st.tape = null; aller(); }
   // L'écran de la ville a son adresse : « Retour » ramène au choix des villes
-  const VILLE = '#/voyage/ville', surVille = () => location.hash.split('?')[0] === VILLE;
-  function aller() { if (surVille()) draw(); else location.hash = VILLE; }
+  const VILLE = '#/voyage/ville', surVille = () => ADR.hash.split('?')[0] === VILLE;
+  function aller() { if (surVille()) draw(); else ADR.hash = VILLE; }
   /* Boutiques des membres CallIt!, vérifiées par l'équipe (16/12/2026, outils/supabase/boutiques-profil.sql) : placées au centre de leur
      ville, elles ouvrent le profil de la boutique (ses lives, ses réseaux). Table absente ou hors connexion : rien ne s'affiche. */
   function loadMembres(lat, lon, radius, run) {
@@ -680,7 +681,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     ${s.curatedOnly ? '' : reviews(s)}
     <div class="sect"><h2 class="h2">Mon avis</h2></div>
     <div class="pad"><div class="chips wrap">${TAGS.filter(t => t.user).map(t => `<button class="chip ${(m.tags || []).includes(t.id) ? 'on' : ''}" data-act="vytag" data-id="${esc(s.id)}" data-v="${t.id}" aria-pressed="${(m.tags || []).includes(t.id)}">${esc(t.label)}</button>`).join('')}</div>
-    ${s.curatedOnly ? '<p class="small">Tes étiquettes restent sur ton appareil.</p>' : `<p class="small">Tes étiquettes sont partagées avec les autres collectionneurs, sans ton nom.</p>${writeBox(s)}`}
+    ${s.curatedOnly ? (me ? '' : '<p class="small">Tes étiquettes restent sur ton appareil.</p>') : `<p class="small">Tes étiquettes sont partagées avec les autres collectionneurs, sans ton nom.</p>${writeBox(s)}`}
     <button class="btn ${m.visited ? '' : 'primary'}" data-act="vystamp" data-id="${esc(s.id)}" style="margin-top:6px">${STAMP}&nbsp; ${m.visited ? esc(F('Tamponnée le {0} (retirer)', fdateShort(m.visited))) : esc(tr('Tamponner mon passeport'))}</button></div>
     <p class="pad small" style="margin-top:18px">Tu tiens cette boutique ? Écris-nous à <a href="mailto:request@callitcards.com">request@callitcards.com</a> pour compléter sa fiche.</p>
     ${!s.curatedOnly ? (s.src === 'ov' ? '<p class="pad small">Données : <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (licence CDLA Permissive 2.0).</p>' : '<p class="pad small">Données : © les contributeurs d’' + (UI === 'fr' ? '' : ' ') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL).</p>') : ''}${tabs('')}`;
@@ -722,7 +723,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     if (typeof i18nApply === 'function') i18nApply(d);
     d.addEventListener('click', e => {
       const a = e.target.closest('a[href]'); if (!a) return;
-      if (a.hasAttribute('data-carte')) { if (window.CallItScanner) CallItScanner.neuf(''); if (/^#\/scanner(\?|$)/.test(location.hash)) { e.preventDefault(); render(); } if (window.CallItScanner && CallItScanner.photoDirecte) setTimeout(() => CallItScanner.photoDirecte(), 30); }
+      if (a.hasAttribute('data-carte')) { if (window.CallItScanner) CallItScanner.neuf(''); if (/^#\/scanner(\?|$)/.test(ADR.hash)) { e.preventDefault(); render(); } if (window.CallItScanner && CallItScanner.photoDirecte) setTimeout(() => CallItScanner.photoDirecte(), 30); }
       else if (a.hasAttribute('data-cartes') && window.CallItScanAlbum) { e.preventDefault(); setTimeout(() => CallItScanAlbum.cartes(), 0); }
       else if (a.hasAttribute('data-classeur') && window.CallItClasseurs && CallItClasseurs.choisirScan) { e.preventDefault(); setTimeout(() => CallItClasseurs.choisirScan(), 0); }
       setTimeout(() => d.close(), 0);
@@ -908,7 +909,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isVoyage = () => DB && S.face && (route() === 'voyage' || route() === 'boutique');
   // Bouton ☰ en haut à gauche des pages principales (pas sur celles qui ont un bouton Retour)
   function addMenuBtn() {
@@ -922,7 +923,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   ecran(function () {
     if (isVoyage()) {
       const r = route();
-      if (r === 'boutique') { const id = decodeURIComponent(location.hash.split('/')[2] || '').split('?')[0]; if (!CURATED) loadCurated().then(draw);
+      if (r === 'boutique') { const id = decodeURIComponent(ADR.hash.split('/')[2] || '').split('?')[0]; if (!CURATED) loadCurated().then(draw);
         if (!askedVotes.has(id)) { askedVotes.add(id); loadVotes([{ id }]); loadComments(id); } app.innerHTML = viewShop(id); document.title = tr('Boutique') + ' · CallIt!'; }
       else { if (!CURATED) { const p = loadCurated(); if (V.trip) p.then(draw); } app.innerHTML = viewVoyage(); document.title = tr('En voyage') + ' · CallIt!'; }
       addMenuBtn();

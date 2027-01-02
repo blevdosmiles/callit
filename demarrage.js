@@ -8,7 +8,7 @@
       les cartes soient prêtes ; l'appli le remplace par le vrai dès qu'elles le sont. Les liens marchent tout de suite,
       les boutons attendent ce moment (une seconde environ). */
 (function () {
-  const SITE = 'b01ddb5d6'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
+  const SITE = 'c0de3b336'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
   let s = {};
   try { s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}') || {}; } catch (e) { /* stockage indisponible */ }
   // Liste de cadeaux ouverte par son lien court (callitcards.com/liste-xxxxxx, liste.js) : la même page que #/liste/xxxxxx
@@ -18,9 +18,9 @@
   const FICHIERS = { pkm: 'data/cards.json', mtg: 'data/jeux/mtg.json', ygo: 'data/jeux/ygo.json', op: 'data/jeux/op.json',
     lor: 'data/jeux/lor.json', fab: 'data/jeux/fab.json', rb: 'data/jeux/rb.json', gun: 'data/jeux/gun.json', dg: 'data/jeux/dg.json', sport: 'data/jeux/sport.json' };
   // Toute première ouverture : fond sombre de l'écran Bienvenue dès le départ (17/12/2026 : l'écran clair d'attente puis Bienvenue = « l'écran arrive 2 fois »)
-  if (!s.face && /^(#\/?)?$/.test(location.hash)) document.documentElement.classList.add('premiere');
+  if (!s.face && /^(#\/?)?$/.test(ADR.hash)) document.documentElement.classList.add('premiere');
   // Carte ouverte par un lien : les cartes de son jeu, pas celles du jeu réglé (jeuDuLien dans app/jeux.js, 24/12/2026)
-  const lien = (/^#\/?(?:carte|cherche)\/(en|ja|cm|mtg|ygo|op|lor|fab|rb|gun|dg)(?::|%3a)/i.exec(location.hash) || [])[1];
+  const lien = (/^#\/?(?:carte|cherche)\/(en|ja|cm|mtg|ygo|op|lor|fab|rb|gun|dg)(?::|%3a)/i.exec(ADR.hash) || [])[1];
   const est = g => Object.prototype.hasOwnProperty.call(FICHIERS, g);
   const game = lien ? (est(lien) ? lien : 'pkm') : est(s.game) ? s.game : 'pkm';
   const LANGUES = ['en', 'fr', 'de', 'es', 'it'];
@@ -54,7 +54,7 @@
   // accueil-portes.css), et n'augmenter ACCUEIL et DEPUIS que si l'ancien accueil serait vraiment cassé.
   const ACCUEIL = 2, DEPUIS = 1; P.accueil = ACCUEIL;
   try {
-    const h = location.hash;
+    const h = ADR.hash;
     if (!s.face || !(h === '' || h === '#' || h === '#/')) return;
     const a = JSON.parse(localStorage.getItem('callit.v1.apercu') || 'null');
     if (!a || !a.html || !(a.v >= DEPUIS) || a.game !== game || a.ui !== ui || a.sface !== s.face || !(Date.now() - a.t < 30 * 864e5)) return;
@@ -76,6 +76,6 @@
 /* Parrainage (credits.js) : un lien partagé par un membre porte son code (?p=ABC1234). On le garde tout de suite,
    avant que la connexion ne nettoie l'adresse ; le nouveau compte sera relié à ce parrain après son inscription. */
 try {
-  const p = (location.search.match(/[?&]p=([A-Za-z0-9]{5,12})/) || location.hash.match(/[?&]p=([A-Za-z0-9]{5,12})/) || [])[1];
+  const p = (location.search.match(/[?&]p=([A-Za-z0-9]{5,12})/) || ADR.hash.match(/[?&]p=([A-Za-z0-9]{5,12})/) || [])[1];
   if (p && !localStorage.getItem('callit.parrain')) localStorage.setItem('callit.parrain', JSON.stringify({ c: p.toUpperCase(), t: Date.now() }));
 } catch (e) { /* stockage indisponible */ }

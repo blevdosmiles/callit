@@ -25,20 +25,15 @@
   function lire(g) {
     let e = {};
     try { e = JSON.parse(localStorage.getItem(cle(g)) || '{}') || {}; } catch (er) { e = {}; }
-    const vus = new Set();
-    const liste = (Array.isArray(e.mesClasseurs) ? e.mesClasseurs : [])
-      .filter(n => n && typeof n.id === 'string' && /^m[0-9a-z]{1,16}$/.test(n.id) && !vus.has(n.id) && vus.add(n.id)).slice(0, MAX)
-      .map(n => ({ id: n.id, nom: String(n.nom || '').slice(0, 28), couleur: /^#[0-9a-f]{6}$/i.test(n.couleur) ? n.couleur : '#1b1c20', format: FORMATS[n.format] ? n.format : '3x3',
-        cartes: (Array.isArray(n.cartes) ? n.cartes : []).filter(s => typeof s === 'string' && s.length < 80).slice(0, MAX_CARTES) }));
+    const liste = clLire(g); // app/synchro.js : au-delà de 21 (venus d'un autre appareil), ils sont rangés à côté de ceux de la salle
     return { brut: e, liste };
   }
   function ecrire(liste) {
     const { brut } = lire();
-    brut.mesClasseurs = liste;
-    // un classeur supprimé ne reste pas posé sur la table basse de la salle
-    if (brut.classeur && /^m/.test(brut.classeur.nom || '') && !liste.some(x => x.id === brut.classeur.nom)) brut.classeur = null;
-    try { localStorage.setItem(cle(), JSON.stringify(brut)); return true; } catch (er) { toast(tr('Enregistrement impossible sur cet appareil.')); return false; }
+    if (!clEcrire(GAME, liste, brut)) { toast(tr('Enregistrement impossible sur cet appareil.')); return false; }
+    synchroBientot(); return true;
   }
+  const oublier = ids => ids.forEach(id => markDeleted('c:' + GAME + ':' + id, 'suivi')); // supprimé ici : supprimé du compte aussi
 
   /* ---------- Les cartes ---------- */
   const parId = () => new Map(collection.map(it => [String(it.id), it]));
@@ -245,7 +240,7 @@
     d.addEventListener('close', () => {
       const v = d.returnValue; d.remove();
       if (v === 'deja' && scan) feuilleScan('page');
-      else if (v === 'deja' || v === 'neuf') { ed = null; location.hash = '#/classeurs/nouveau'; }
+      else if (v === 'deja' || v === 'neuf') { ed = null; ADR.hash = '#/classeurs/nouveau'; }
     });
     d.showModal();
   }
@@ -358,7 +353,7 @@
         const env = !c2.cartes.includes(id) && !l.some(x => x.cartes.includes(id)) && retirerEnvie(c.key); if (env) saveWish();
         if (ecrire(l)) { render(); toast(T(env ? 'Retirée du classeur et de Mes envies' : 'Retirée du classeur')); }
       }
-      else if (v === 'changer') { brouillon(cl.id); ed.cartes[i] = '-'; ed.remplace = i; edSrc = 'toutes'; edQ = cardName(c); location.hash = '#/classeurs/' + cl.id + '/modifier'; }
+      else if (v === 'changer') { brouillon(cl.id); ed.cartes[i] = '-'; ed.remplace = i; edSrc = 'toutes'; edQ = cardName(c); ADR.hash = '#/classeurs/' + cl.id + '/modifier'; }
     });
     d.showModal();
   }
@@ -383,7 +378,7 @@
     let o = {}; try { o = JSON.parse(localStorage.getItem(clePages()) || '{}') || {}; } catch (e) { o = {}; }
     const m = o[id] || {}; if (nom) m[p] = String(nom).slice(0, 40); else delete m[p];
     if (Object.keys(m).length) o[id] = m; else delete o[id];
-    try { localStorage.setItem(clePages(), JSON.stringify(o)); } catch (e) { /* rien */ }
+    try { localStorage.setItem(clePages(), JSON.stringify(o)); synchroBientot(); } catch (e) { /* rien */ }
   }
 
   // Couleur dominante d'une carte, lue sur son image (l'illustration compte double), gardée sur l'appareil
@@ -547,7 +542,7 @@
     document.body.appendChild(d);
     d.addEventListener('close', () => {
       const v = d.returnValue; d.remove();
-      if (v === 'autre') { brouillon(cl.id); edSrc = 'toutes'; location.hash = '#/classeurs/' + cl.id + '/modifier'; return; }
+      if (v === 'autre') { brouillon(cl.id); edSrc = 'toutes'; ADR.hash = '#/classeurs/' + cl.id + '/modifier'; return; }
       if (v === 'liberer') { garderPage(cl.id, p, null); toast(T('Page libérée')); render(); return; }
       const o = v && ps[+v]; if (!o) return; // Retour ou Échap : v est vide, et +'' vaut 0, la première idée (02/01/2027)
       const l = lire().liste, c2 = l.find(x => x.id === cl.id); if (!c2) return;
@@ -748,11 +743,11 @@
     return ecrire(liste) ? id : null;
   }
   const libres = () => Math.max(0, MAX - lire().liste.length);
-  function supprimer(ids) { const l = lire().liste.filter(x => !ids.includes(x.id)); ecrire(l); if (window.CallItDessin) ids.forEach(id => CallItDessin.garder(id, null)); }
+  function supprimer(ids) { const l = lire().liste.filter(x => !ids.includes(x.id)); oublier(ids); ecrire(l); if (window.CallItDessin) ids.forEach(id => CallItDessin.garder(id, null)); }
   Object.assign(window.CallItClasseurs, { choisirScan, poserScan, feuilleScan, pour, FORMATS, creer, libres, supprimer, ouEst, feuilleRanger });
 
   /* ---------- Gestes ---------- */
-  const ici = () => /^#\/classeurs(\/|$)/.test(location.hash);
+  const ici = () => /^#\/classeurs(\/|$)/.test(ADR.hash);
   const redessine = () => render();
   document.addEventListener('click', e => {
     if (!ici()) return;
@@ -790,7 +785,7 @@
     if (t.dataset.mcc) { ed.couleur = t.dataset.mcc; redessine(); return; }
     const a = t.dataset.mc;
     if (a === 'prec' || a === 'suiv') { page += a === 'suiv' ? 1 : -1; redessine(); return; }
-    const clIci = () => { const m = /^#\/classeurs\/([^/?]+)/.exec(location.hash); return m && lire().liste.find(x => x.id === m[1]); };
+    const clIci = () => { const m = /^#\/classeurs\/([^/?]+)/.exec(ADR.hash); return m && lire().liste.find(x => x.id === m[1]); };
     if (a === 'trou') { const cl = clIci(); if (cl) feuilleTrou(cl, +t.dataset.mci); return; }
     if (a === 'idees') { const cl = clIci(); if (cl) feuilleIdees(cl); return; }
     if (a === 'nouveau') { feuilleDepart(); return; }
@@ -801,7 +796,7 @@
       const g = ideeCollection(); if (!g || g.id !== t.dataset.v) return;
       const l = lire().liste; if (l.length >= MAX) return;
       const cl = { id: 'm' + Date.now().toString(36), nom: String(g.nom).slice(0, 28), couleur: COULEURS[0][0], format: '3x3', cartes: g.g.slice(0, MAX_CARTES).map(x => String(x.it.id)) };
-      l.push(cl); if (ecrire(l)) location.hash = '#/classeurs/' + cl.id;
+      l.push(cl); if (ecrire(l)) ADR.hash = '#/classeurs/' + cl.id;
       return;
     }
     if (a === 'dessin' || a === 'photos') {
@@ -821,7 +816,7 @@
     if (a === 'non') { edConf = false; redessine(); return; }
     if (a === 'oui') {
       const l = lire().liste.filter(x => x.id !== ed.id);
-      if (ecrire(l)) { const n = ed.nom; if (window.CallItDessin) CallItDessin.garder(ed.id, null); ed = null; location.hash = '#/classeurs'; toast(F('Classeur « {0} » supprimé', n || T('Mon classeur'))); }
+      if (ecrire(l)) { oublier([ed.id]); const n = ed.nom; if (window.CallItDessin) CallItDessin.garder(ed.id, null); ed = null; ADR.hash = '#/classeurs'; toast(F('Classeur « {0} » supprimé', n || T('Mon classeur'))); }
       return;
     }
     if (a === 'ok') {
@@ -842,7 +837,7 @@
       const obj = { id, nom: ed.nom, couleur: ed.couleur, format: ed.format, cartes };
       if (id) { const i = l.findIndex(x => x.id === id); if (i >= 0) l[i] = obj; else return; }
       else { if (l.length >= MAX) return; id = obj.id = 'm' + Date.now().toString(36); l.push(obj); }
-      if (ecrire(l)) { if (window.CallItDessin) CallItDessin.garder(id, ed.dessin); ed = null; pageDe = ''; location.hash = '#/classeurs/' + id; }
+      if (ecrire(l)) { if (window.CallItDessin) CallItDessin.garder(id, ed.dessin); ed = null; pageDe = ''; ADR.hash = '#/classeurs/' + id; }
     }
   });
   document.addEventListener('input', e => {
@@ -865,5 +860,5 @@
     const b = app.querySelector(`[data-mc="${dx < 0 ? 'suiv' : 'prec'}"]`); if (b && !b.disabled) b.click();
   }, { passive: true });
   // en quittant l'éditeur sans enregistrer, le brouillon est oublié
-  addEventListener('hashchange', () => { if (!/^#\/classeurs\/(nouveau|[^/]+\/modifier)/.test(location.hash)) ed = null; });
+  addEventListener('hashchange', () => { if (!/^#\/classeurs\/(nouveau|[^/]+\/modifier)/.test(ADR.hash)) ed = null; });
 })();

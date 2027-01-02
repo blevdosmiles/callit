@@ -645,9 +645,10 @@
      « Vendu » sur la fiche d'un exemplaire : prix de vente d'une carte, quantité, date, frais de vente. L'exemplaire sort de la collection
      et la vente est gardée ici, en euros (prix et prix payé ramenés en euros au moment de la vente), pour que le gain ne bouge plus avec les taux.
      Gain réel d'une vente = (prix de vente × (1 − frais) − prix payé) × quantité ; une vente sans prix payé ne compte pas dans le gain.
-     Gardées sur l'appareil (clé « sold ») : la table des comptes n'accepte pas encore ce type de ligne. */
+     Gardées sur l'appareil (clé « sold ») et dans le compte (app/synchro.js). */
   let soldCol = (load('sold', []) || []).filter(x => x && x.id && x.key && x.price >= 0);
   const saveSold = () => save('sold', soldCol);
+  addEventListener('callit:recu', () => { soldCol = (load('sold', []) || []).filter(x => x && x.id && x.key && x.price >= 0); });
   const numIn = el => { const x = parseFloat(String(el && el.value || '').replace(/\s/g, '').replace(',', '.')); return isFinite(x) ? x : null; };
   const soldNet = s => s.price * (1 - (s.fee || 0) / 100);
   const soldGain = s => (s.paid != null ? (soldNet(s) - s.paid) * (s.qty || 1) : null);
@@ -689,7 +690,7 @@
         if (r.n >= q) { collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); } else it.qty = q - r.n;
         soldCol.unshift(s); saveSold(); saveCol(); recordHistory(); render();
         toastAction(F('Vente notée'), motDefaire(), () => { // remet l'exemplaire tel qu'il était
-          soldCol = soldCol.filter(x => x !== s); saveSold();
+          soldCol = soldCol.filter(x => x.id !== s.id); markDeleted('v:' + s.id, 'suivi'); saveSold();
           const back = JSON.parse(before), cur = collection.find(x => x.id === back.id);
           if (cur) Object.assign(cur, back); else { collection.splice(Math.max(0, Math.min(was, collection.length)), 0, back); deletedIds = deletedIds.filter(x => x.id !== back.id); save('deletedIds', deletedIds); }
           saveCol(); recordHistory(); render();
@@ -719,7 +720,7 @@
     const s = soldCol.find(x => x.id === id); if (!s) return;
     const c = BYKEY.get(s.key);
     ask(F('Annuler la vente de {0} ? La carte revient dans ta collection.', c ? cardName(c) : GI.name), F('Annuler la vente'), () => {
-      soldCol = soldCol.filter(x => x !== s); saveSold();
+      soldCol = soldCol.filter(x => x.id !== s.id); markDeleted('v:' + s.id, 'suivi'); saveSold();
       collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: s.key, lang: s.lang, cond: s.cond, rev: !!s.rev, grader: s.grader, grade: s.grade, qty: s.qty || 1, paid: s.paid, cur: 'EUR', date: '', note: '' });
       saveCol(); recordHistory(); toast(F('Carte remise dans ta collection')); render();
     });

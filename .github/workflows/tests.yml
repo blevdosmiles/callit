@@ -16,6 +16,7 @@ name: Vérifications
 # « Où l'acheter » (Boutique 3D, fiche d'un scellé) : le bon produit dans les titres eBay (ou-acheter.js) et la recherche du serveur, outils/essai_ou_acheter.mjs
 # (sans réseau) ; la boutique publiée correspond à ses sources (outils/boutique-3d/construire.sh --verifier).
 # Les frais de carte par banque dans une autre devise (cloudflare/wise.js, frais-cartes.js) : outils/essai_frais_cartes.mjs (sans réseau).
+# Ce qui suit le compte d'un appareil à l'autre, appli pas à jour comprise (app/synchro.js) : outils/test_synchro.mjs (sans réseau).
 # Les versions figées de boto3 (outils/boto3.txt), dont la mise en ligne a besoin, s'installent.
 on:
   pull_request:
@@ -23,6 +24,9 @@ on:
       - app.js
       - app/**
       - index.html
+      - adresses.js
+      - outils/test_adresses.mjs
+      - outils/test_synchro.mjs
       - outils/recoller.mjs
       - data/cards.json
       - outils/releve_prix.py
@@ -94,8 +98,15 @@ jobs:
             /app
             /app.js
             /index.html
+            /*.js
             outils/recoller.mjs
+            outils/test_adresses.mjs
+            outils/test_synchro.mjs
           sparse-checkout-cone-mode: false
+      - name: Adresses des écrans en anglais, anciens liens acceptés
+        run: node outils/test_adresses.mjs
+      - name: Classeurs, ventes, enchères et collection d'un appareil à l'autre
+        run: node outils/test_synchro.mjs
       - name: Les fichiers de app/ se recollent en un seul app.js, comme à la mise en ligne
         run: node outils/recoller.mjs
   cote:

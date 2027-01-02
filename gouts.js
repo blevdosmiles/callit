@@ -2,7 +2,7 @@
    - data/styles.json : le style de chaque illustration, relevé à l'œil. Une lettre pour le style principal, parfois une deuxième.
    - Une seule carte ne juge pas un style : il faut 3 cartes différentes. Le test montre donc 10 cartes variées, puis 5 autres pour vérifier ce qui a plu.
    - Un style surtout présent dans la collection et les envies remonte un peu.
-   - Les notes restent sur l'appareil. Pokémon seulement.
+   - Les notes sont sur l'appareil et dans le compte (app/synchro.js). Pokémon seulement.
    - #/style/sombre, #/style/pastel… : toutes les cartes d'un style. La fiche d'une carte y mène (onglet Infos), avec un crayon pour proposer
      un autre style ; la proposition part dans « retours », data/styles.json est corrigé à la main ensuite. */
 (function () {
@@ -21,6 +21,7 @@
   const liens = codes => [...codes].map(lien).join(', ');
 
   let notes = load('style', {}); if (!notes || typeof notes !== 'object' || Array.isArray(notes)) notes = {};
+  addEventListener('callit:recu', () => { const n = load('style', {}); if (n && typeof n === 'object' && !Array.isArray(n)) notes = n; });
   let DATA = null, attente = null, serie = null, total = 0, pose = false;
   const charge = () => attente || (attente = fetch('data/styles.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
     if (!d || !d.cartes) { attente = null; return; } // sans réseau : on réessaiera à la prochaine ouverture
@@ -127,7 +128,7 @@
   function vueStyle(st) {
     if (ouvert !== st) { ouvert = st; montre = PAR; }
     const l = Object.keys(DATA.cartes).filter(k => codes(k).includes(st)).map(k => BYKEY.get(k)).filter(c => c && !isHidden(c)).sort(TRI[tri]);
-    window.CallItListe = { page: location.hash, cles: () => l.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
+    window.CallItListe = { page: ADR.hash, cles: () => l.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
     setTimeout(() => { const n = app.querySelector('.gou-st'), a = n && n.querySelector('.on'); if (a) n.scrollLeft = a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; });
     return `<div class="top top-start">${backBtn()}<h1 class="title">${esc(nom(st))}</h1></div>
     <nav class="pad chips scroll gou-st" aria-label="${esc(tr('Styles'))}">${Object.keys(NOMS).sort((a, b) => nom(a).localeCompare(nom(b), UI)).map(k => `<a class="chip${k === st ? ' on' : ''}" href="#/style/${slug(k)}"${k === st ? ' aria-current="page"' : ''}>${esc(nom(k))}</a>`).join('')}</nav>
@@ -158,7 +159,7 @@
     const b = e.target.closest && e.target.closest('[data-gou-note], [data-gou-refaire], [data-gou-plus], [data-gou-avis]'); if (!b) return;
     if (b.hasAttribute('data-gou-plus')) { montre += PAR; render(true); return; }
     if (b.hasAttribute('data-gou-avis')) { corriger(b.dataset.gouAvis); return; }
-    if (b.hasAttribute('data-gou-refaire')) { notes = {}; save('style', notes); serie = null; location.hash = '#/style/test'; return; }
+    if (b.hasAttribute('data-gou-refaire')) { notes = {}; save('style', notes); serie = null; ADR.hash = '#/style/test'; return; }
     if (pose || !serie) return;
     const k = serie.find(x => !notes[x]); if (!k) return;
     pose = true; b.classList.add('on');

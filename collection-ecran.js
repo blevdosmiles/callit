@@ -199,7 +199,7 @@
   }
   function listHtml() {
     PLAN = plan(); const P = PLAN;
-    window.CallItListe = { page: location.hash, cles: () => P.out.filter(x => x.r).map(x => x.r.c.key) }; // d'une carte à la suivante (carte-suivante.js)
+    window.CallItListe = { page: ADR.hash, cles: () => P.out.filter(x => x.r).map(x => x.r.c.key) }; // d'une carte à la suivante (carte-suivante.js)
     if (!PLAN.rows.length) {
       const any = V.q || filtCount();
       return `<div class="pad" style="margin-top:16px"><div class="panel stack ce-empty"><b>${esc(any ? F('Aucune carte ne correspond') : F('Aucune carte de ce jeu'))}</b>${V.q ? `<div class="sub">${esc(F('Rien pour « {0} » dans ta collection.', V.q))}</div>` : ''}<div class="row" style="gap:8px;flex-wrap:wrap">${V.q ? `<a class="btn small" href="#/recherche?q=${encodeURIComponent(V.q)}">${esc(F('Chercher « {0} » dans toutes les cartes', V.q))}</a>` : ''}${any ? `<button class="btn small" data-ce="reset">${esc(F('Tout afficher'))}</button>` : ''}</div></div></div>`;
@@ -524,5 +524,5 @@
     reset: () => { V.rows = null; V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; }
   };
   // Les cartes ont pu finir de charger avant ce fichier : on refait alors l'affichage
-  if (DB && S.face && /^#\/collection/.test(location.hash)) render();
+  if (DB && S.face && /^#\/collection/.test(ADR.hash)) render();
 })();

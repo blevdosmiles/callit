@@ -10,9 +10,9 @@
   'use strict';
   if (typeof render !== 'function') return;
 
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isHere = () => DB && S.face && route() === 'vendre';
-  const keyOf = () => decodeURIComponent((location.hash.split('/')[2] || '').split('?')[0]);
+  const keyOf = () => decodeURIComponent((ADR.hash.split('/')[2] || '').split('?')[0]);
   const ebayDom = () => (COUNTRY[S.country] || COUNTRY.FR).ebay;
 
   // Décote par état : règle générale du marché (la cote Cardmarket est surtout faite de cartes NM), affichée comme estimation
@@ -402,9 +402,9 @@
   ecran(function () {
     if (isHere()) {
       const c = BYKEY.get(keyOf());
-      const P = new URLSearchParams(location.hash.split('?')[1] || ''), sur = P.get('sur'), ex = P.get('ex') || ''; // ex : l'exemplaire touché dans « Quelle carte ? »
-      if (sur && surVu !== location.hash) { V.where = sur; saveV(); } // un site inconnu est remis sur eBay dans view()
-      surVu = location.hash;
+      const P = new URLSearchParams(ADR.hash.split('?')[1] || ''), sur = P.get('sur'), ex = P.get('ex') || ''; // ex : l'exemplaire touché dans « Quelle carte ? »
+      if (sur && surVu !== ADR.hash) { V.where = sur; saveV(); } // un site inconnu est remis sur eBay dans view()
+      surVu = ADR.hash;
       GR = c ? gradee(c, ex) : null;
       if (c && c.key + '|' + ex !== lastKey) {
         lastKey = c.key + '|' + ex; step = 1;
@@ -420,7 +420,7 @@
       const r = route(); CH.q = ''; CH.n = 48;
       // Fiche carte : un bouton « Vendre sur eBay » sous « Ajouter à ma collection »
       if (DB && S.face && r === 'carte') {
-        const key = decodeURIComponent((location.hash.split('/')[2] || '').split('?')[0]), btns = app.querySelector('.pad.btns');
+        const key = decodeURIComponent((ADR.hash.split('/')[2] || '').split('?')[0]), btns = app.querySelector('.pad.btns');
         if (BYKEY.get(key) && btns && !app.querySelector('.vd-entry')) btns.insertAdjacentHTML('afterend', `<div class="pad vd-entry" style="margin-top:8px"><a class="linkbtn" href="#/vendre/${encodeURIComponent(key)}">${F('Vendre cette carte (eBay, Vinted, {0})', paList().length ? PA_SITES[paList()[0]][0] : 'Facebook')}</a></div>`);
       }
       // « À grader ? » : créer l'annonce avec les mesures

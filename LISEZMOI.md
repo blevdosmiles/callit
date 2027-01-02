@@ -6,7 +6,10 @@ Aucune installation : ce sont des fichiers statiques, hébergés sur Cloudflare 
 ## Ce qu'il y a dedans
 - `index.html`, `styles.css`, les `*.js` et `*.css` de la racine : l'appli (voir « Plan du code »).
 - `sw.js`, `manifest.webmanifest`, `icons/` : installation sur le téléphone et mode hors connexion.
-- `demarrage.js` : premier script de la page ; lance tout de suite le téléchargement des cartes, met le thème et remet
+- `adresses.js` : adresses des écrans. On voit et on partage l'anglais (`#/binders`), le code garde ses noms français (`#/classeurs`) et lit
+  l'adresse par `ADR.hash`, jamais par `location.hash`. Les anciennes adresses marchent toujours. Nouvel écran : ajouter son mot dans ce
+  fichier. Contrôle : `node outils/test_adresses.mjs`.
+- `demarrage.js` : premier script de la page, juste après ; lance tout de suite le téléchargement des cartes, met le thème et remet
   l'accueil de la dernière visite le temps que les cartes soient prêtes (voir « Ouverture rapide »).
 - `polices/` : la police de l'appli, Fraunces (Geist n'y reste que pour les mails déjà envoyés ; licence SIL OFL), servies par le site lui-même (`outils/polices.py`).
 - `data/cards.json` : environ 50 000 cartes (TCGdex + guide de prix public Cardmarket). Ses prix datent du jour où la base a été faite.
@@ -25,7 +28,7 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 | Départ de l'appli, et quel écran montrer | `app.js` |
 | Le socle : réglages gardés, jeux, cartes, prix, noms, raretés, images | `app/reglages.js`, `app/jeux.js`, `app/base.js`, `app/prix.js`, `app/noms.js`, `app/raretes.js`, `app/images.js` |
 | Outils de tous les écrans : morceaux d'écran, fenêtres, boutons, passage d'un écran à l'autre | `app/morceaux.js`, `app/fenetres.js`, `app/actions.js`, `app/transitions.js` |
-| Compte, réglages, pages de texte | `app/compte.js`, `app/ecran-reglages.js`, `app/pages-texte.js`, `app/statistiques.js`, `app/testeur.js`, `app/retours.js` |
+| Compte, réglages, pages de texte | `app/compte.js`, `app/synchro.js` (ce qui suit le compte d'un appareil à l'autre), `app/ecran-reglages.js`, `app/pages-texte.js`, `app/statistiques.js`, `app/testeur.js`, `app/retours.js` |
 | Traductions | `i18n.js` |
 | Ouverture, mises à jour, mesures de visite | `demarrage.js`, `attente-max.js`, `logo-anime.js`, `maj.js`, `sw.js`, `stats.js`, `partage-fichiers.js` (envoyer une image ou un fichier depuis l’appli du téléphone) |
 | Éléments communs : onglets qui glissent, menus de choix, barre du haut, crédits, « Nous écrire » | `onglets.js`, `gestes-pictos.js` (les pictos jouent quand on les touche), `choix.js`, `barre-haut.js`, `credits.js`, `nous-ecrire.js` |
@@ -48,6 +51,8 @@ Règles pour que ça reste rangé :
 - `app/`, `app.js` et `i18n.js` déclarent des noms que tous les autres lisent : un nom n'y existe qu'une fois. Chaque autre fichier garde les siens pour lui et ne partage qu'un
   objet, `window.CallItXxx`. Chercher le nom partout avant d'en ajouter un : deux fichiers qui prennent le même s'effacent l'un l'autre.
 - Une nouvelle fonction va dans le fichier de `app/` qui traite son sujet. Un nouveau fichier de `app/` s'ajoute dans `index.html`, avant `app.js`.
+- Ce que le membre range ou choisit suit son compte (`app/synchro.js`, tables `collection_items` et `compte_donnees`). Supprimer une ligne = appeler aussi
+  `markDeleted(id, sorte)`, sinon elle revient de l'autre appareil ; une nouvelle clé à faire suivre s'ajoute dans `SY_DOCS`. `node outils/test_synchro.mjs`.
 - À la mise en ligne, `outils/recoller.mjs` remet `app/` et `app.js` dans un seul fichier : le site n'a rien de plus à charger.
 - Avant de supprimer une fonction, chercher aussi son nom entre guillemets : `colExtra('nom')` appelle `CallItCollection.nom`,
   `revExtra('nom')` appelle `CallItRevenus.nom`. Un `window.CallItXxx` peut aussi servir seulement à dire « cet écran existe ».
