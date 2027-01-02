@@ -65,7 +65,7 @@
   const unite = w => Math.max(1, Math.round(w / 24));
   const vignette = (w, h, p) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); p.forEach((q, i) => { if (q) { x.fillStyle = q; x.fillRect(i % w, (i / w) | 0, 1, 1); } }); return c.toDataURL('image/png'); };
   const CH = '0123456789abcdefghijklmnopqrstuvwxyz';
-  const cleD = () => 'callit-classeurs-dessins' + (typeof GAME === 'string' && GAME !== 'pkm' ? '-' + GAME : '');
+  const cleD = (g = GAME) => 'callit-classeurs-dessins' + (g && g !== 'pkm' ? '-' + g : '');
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
   const e = s => (typeof esc === 'function' ? esc(s) : String(s));
 
@@ -76,16 +76,16 @@
   const PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
   const valide = d => d && (d.photo === undefined || (typeof d.photo === 'string' && d.photo.length < 400000 && PHOTO.test(d.photo))) && (d.photos === undefined || P().valide(d.photos)) && (d.pos === undefined || POS.includes(d.pos)) && Number.isInteger(d.w) && Number.isInteger(d.h) && GRILLES.some(([w, h]) => w === d.w && h === d.h)
     && Array.isArray(d.cols) && d.cols.length <= 35 && d.cols.every(c => /^#[0-9a-f]{6}$/i.test(c)) && typeof d.p === 'string' && d.p.length === d.w * d.h;
-  function tous() { try { const o = JSON.parse(localStorage.getItem(cleD()) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (er) { return {}; } }
+  function tous(g) { try { const o = JSON.parse(localStorage.getItem(cleD(g)) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (er) { return {}; } }
   const lire = id => { const d = tous()[id]; return valide(d) ? d : null; };
-  function garder(id, d) {
-    const o = tous(), avant = o[id]; if (d && valide(d) && (photosDe(d).length || /[1-9a-z]/.test(d.p))) o[id] = d; else delete o[id];
+  function garder(id, d, g, recu) { // recu : vient du compte, à garder sans bruit
+    const o = tous(g), avant = o[id]; if (d && valide(d) && (photosDe(d).length || /[1-9a-z]/.test(d.p))) o[id] = d; else delete o[id];
     try {
       if (o[id] && photosDe(d).length) { // il doit rester de la place pour le reste de l'appli
-        let n = JSON.stringify(o).length; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== cleD()) n += k.length + (localStorage.getItem(k) || '').length; }
+        let n = JSON.stringify(o).length; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== cleD(g)) n += k.length + (localStorage.getItem(k) || '').length; }
         if (n > PLACE && JSON.stringify(d).length > JSON.stringify(avant || '').length) throw new Error('place');
       }
-      localStorage.setItem(cleD(), JSON.stringify(o)); return true; } catch (er) { if (typeof toast === 'function') toast(T('Plus de place sur cet appareil pour la photo de couverture.')); return false; }
+      localStorage.setItem(cleD(g), JSON.stringify(o)); if (!recu) { if (avant && !o[id]) markDeleted('d:' + (g || GAME) + ':' + id, 'suivi'); synchroBientot(); } return true; } catch (er) { if (!recu && typeof toast === 'function') toast(T('Plus de place sur cet appareil pour la photo de couverture.')); return false; }
   }
   const cache = new Map();
   function image(d) { // les cases seulement (les photos : CallItPhotos.html)
@@ -550,5 +550,6 @@
     const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'callit-classeur.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
 
-  window.CallItDessin = { ouvrir, image, lire, garder, valide, partager, imagePartage, lireImage, avecPhoto, html };
+  const suivi = { lire: g => Object.fromEntries(Object.entries(tous(g)).filter(([, d]) => valide(d))), garder: (g, id, d) => !(d && !valide(d)) && garder(id, d, g, true) }; // app/synchro.js
+  window.CallItDessin = { suivi, ouvrir, image, lire, garder, valide, partager, imagePartage, lireImage, avecPhoto, html };
 })();

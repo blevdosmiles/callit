@@ -42,6 +42,7 @@
   let favs = load('favs', {});
   const myFavs = () => (Array.isArray(favs[GAME]) ? favs[GAME] : []);
   const saveFavs = () => save('favs', favs);
+  addEventListener('callit:recu', () => { favs = load('favs', {}); });
   const favId = f => f.t + ':' + norm(String(f.v));
   const isFav = f => myFavs().some(x => favId(x) === favId(f));
 

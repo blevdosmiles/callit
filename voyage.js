@@ -58,6 +58,7 @@
   let marks = load('boutiques', {});         // { id: { tags: [], visited: 'AAAA-MM-JJ', snap: {…} } }
   if (!marks || typeof marks !== 'object' || Array.isArray(marks)) marks = {};
   const saveMarks = () => save('boutiques', marks);
+  addEventListener('callit:recu', () => { const m = load('boutiques', {}); marks = m && typeof m === 'object' && !Array.isArray(m) ? m : {}; });
   let cache = load('voyageCache', {});       // { clé: { at, list } }
   if (!cache || typeof cache !== 'object' || Array.isArray(cache)) cache = {};
 
@@ -680,7 +681,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     ${s.curatedOnly ? '' : reviews(s)}
     <div class="sect"><h2 class="h2">Mon avis</h2></div>
     <div class="pad"><div class="chips wrap">${TAGS.filter(t => t.user).map(t => `<button class="chip ${(m.tags || []).includes(t.id) ? 'on' : ''}" data-act="vytag" data-id="${esc(s.id)}" data-v="${t.id}" aria-pressed="${(m.tags || []).includes(t.id)}">${esc(t.label)}</button>`).join('')}</div>
-    ${s.curatedOnly ? '<p class="small">Tes étiquettes restent sur ton appareil.</p>' : `<p class="small">Tes étiquettes sont partagées avec les autres collectionneurs, sans ton nom.</p>${writeBox(s)}`}
+    ${s.curatedOnly ? (me ? '' : '<p class="small">Tes étiquettes restent sur ton appareil.</p>') : `<p class="small">Tes étiquettes sont partagées avec les autres collectionneurs, sans ton nom.</p>${writeBox(s)}`}
     <button class="btn ${m.visited ? '' : 'primary'}" data-act="vystamp" data-id="${esc(s.id)}" style="margin-top:6px">${STAMP}&nbsp; ${m.visited ? esc(F('Tamponnée le {0} (retirer)', fdateShort(m.visited))) : esc(tr('Tamponner mon passeport'))}</button></div>
     <p class="pad small" style="margin-top:18px">Tu tiens cette boutique ? Écris-nous à <a href="mailto:request@callitcards.com">request@callitcards.com</a> pour compléter sa fiche.</p>
     ${!s.curatedOnly ? (s.src === 'ov' ? '<p class="pad small">Données : <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (licence CDLA Permissive 2.0).</p>' : '<p class="pad small">Données : © les contributeurs d’' + (UI === 'fr' ? '' : ' ') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL).</p>') : ''}${tabs('')}`;
