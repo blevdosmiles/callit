@@ -40,22 +40,40 @@
   /* La réglette : la courbure des deux bords d'en face, en mm, 0 au centre (« un peu vers la gauche, un peu vers la droite »). À gauche les bords rentrent, à droite ils
      ressortent. Les bouts ne bougent pas, seul le milieu ; le cadre, imprimé sur la même carte, prend la même courbe. */
   const AXES = new Map(); // photo : les deux bords qui se courbent le plus, et si la carte est signalée
-  const axe = () => { if (!AXES.has(CTR.img)) { const c = BORD.map(creux), d = courbee(c), v = Math.abs(c[0] + c[1]), h = Math.abs(c[2] + c[3]); AXES.set(CTR.img, { b: v >= h ? [0, 3] : [4, 7], avis: !!d }); } return AXES.get(CTR.img); };
+  const axe = () => { if (!AXES.has(CTR.img)) { const c = BORD.map(creux), d = courbee(c), v = Math.abs(c[0] + c[1]), h = Math.abs(c[2] + c[3]); AXES.set(CTR.img, { b: v >= h ? [0, 3] : [4, 7], avis: !!d, travers: Math.abs(tourne(pentes())) / DEG * taille()[1] >= PENCHE }); AXES.get(CTR.img).penche = AXES.get(CTR.img).travers; } return AXES.get(CTR.img); };
   const courbure = () => { const { b } = axe(); return -(creux(b[0]) + creux(b[1])) / 2; };
   function creuse(m) {
     const d = courbure() - m; axe().b.forEach(b => { const k = d / mm(b) * (b === 0 || b === 4 ? 1 : -1); [b, b < 2 || b === 4 ? b + 1 : b - 1].forEach(i => { const o = trait(i); o.p[2] += k; CTR.L[i] = moyenne(pose(o)); }); });
   }
+  /* Imprimée (ou coupée) de travers (02/01/2027, sa question) : tout le dessin a tourné, les quatre côtés du cadre penchent donc du même angle, dans le même sens, par
+     rapport au bord de la carte. Un côté mal lu penche seul. p : pente du cadre moins celle du bord, en mm, [gauche, droite, haut, bas], null si pas lu ; rend l'angle en degrés, 0 sinon.
+     Banc du 02/01/2027, 62 photos : 2 cartes, 0,2 et 0,4 degré ; les autres côtés penchent de 0,1 mm en général, chacun dans son sens. */
+  const CADRES = [[1, 0], [2, 3], [5, 4], [6, 7]], DEG = 180 / Math.PI;
+  const pente = (a, v) => a / DEG * taille()[v ? 1 : 0] / 2 / R * (v ? -1 : 1); // un angle, en pente d'un trait (mm, du milieu au bout) ; v : trait vertical
+  function tourne(p) {
+    const t = p.map((v, k) => v == null ? null : v / pente(1, k < 2)).filter(v => v != null); if (t.length < 3) return 0;
+    const s = Math.sign(t.reduce((a, b) => a + b, 0)), bons = t.filter(v => v * s >= 0.1); if (bons.length < 3 || t.some(v => v * s < 0)) return 0;
+    return Math.max(...bons) - Math.min(...bons) <= 0.35 ? bons.reduce((a, b) => a + b, 0) / bons.length : 0;
+  }
+  /* Un cadre de travers reste droit, il penche : la barre devient alors « Inclinaison » et fait pivoter les quatre côtés d'un bloc, autour de leur milieu. Le centrage, lui, ne
+     change pas. En mm : ce qu'une bordure gagne ou perd du haut au bas, positif quand le dessin penche vers la droite. Moins de 0,4 mm : on ne dit rien. */
+  const PENCHE = 0.4, pentes = () => CADRES.map(([c, b]) => arc(trait(c)).b * mm(c) - arc(trait(b)).b * mm(b));
+  const inclinaison = () => pentes().reduce((t, p, k) => t + p / pente(1, k < 2), 0) / 4 / DEG * taille()[1];
+  function incline(m) { const d = (m - inclinaison()) / taille()[1] * DEG; CADRES.forEach(([c], k) => { const o = trait(c), e = pente(d, k < 2) / mm(c); o.p = o.p.map((v, n) => v + e * X(T[n])); }); }
   const nb = m => (m < -0.049 ? '−' : '') + Math.abs(m).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mm';
   /* Le papier gonfle à l'humidité, pas la couche brillante du devant : trop humide, l'avant se creuse ; trop sèche, il se bombe (hypebeast 2022, pokefolio, starcitygames 2021).
      Un milieu plus loin de l'appareil rapetisse, les bords rentrent ; plus près, ils ressortent. Vue de dos, c'est l'inverse. Un pli donne la même chose : on ne tranche pas. */
   const cause = c => (c < 0) === (CTR.side !== 'verso') ? F('Carte peut-être trop humide, ou pliée') : F('Carte peut-être trop sèche, ou pliée');
   function regle(d) { // mise à jour sur place : refaite, elle échapperait au doigt
-    if (!d.querySelector('input')) d.innerHTML = `<label class="vc-regle"><span>${F('Courbure')}</span><input type="range" min="-${MAXI}" max="${MAXI}" step="0.05"><b class="num"></b></label><span class="vc-avis" role="status"><b></b><span>${F('Refais la photo sous une plaque de verre.')}</span></span>`;
-    const c = courbure(), i = d.querySelector('input'), m = Math.max(MAXI, Math.ceil(Math.abs(c))), p = 50 + c / m * 50; i.max = m; i.min = -m; if (Math.abs(i.value - c) > 0.03) i.value = c;
+    if (!d.querySelector('input')) d.innerHTML = `<div class="vc-barre"><button type="button" class="vc-sens"></button><input type="range" min="-${MAXI}" max="${MAXI}" step="0.05"><b class="num"></b></div><span class="vc-avis" role="status"><b></b><span></span></span>`;
+    const pn = axe().penche, c = pn ? inclinaison() : courbure(), nom = d.querySelector('.vc-sens'), dit = pn ? F('Inclinaison') : F('Courbure'); if (nom.textContent !== dit) { nom.textContent = dit; d.querySelector('input').setAttribute('aria-label', dit); }
+    const i = d.querySelector('input'), m = Math.max(MAXI, Math.ceil(Math.abs(c))), p = 50 + c / m * 50; i.max = m; i.min = -m; if (Math.abs(i.value - c) > 0.03) i.value = c;
     i.style.setProperty('--a', Math.min(50, p) + '%'); i.style.setProperty('--b', Math.max(50, p) + '%'); i.setAttribute('aria-valuetext', nb(c)); d.querySelector('.num').textContent = nb(c);
-    const a = d.querySelector('.vc-avis'), t = a.firstElementChild, x = cause(c); a.hidden = !axe().avis; a.style.visibility = Math.abs(c) >= SEUIL - 0.01 ? '' : 'hidden'; if (t.textContent !== x) t.textContent = x; // sa place est gardée tant que la réglette bouge
+    const a = d.querySelector('.vc-avis'), x = pn ? [F('Impression ou coupe de travers'), F('{0} d’écart du haut au bas', nb(Math.abs(c)))] : [cause(c), F('Refais la photo sous une plaque de verre.')]; const A = axe(); a.hidden = !A.travers && !A.avis; a.style.visibility = (pn ? A.travers : A.avis) && Math.abs(c) >= (pn ? PENCHE : SEUIL) - 0.01 ? '' : 'hidden'; x.forEach((v, k) => { if (a.children[k].textContent !== v) a.children[k].textContent = v; }); // sa place est gardée tant que la réglette bouge
   }
-  document.addEventListener('input', e => { if (!on() || !e.target.closest || !e.target.closest('.vc-regle')) return; creuse(+e.target.value); ctrSoft(); });
+  // Toucher « Courbure » passe à « Inclinaison », et retour : pour pencher le cadre soi-même quand l'appli ne l'a pas vu
+  document.addEventListener('click', e => { if (!on() || !e.target.closest || !e.target.closest('.vc-sens')) return; const A = axe(); A.penche = !A.penche; ctrSoft(); });
+  document.addEventListener('input', e => { if (!on() || !e.target.closest || !e.target.closest('.vc-barre')) return; (axe().penche ? incline : creuse)(+e.target.value); ctrSoft(); });
 
   /* ---------- Les points posés par l'appli (02/01/2027 : « c'est surtout nous qui plaçons les points ») ----------
      Chaque bord est lu en 48 tranches. Dans chacune, les 3 sauts de couleur les plus francs à moins de 1,3 mm du trait ; l'arc gardé est celui sur lequel
@@ -102,8 +120,9 @@
   function propose(im, L) {
     const R = lit(im, L), s = taille(), m = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i < 4 ? (L[3] - L[0]) / s[0] : (L[7] - L[4]) / s[1]);
     const sur = i => R[i] && R[i].n >= 0.85 && R[i].r <= 0.05 && Math.abs(R[i].c) <= 0.7 ? R[i] : null, bord = i => i < 4 ? (i < 2 ? 0 : 3) : i < 6 ? 4 : 7;
+    const tr = tourne(CADRES.map(([c, b]) => R[c] && R[c].n >= 0.7 && sur(b) ? R[c].b - R[b].b : null)), pen = i => pente(tr, i < 4); // carte imprimée de travers : ses cadres penchent pour de vrai
     const arcs = L.map((u, i) => { const b = sur(bord(i)); let r = R[i]; if (i !== bord(i)) { // le cadre : lu s'il suit le bord, sinon il en prend la courbe (texte ou dessin qui débordent)
-      if (!r || r.n < 0.6 || Math.abs(r.c) > 0.5 || !b || Math.abs(r.b - b.b) > 0.25) r = b && { a: b.a, b: 0, c: -b.a * R2 }; } else r = b;
+      if (!r || r.n < 0.6 || Math.abs(r.c) > 0.5 || !b || Math.abs(r.b - b.b - pen(i)) > 0.25) r = b && { a: b.a, b: b.b + pen(i), c: -b.a * R2 }; } else r = b;
       return { p: T.map(t => u + (r ? (r.a * X(t) ** 2 + r.b * X(t) + r.c) * m[i] : 0)) }; });
     const b = BORD.map(i => !!sur(i));
     return { arcs, ok: (b[0] && b[1]) || (b[2] && b[3]), c: courbee([0, 3, 4, 7].map(i => { const r = sur(i); return r ? r.a * (i === 0 || i === 4 ? -1 : 1) : null; })) };
@@ -128,9 +147,11 @@
     const s = svg(lp, 'vc-tr'); s.setAttribute('viewBox', `0 0 ${lp.clientWidth} ${lp.clientHeight}`);
     s.innerHTML = [ib, ic].map(i => `<path class="${cl(i)}" d="${ch(PTS(i, 60).map(q => P(q).join(' ')))}"/>`).join('') + T.map((_, k) => { // l'écart entre le bord et le cadre, à chaque repère
       const a = P(repere(ib, k)), b = P(repere(ic, k)), e = Math.abs(trait(ib).p[k] - trait(ic).p[k]) * mm(ib), x = (+a[0] + +b[0]) / 2, y = (+a[1] + +b[1]) / 2;
-      return `<path class="e" d="M${a.join(' ')}L${b.join(' ')}"/><circle class="b" cx="${a[0]}" cy="${a[1]}" r="4"/><circle class="c" cx="${b[0]}" cy="${b[1]}" r="4"/><text x="${v ? x : x + 8}" y="${v ? y - 8 : y + 5}"${v ? ' text-anchor="middle"' : ''}>${nb(e)}</text>`; }).join('');
+      const g = Math.sign(v ? b[0] - a[0] : b[1] - a[1]) * 6, l = v ? [[a[0] - g, a[1]], [+b[0] + g, b[1]]] : [[a[0], a[1] - g], [b[0], +b[1] + g]]; // le tiret passe un peu les deux traits, comme sur une règle : un rond donnait envie de le déplacer
+      return `<path class="e" d="M${l[0].join(' ')}L${l[1].join(' ')}"/><text x="${v ? x : x + 8}" y="${v ? y - 8 : y + 5}"${v ? ' text-anchor="middle"' : ''}>${nb(e)}</text>`; }).join('');
     if (!w) return; const c = svg(w, 'vc-tr'); c.setAttribute('viewBox', '0 0 100 100'); c.setAttribute('preserveAspectRatio', 'none');
-    c.innerHTML = CTR.L.map((_, i) => `<path class="${cl(i)}" d="${ch(PTS(i, 20).map(q => q.map(x => x.toFixed(3)).join(' ')))}"/>`).join('') + BORD.map(i => T.map((_, k) => `<path class="pt" d="M${repere(i, k).map(x => x.toFixed(3)).join(' ')}h.001"/>`).join('')).join('');
+    c.innerHTML = CTR.L.map((_, i) => `<path class="${cl(i)}" d="${ch(PTS(i, 20).map(q => q.map(x => x.toFixed(3)).join(' ')))}"/>`).join('') + // les cinq endroits mesurés de chaque côté : un tiret du bord au cadre, comme les graduations d'une règle
+      [[0, 1], [3, 2], [4, 5], [7, 6]].map(([b, q]) => T.map((_, k) => `<path class="pt" d="M${[repere(b, k), repere(q, k)].map(x => x.map(z => z.toFixed(3)).join(' ')).join('L')}"/>`).join('')).join('');
   }
 
   /* Chaque photo est regardée une fois, traits posés, et les traits suivent le bord qu'elle montre, courbé ou non (« la courbure, elle est naturellement calculée »,
