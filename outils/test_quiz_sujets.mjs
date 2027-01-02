@@ -47,13 +47,19 @@ t = await blocDe('quizserie'); dit('puis un set', t.includes(f.b.split(/:\s/)[1]
 await page.reload(); dit('gardé après rechargement', await blocDe('quizserie') === t);
 await page.click('.j-quizserie [data-acpa="sujet"]'); await finir(); await page.click('[data-qz="sujetsuivant"]'); await page.waitForSelector('.qz-q');
 const der = await page.evaluate(() => __P().sujet); dit('puis un autre Pokémon, lancé depuis la fin', der.type === 'dex' && der.id !== b1.id, JSON.stringify(der));
-const k = [q1, q1b, q2, q3].map(q => q.flatMap(x => x.k)); dit('aucune carte ne revient (essai raté compris, niveaux 2 et 3)', !k[1].some(x => k[0].includes(x)) && !k[3].some(x => k[2].includes(x)));
+// Dracaufeu a assez de cartes ; un Pokémon qui en a peu (Giratina) finit par en revoir
+const k = await page.evaluate(() => [1, 1, 2, 3, 3].flatMap(n => CallItQuiz.questionsSujet('dex', '6', n).flatMap(q => q.cartes.map(c => c.key)))); dit('aucune carte ne revient tant qu’il en reste', k.length > 20 && new Set(k).size === k.length, k.length + ' cartes');
 console.log([q1b, q2, q3].map(q => q.map(x => x.t).join(' ')).join(' | '));
 // Le défi du jour : toucher un dessin ouvre sans répondre, toucher un nom répond à la même question
 const defi = async sel => { await page.evaluate(() => { location.hash = '#/'; }); await page.waitForSelector('.acq-vs'); await page.waitForTimeout(700); const noms = await page.$$eval('.acq-q .acj-rs button', l => l.map(b => b.textContent).join()); await page.click(sel); await page.waitForSelector('.qz-q'); await page.waitForTimeout(700); return { ...await etat(), noms }; };
 let d = await defi('.acq-vs .g'); dit('dessin du duel : ouvre sans répondre', d.choisi === -1 && d.n === 0);
 await page.evaluate(() => { location.hash = '#/'; }); await page.waitForSelector('.acq-vs'); await photo('9-duel', '.acq-q');
 d = await defi('.acq-q .acj-rs button:nth-child(2)'); dit('nom du duel : répond', d.choisi === 1 && d.n === 1 && d.r === d.noms, JSON.stringify(d)); await photo('10-duel-reponse');
+// Un geste de carte par question : répondre en plein mouvement ne le coupe pas, et rien ne reste posé sur la carte ensuite
+const gestes = {}; for (let n = 0; n < 9; n++) { await page.evaluate(() => [...document.querySelectorAll('[data-qz="suivante"]')].find(x => x.offsetParent).click()); const i = n + 1; await page.waitForFunction(i => __P().i === i && !__P().passe, i); await page.waitForTimeout(420);
+  const m = () => page.evaluate(() => document.querySelector('.qz-q').getAnimations({ subtree: true }).filter(a => !a.animationName && !a.transitionProperty).length); const ty = await page.evaluate(() => __P().qs[__P().i].t), a = await m();
+  await page.evaluate(() => document.querySelector('[data-qz="rep"]').click()); const c = await m(); await page.waitForTimeout(1600); gestes[ty] = a > 0 && c > 0 && await page.evaluate(() => !document.querySelector('.qz-dos') && __P().choisi === 0 && !document.querySelector('.qz-q').getAnimations({ subtree: true }).some(a => a.playState === 'running' && !a.animationName && a.effect.getTiming().iterations === 1)); }
+dit('un geste par question', Object.entries(gestes).every(([t, v]) => v || t === 'promo' || t === 'anec') && Object.values(gestes).filter(Boolean).length >= 3, JSON.stringify(gestes));
 // Chaque Pokémon, des illustrateurs et des sets : 5 questions à chaque niveau ?
 const courts = await page.evaluate(async () => { const o = []; for (const [t, ids] of [['dex', SCAN_STARS], ['ill', topArtists().slice(0, 15).map(a => a.i)], ['set', CallItQuiz.series().map(i => DB.sets[i].id)]]) for (const id of ids) for (const n of [1, 2, 3]) { localStorage.setItem('callit.v1.quizSujets', JSON.stringify({ pkm: { [t + ':' + (t === 'ill' ? DB.ills[id] : id)]: [n - 1, 1] } })); const q = CallItQuiz.questionsSujet(t, String(id), n); if (q.length < 5) o.push(t + ' ' + id + ' n' + n + ' : ' + q.length); } return o; });
 dit('5 questions partout', !courts.length, courts.join(', '));
