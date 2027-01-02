@@ -80,10 +80,12 @@
   // la ligne « Couverture » du formulaire : pixel art et/ou photo telle quelle (le dessin se pose sur la photo)
   function couvRang() {
     const d = ed.dessin, px = !!(d && CallItDessin.image(d)), ph = !!(d && CallItPhotos.de(d).length);
-    const dessinBtn = `<button type="button" class="btn small" data-mc="dessin">${esc(T(px ? 'Modifier le dessin' : ph ? 'Dessiner dessus' : 'Dessiner en pixel art'))}</button>`;
-    const photoBtn = ph ? `<button type="button" class="btn small" data-mc="photos">${esc(T('Modifier les photos'))}</button>` : `<label class="btn small mc-photo">${esc(T('Mettre une photo'))}<input type="file" accept="image/*" data-mc-photo></label>`;
-    const fin = d ? `<button type="button" class="iconbtn mc-partage" data-mc="partager" aria-label="${esc(T('Partager la couverture'))}" title="${esc(T('Partager la couverture'))}">${icon('share')}</button><button type="button" class="mc-lien-suppr" data-mc="sansdessin">${esc(T(px && ph ? 'Tout retirer' : 'Retirer'))}</button>` : '';
-    return `<div class="mc-rang"><span class="mc-lab">${esc(T('Couverture'))}</span>${dessinBtn}${photoBtn}${fin}</div>`;
+    // mots courts : la ligne entière tient sur un téléphone, dans les cinq langues (demande du 02/01/2027) ; la phrase complète est lue à voix haute
+    const tDessin = esc(T(px ? 'Modifier le dessin' : ph ? 'Dessiner dessus' : 'Dessiner en pixel art')), tPhoto = esc(T(ph ? 'Modifier les photos' : 'Mettre une photo'));
+    const dessinBtn = `<button type="button" class="btn small" data-mc="dessin" aria-label="${tDessin}" title="${tDessin}">${esc(T('Dessin'))}</button>`;
+    const photoBtn = ph ? `<button type="button" class="btn small" data-mc="photos" aria-label="${tPhoto}" title="${tPhoto}">${esc(T('Photos'))}</button>` : `<label class="btn small mc-photo" title="${tPhoto}">${esc(T('Photo'))}<input type="file" accept="image/*" data-mc-photo aria-label="${tPhoto}"></label>`;
+    const fin = d ? `<button type="button" class="iconbtn mc-partage" data-mc="couv-plus" aria-haspopup="dialog" aria-label="${esc(T('Plus d’options'))}" title="${esc(T('Plus d’options'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>` : '';
+    return `<div class="mc-rang mc-couv"><span class="mc-lab">${esc(T('Couverture'))}</span>${dessinBtn}${photoBtn}${fin}</div>`;
   }
 
   // la couverture : son dessin en pixel art s'il y en a un (classeurs-dessin.js), sinon sa première carte en fenêtre
@@ -821,14 +823,14 @@
       const moi = ed; CallItDessin.ouvrir(ed.dessin, ed.couleur, a).then(d => { if (d === undefined || ed !== moi) return; ed.dessin = d; redessine(); });
       return;
     }
-    if (a === 'sansdessin') { ed.dessin = null; redessine(); return; }
-    if (a === 'menu-partage') { const cl = lire().liste.find(x => x.id === t.dataset.mcpid); if (cl) menuPartage(cl); return; }
-    if (a === 'partager') {
-      const cl = t.dataset.mcpid ? lire().liste.find(x => x.id === t.dataset.mcpid) : ed; if (!cl) return;
-      const d = t.dataset.mcpid ? CallItDessin.lire(cl.id) : ed.dessin;
-      const nom = document.getElementById('mc-nom'); CallItDessin.partager(d, (nom ? nom.value.trim() : cl.nom) || T('Mon classeur'), cl.couleur);
+    if (a === 'couv-plus') {
+      feuilleActions(T('Couverture'), [['part', 'share', T('Partager')], ['non', 'bin', T('Retirer'), 1]], v => {
+        if (!ed) return; if (v === 'non') { ed.dessin = null; redessine(); return; }
+        const nom = document.getElementById('mc-nom'); CallItDessin.partager(ed.dessin, (nom ? nom.value.trim() : ed.nom) || T('Mon classeur'), ed.couleur);
+      });
       return;
     }
+    if (a === 'menu-partage') { const cl = lire().liste.find(x => x.id === t.dataset.mcpid); if (cl) menuPartage(cl); return; }
     if (a === 'suppr') { edConf = true; redessine(); return; }
     if (a === 'non') { edConf = false; redessine(); return; }
     if (a === 'oui') {
