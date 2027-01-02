@@ -58,6 +58,17 @@
       window.goatcounter.count({ path: nom, title: '', event: true });
     } catch (e) { /* rien */ }
   };
+  /* Par où la personne est arrivée, en un seul mot (02/01/2027, demandé) : lu une fois à l'ouverture, pour compter les nouveaux comptes
+     par provenance (app/compte.js). Jamais l'adresse de la page d'où elle vient. */
+  window.CallItOrigine = (function () {
+    if (window.CallItNatif) return 'appli';
+    const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase();
+    let h = ''; try { h = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { /* rien */ }
+    if (ref === 'lien-analyse') return 'lien';
+    const t = /^fb-/.test(ref) ? 'facebook' : h;
+    for (const [n, r] of [['facebook', /facebook|messenger|^fb\.me$/], ['instagram', /instagram/], ['google', /google/], ['recherche', /bing|duckduckgo|ecosia|qwant|yahoo/], ['youtube', /youtu/], ['tiktok', /tiktok/]]) if (r.test(t)) return n;
+    return !h ? 'direct' : h === location.hostname ? 'site' : 'autre';
+  })();
   // Premier écran : un peu après le chargement, une fois le lien de connexion éventuel effacé de l'adresse
   // (dans l'appli téléphone, les scripts arrivent après « load » : il n'y était jamais compté)
   const premier = () => setTimeout(count, 1500);

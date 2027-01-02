@@ -18,7 +18,7 @@ async function supa() {
   let vu = ''; // la personne pour qui l'écran a été dessiné en dernier
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { save('dejaCompte', true); syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); codeOublie(); setTimeout(testerSuit, 0); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
+    if (me && !was) { save('dejaCompte', true); syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); inscritCompte(); codeOublie(); setTimeout(testerSuit, 0); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
       const ret = document.querySelector('dialog .cpt-code') ? '' : load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (ADR.hash !== ret) ADR.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
@@ -91,15 +91,22 @@ async function sendMagicLink(email, connecter) {
   const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI, ...(load('lienAttente', '') ? { garder: load('lienAttente', '') } : {}) } } });
   if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { codeOublie(); acctInconnu = email; return 'inconnu'; }
   // Même adresse redonnée dans la minute : le code déjà reçu marche encore, on montre où le taper au lieu de bloquer (02/01/2027)
-  if (error && /after \d+ sec/i.test(error.message || '') && codePour() !== email) { save('codeAttente', { e: email, t: Date.now() }); acctInconnu = ''; return 'deja'; }
+  if (error && /after \d+ sec/i.test(error.message || '') && codePour() !== email) { save('codeAttente', { e: email, t: Date.now(), o: window.CallItOrigine || '' }); acctInconnu = ''; return 'deja'; }
   if (error) { const n = error.status || 0; return /after \d+ sec/i.test(error.message || '') ? 'attends' : !n ? 'hors' : n === 429 || n >= 500 ? 'plein' : 'rate'; }
-  save('codeAttente', { e: email, t: Date.now() }); acctInconnu = ''; if (/^#\/stats/.test(ADR.hash)) save('retourConnexion', '#/stats'); return '';
+  save('codeAttente', { e: email, t: Date.now(), o: window.CallItOrigine || '' }); acctInconnu = ''; if (/^#\/stats/.test(ADR.hash)) save('retourConnexion', '#/stats'); return '';
 }
 /* Code reçu par e-mail (31/12/2026 : « se connecter sans quitter l'écran et valider son compte également sans ») : on le tape là où on
    l'a demandé, dans Réglages ou dans la feuille posée sur la page (feuilleCompte, social.js). Le bouton de l'e-mail marche toujours.
    L'adresse est gardée une heure, comme le code : la page peut être rechargée pendant qu'on lit ses e-mails. */
 const codePour = () => { const a = me ? null : load('codeAttente', null); return a && Date.now() - a.t < 36e5 ? a.e : ''; };
 const codeOublie = () => { codeTape = ''; if (load('codeAttente', null)) save('codeAttente', null); };
+// D'où vient un nouveau compte (02/01/2027, demandé) : un compteur anonyme par provenance (« inscription/facebook »), compté une fois l'adresse
+// prouvée, sans rien noter sur le compte. La provenance (stats.js) attend avec le code : la page peut être rechargée entre-temps.
+function inscritCompte() {
+  const a = load('codeAttente', null);
+  if (!a || !me || estExamen(a.e) || !(Date.now() - Date.parse(me.created_at) < 36e5) || !window.CallItEtape) return;
+  CallItEtape('inscription/' + (a.o || 'inconnue'));
+}
 let codeTape = ''; // chiffres déjà tapés : gardés si l'écran est redessiné
 const CODE_LONG = 8; // chiffres du code (Supabase, « Email OTP length ») : tapé ou collé en entier, il part sans toucher le bouton
 document.addEventListener('input', e => {
