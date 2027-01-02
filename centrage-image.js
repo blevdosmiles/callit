@@ -61,10 +61,10 @@
       g.beginPath(); g.rect(X, Yc, w, h); g.rect(px(1), py(5), px(2) - px(1), py(6) - py(5)); g.clip('evenodd');
       g.fillStyle = 'rgba(31,163,92,.16)'; g.fillRect(X, Yc, w, h); g.strokeStyle = clair ? 'rgba(6,84,44,.6)' : 'rgba(110,235,165,.6)'; g.lineWidth = 1.5; g.beginPath();
       for (let d = -h; d < w; d += 11) { g.moveTo(X + d, Yc + h); g.lineTo(X + d + h, Yc); } g.stroke(); g.restore();
-      // Les 8 traits, fins et pleins, qui dépassent un peu comme sur un plan
-      const dep = 14; L.forEach((v, j) => { const bord = j % 4 === 0 || j % 4 === 3, p = j < 4 ? px(j) : py(j);
+      // Les 8 traits, fins et en pointillé comme dans l'appli (styles.css, .ctr-line), qui dépassent un peu comme sur un plan
+      const dep = 14; g.setLineDash([14, 8]); L.forEach((v, j) => { const bord = j % 4 === 0 || j % 4 === 3, p = j < 4 ? px(j) : py(j);
         const trace = () => { g.beginPath(); if (j < 4) { g.moveTo(p, Yc - dep); g.lineTo(p, Yc + h + dep); } else { g.moveTo(X - dep, p); g.lineTo(X + w + dep, p); } g.stroke(); };
-        g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; trace(); g.strokeStyle = bord ? '#fff' : '#3fe08a'; g.lineWidth = 2; trace(); });
+        g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; trace(); g.strokeStyle = bord ? '#fff' : '#3fe08a'; g.lineWidth = 2; trace(); }); g.setLineDash([]);
       // La largeur de chaque bordure, à côté d'elle
       const M = mm(L); g.fillStyle = '#fff'; g.font = `600 28px ${sans}`;
       g.fillText(n1(M.t), cx, Yc - 22); g.fillText(n1(M.b), cx, Yc + h + 40);
