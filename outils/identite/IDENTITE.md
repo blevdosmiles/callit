@@ -128,7 +128,8 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 |---|---|---|
 | Toucher quelque chose dans la page qui ouvre un écran | l'écran s'avance depuis le doigt, 0,26 s ; « Retour » le renvoie au même endroit, la page d'avant n'a pas bougé | `.vt-ouvre`, app/transitions.js |
 | Toucher une page du menu ☰ | le menu se referme, la page est déjà dessous, 0,24 s | `.vt-menu` |
-| Toucher une carte | l'image vole jusqu'à la fiche, 0,64 s, puis tourne | `.vt-fiche` |
+| Toucher une carte | l'image vole jusqu'à la fiche, 0,64 s, puis tourne. Au retour, la carte seule redescend dans la liste, jamais son prix (02/01/2027, « de trop ») | `.vt-fiche` |
+| Glisser d'une carte à la suivante | tout le rang part d'un seul bloc dès que le doigt se lève, 0,4 s, sans jamais revenir en arrière ; le travail lourd attend la fin | `part()`, fiche-3d.js |
 | Barre du bas | fondu du nouveau **sur** l'ancien resté opaque, 0,2 s, barre immobile | `.vt-onglet` |
 | Cartes / Scellés | le même fondu, seulement sous la rangée des boutons | `.vt-type` |
 | Onglets dans une page | la pastille glisse, les cartes se retournent sur place ; rien ne part sur le côté | `onglets.js`, rien à écrire |
@@ -149,6 +150,7 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 ## Déjà refusé : ne pas reproposer
 - En mode sombre (01/01/2027) : un fond brun, cannelle ou mousse ; une lueur seulement dans les angles ; un dégradé vert flou, entier ou en morceaux (« on dirait des taches »). Un bloc laisse à peine deviner la nébuleuse ; une fenêtre, un menu ou une pastille posés par-dessus ont un fond plein.
 - Une carte qui apparaît en fondu ou en transparence ; un flash ou un voile blanc ou noir entre deux écrans, ni un voile sombre qui se lève sur une image (02/01/2027) ; un contenu qui glisse sur le côté entre deux onglets.
+- Un réglage qui n'a rien à changer : « Masquer les pics » ne se montre que s'il y a un pic (02/01/2027).
 - Un bouton qui rétrécit sous le doigt ; un effet sur ce qui n'a pas changé ; un mouvement en étapes hachées.
 - Textes d'aide évidents (« touche + pour l'ajouter »), sous-titres gris sous les titres, étiquettes en majuscules, mots techniques ou « IA ».
 - Listes et sélecteurs du téléphone laissés bruts ; boutons ovales ou à coins carrés ; menus en plus alors qu'une ligne suffit.
