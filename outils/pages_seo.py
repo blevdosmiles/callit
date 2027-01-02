@@ -12,7 +12,7 @@ et sitemap.xml (index) + sitemaps/<langue>-<n>.xml.
 Les fiches des cartes ont la cote du jour où elles sont faites (chaque lundi), avec la date écrite à côté. Une page n'est réécrite que si son contenu change.
 Usage : python3 outils/pages_seo.py   (lancé chaque lundi par .github/workflows/pages_seo.yml)
 """
-import html, json, os, re, shutil, sys, unicodedata, urllib.parse
+import html, json, os, re, shutil, subprocess, sys, unicodedata, urllib.parse
 from collections import Counter, defaultdict
 
 SITE = 'https://callitcards.com'
@@ -758,7 +758,7 @@ def marque(html):
     return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', '<span class="mq">Call<span class="it">It!</span></span>') + '<', html[i:])
 
 
-def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False, noindex=False):
+def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False, noindex=False, appli='/'):
     """light=True : pages des cartes (100 000 pages), en-tête réduit pour rester sous la limite de 1 Go de GitHub Pages."""
     t = T[l]
     lds = ([crumbs_ld(crumbs)] if crumbs and not light else []) + (ld or [])
@@ -798,7 +798,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {ldtxt}
 </head>
 <body>
-<header><a class="logo" href="/{l}/" aria-label="CallIt!">Call<span>It!</span></a>{hdr}{phrase_entete(l)}<a class="cta" href="/">{e(t['openapp'])}</a></header>
+<header><a class="logo" href="/{l}/" aria-label="CallIt!">Call<span>It!</span></a>{hdr}{phrase_entete(l)}<a class="cta" href="{appli}">{e(t['openapp'])}</a></header>
 <main>
 {nav}
 {body}
@@ -892,19 +892,17 @@ def date_cote(l):
     return date_longue(COTE_JOUR, l) if COTE_JOUR else ''
 
 
-def liste_cartes(ks, l, dans_set=False, h_top='', milieu='', h_liste=''):
-    """Liste des cartes avec, si des cotes existent, les plus chères en images et le tri par numéro (ou date) / cote.
-    Pages des sets : h_top remplace « Les plus chères », milieu (les scellés) se place entre les deux, h_liste titre la liste."""
+def liste_cartes(ks, l, dans_set=False):
+    """Liste des cartes avec, si des cotes existent, les plus chères en images et le tri par numéro (ou date) / cote."""
     t = T[l]
     cotees = sorted((k for k in ks if k.cote), key=lambda k: -k.cote)
     top = [k for k in cotees if img_url(k, l)][:6]
     out = ''
     if top:
-        out += f'<h2>{e(h_top or t["chere"])}</h2><div class="thumbs top">' + ''.join(
+        out += f'<h2>{e(t["chere"])}</h2><div class="thumbs top">' + ''.join(
             f'<a href="{card_path(k, l) if l in k.page_langs else card_path(k, "en")}"><img loading="lazy" src="{e(img_url(k, l))}" width="120" height="167" '
             f'alt="{e(k.names.get(l) or k.names.get("en") or "")}" onerror="this.remove()"><span class="tn">{e(k.names.get(l) or k.names.get("en") or "")}</span>'
             f'<span class="p">{e(euros(k.cote, l))}</span></a>' for k in top) + '</div>'
-    out += milieu + (f'<h2>{e(h_liste)}</h2>' if h_liste else '')
     tri = ''
     if cotees:
         tri = (f'<p class="tri" hidden>{e(t["tri"])} <button type="button" data-tri="o" aria-pressed="true">{e(t["t_num" if dans_set else "t_date"])}</button>'
@@ -991,27 +989,27 @@ SET_TX = {
                tc='Liste des cartes {set} : top chase et prix | CallIt!',
                d='Liste des cartes Pokémon {set} : numéros, raretés, prix.', d0='Liste des cartes Pokémon {set} : numéros, raretés, illustrateurs.',
                top='Top chase : {name} {num}, {cote}.', sc='Scellés : {x}.',
-               h_top='Top chase : les plus chères', h_sc='Scellés {set}', h_li='Liste des cartes {set}', app='Voir les cartes dans l\'appli'),
+               h_li='Liste des cartes, top chase et prix', h_sc='Scellés {set}'),
     'en': dict(t='{set} card list: {n} Pokémon cards, chase cards and prices | CallIt!', t0='{set} card list: all {n} Pokémon cards | CallIt!',
                tc='{set} card list: chase cards and prices | CallIt!',
                d='{set} Pokémon card list: numbers, rarities, prices.', d0='{set} Pokémon card list: numbers, rarities, illustrators.',
                top='Top chase card: {name} {num}, {cote}.', sc='Sealed: {x}.',
-               h_top='Chase cards: most valuable', h_sc='{set} sealed products', h_li='{set} card list', app='See the cards in the app'),
+               h_li='Card list, chase cards and prices', h_sc='{set} sealed products'),
     'de': dict(t='{set} Kartenliste: {n} Pokémon-Karten, teuerste Karten und Preise | CallIt!', t0='{set} Kartenliste: alle {n} Pokémon-Karten | CallIt!',
                tc='{set} Kartenliste: teuerste Karten und Preise | CallIt!',
                d='{set}, Pokémon-Kartenliste: Nummern, Seltenheiten, Preise.', d0='{set}, Pokémon-Kartenliste: Nummern, Seltenheiten, Illustratoren.',
                top='Teuerste Karte: {name} {num}, {cote}.', sc='Versiegelt: {x}.',
-               h_top='Chase Cards: die teuersten Karten', h_sc='{set}: versiegelte Produkte', h_li='{set} Kartenliste', app='Karten in der App ansehen'),
+               h_li='Kartenliste, Chase Cards und Preise', h_sc='{set}: versiegelte Produkte'),
     'es': dict(t='Lista de cartas {set}: {n} cartas Pokémon, chase cards y precios | CallIt!', t0='Lista de cartas {set}: las {n} cartas Pokémon | CallIt!',
                tc='Lista de cartas {set}: chase cards y precios | CallIt!',
                d='Lista de cartas Pokémon {set}: números, rarezas, precios.', d0='Lista de cartas Pokémon {set}: números, rarezas, ilustradores.',
                top='La más cara: {name} {num}, {cote}.', sc='Sellado: {x}.',
-               h_top='Chase cards: las más caras', h_sc='Producto sellado {set}', h_li='Lista de cartas {set}', app='Ver las cartas en la app'),
+               h_li='Lista de cartas, chase cards y precios', h_sc='Producto sellado {set}'),
     'it': dict(t='Lista carte {set}: {n} carte Pokémon, le più costose e i prezzi | CallIt!', t0='Lista carte {set}: le {n} carte Pokémon | CallIt!',
                tc='Lista carte {set}: le più costose e i prezzi | CallIt!',
                d='Lista carte Pokémon {set}: numeri, rarità, prezzi.', d0='Lista carte Pokémon {set}: numeri, rarità, illustratori.',
                top='La più costosa: {name} {num}, {cote}.', sc='Sigillati: {x}.',
-               h_top='Chase card: le più costose', h_sc='Prodotti sigillati {set}', h_li='Lista carte {set}', app='Vedi le carte nell\'app'),
+               h_li='Lista carte, chase card e prezzi', h_sc='Prodotti sigillati {set}'),
 }
 
 # Scellés de chaque set, avec leur prix : display, bundle, ETB, ETB Pokémon Center, coffret ultra premium. Pas de booster à l'unité : l'appli n'en
@@ -1098,6 +1096,89 @@ def bloc_scelles(si, l, sn):
     return f'<h2>{e(SET_TX[l]["h_sc"].format(set=sn))}</h2><div class="thumbs top scl">{li}</div>'
 
 
+# ---------- Page d'un set : le même affichage que l'appli (02/01/2027, sa demande) ----------
+# Cartes / Scellés / Taux de drop, valeur du set, raretés en symboles, grille ou liste, les plus chères d'abord (cartes-set.js).
+# Les symboles viennent du code de l'appli lui-même (rarLogo, app/raretes.js), une fois par page (<symbol>), pour rester toujours les mêmes.
+AP_TX = {
+    'fr': dict(cartes='Cartes', sc='Scellés', tx='Taux de drop', val='Prix du set :', cocher='Cocher les cartes que j’ai', toutes='Toutes', rar='Rareté', autres='Autres',
+               tri='Trier', d='prix décroissant', c='prix croissant', n='par numéro', g='Grille', li='Liste', sans='pas de cote'),
+    'en': dict(cartes='Cards', sc='Sealed', tx='Pull rates', val='Set price:', cocher='Select the cards I own', toutes='All', rar='Rarity', autres='Others',
+               tri='Sort', d='price: high to low', c='price: low to high', n='by number', g='Grid', li='List', sans='no price yet'),
+    'de': dict(cartes='Karten', sc='Versiegelt', tx='Pull Rates', val='Set-Preis:', cocher='Meine Karten auswählen', toutes='Alle', rar='Seltenheit', autres='Andere',
+               tri='Sortieren', d='Preis absteigend', c='Preis aufsteigend', n='nach Nummer', g='Raster', li='Liste', sans='kein Preis'),
+    'es': dict(cartes='Cartas', sc='Sellados', tx='Probabilidades', val='Precio del set:', cocher='Marcar las cartas que tengo', toutes='Todas', rar='Rareza', autres='Otras',
+               tri='Ordenar', d='precio descendente', c='precio ascendente', n='por número', g='Cuadrícula', li='Lista', sans='sin precio'),
+    'it': dict(cartes='Carte', sc='Sigillati', tx='Pull rate', val='Prezzo del set:', cocher='Seleziona le carte che ho', toutes='Tutte', rar='Rarità', autres='Altre',
+               tri='Ordina', d='prezzo decrescente', c='prezzo crescente', n='per numero', g='Griglia', li='Lista', sans='nessun prezzo'),
+}
+
+
+def logos_rarete():
+    """Le symbole de chaque (set, rareté, carte), dessiné par app/raretes.js : {clé de carte: svg ou lettres}."""
+    lot = [[k.key, k.rar or '', k.num, {x: k.set.get(x) for x in ('id', 'reg', 'serie', 'date')}] for ks in by_set.values() for k in ks]
+    js = ("const fs=require('fs'),vm=require('vm');const lot=JSON.parse(fs.readFileSync(0,'utf8'));const rars=[...new Set(lot.map(x=>x[1]))];"
+          "const f=vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8')+';rarLogo',{PKM:true,DB:{rars}});"
+          "const o={};for(const [k,r,num,set] of lot)o[k]=f({r:rars.indexOf(r),num,set});process.stdout.write(JSON.stringify(o));")
+    r = subprocess.run(['node', '-e', js, os.path.join(ROOT, 'app', 'raretes.js')], input=json.dumps(lot), capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+LOGOS = logos_rarete()
+RAR_BASE = {'Common': 0, 'Uncommon': 1, 'Rare': 2, 'Rare Holo': 3, 'Holo Rare': 3}   # même ordre des raretés que cartes-set.js
+VUE_ICO = {'g': '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+           'l': '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'}
+
+
+def corps_set(si, ks, l, sn, tot, note):
+    t, x = T[l], AP_TX[l]
+    sprite = {}
+
+    def logo(k):
+        h = LOGOS.get(k.key) or ''
+        m = re.match(r'<svg viewBox="([^"]+)" width="([^"]+)" height="([^"]+)" aria-hidden="true">(.*)</svg>$', h, re.S)
+        if not m:
+            return h
+        n = sprite.setdefault(m.group(4), (f'rs{len(sprite)}', m.group(1)))[0]
+        return f'<svg viewBox="{m.group(1)}" width="{float(m.group(2)):g}" height="{m.group(3)}" aria-hidden="true"><use href="#{n}"/></svg>'
+
+    rs = {}
+    for i, k in enumerate(ks):
+        nom = rar_txt(k.rar, l) or ''
+        g = rs.setdefault(nom, dict(nom=nom or x['autres'], sym=logo(k) if nom else '', n=0, pos=0, base=RAR_BASE.get(k.rar) if nom else -1))
+        g['n'] += 1
+        g['pos'] += i
+    rang = sorted(rs, key=lambda c: -(rs[c]['base'] if rs[c]['base'] is not None else 10 + rs[c]['pos'] / rs[c]['n']))
+    num = {c: i for i, c in enumerate(rang)}
+    puces = ''
+    if len(rang) > 1:
+        puces = (f'<div class="chips" role="group" aria-label="{e(x["rar"])}"><button type="button" class="chip" data-r="" aria-pressed="true">{e(x["toutes"])}</button>' + ''.join(
+            f'<button type="button" class="chip" data-r="{num[c]}" aria-pressed="false"' + (f' aria-label="{e(g["nom"])} : {g["n"]}" title="{e(g["nom"])}"' if g['sym'] else '') + '>'
+            + (f'<span class="rs-s">{g["sym"]}</span>' if g['sym'] else e(g['nom'])) + f'<span class="st-n">{g["n"]}</span></button>' for c, g in ((c, rs[c]) for c in rang)) + '</div>')
+    ordre = {id(k): i for i, k in enumerate(ks)}
+    li = ''
+    for k in sorted(ks, key=lambda k: (-(k.cote or 0), ordre[id(k)])):
+        nom, href = (k.names[l], card_path(k, l)) if l in k.page_langs else (k.names.get('en') or next(iter(k.names.values()), k.num), card_path(k, 'en') if 'en' in k.page_langs else None)
+        etr = l not in k.page_langs and l != 'en'
+        im, r, sym = img_url(k, l), rar_txt(k.rar, l), logo(k)
+        a = (f'<a class="nm" href="{href}"' + (' hreflang="en" lang="en"' if etr else '') + f'>{e(nom)}</a>') if href else f'<span class="nm">{e(nom)}</span>'
+        li += (f'<li data-p="{k.cote or 0}" data-n="{ordre[id(k)]}" data-r="{num[r or ""]}"><span class="im">' + (f'<img loading="lazy" src="{e(im)}" width="245" height="342" alt="" onerror="this.remove()">' if im else '') + '</span>'
+               f'<span class="nl">{a}' + (f'<span class="rs-s" role="img" aria-label="{e(r)}" title="{e(r)}">{sym}</span>' if sym and r else '')
+               + (f' <abbr class="en" title="{e(t["en_only"])}">EN</abbr>' if etr else '') + '</span>'
+               f'<span class="pn">' + (f'<b>{e(euros(k.cote, l))}</b>' if k.cote else f'<span>{e(x["sans"])}</span>') + f'<span>{e(k.numlabel)}</span></span>'
+               + (f'<a class="il" href="{ill_path(k.ill, l)}">{e(k.ill)}</a>' if k.ill else '') + '</li>')
+    sc, tx = bloc_scelles(si, l, sn), bloc_taux(si, l)
+    onglets = [('cartes', x['cartes'])] + ([('scelles', x['sc'])] if sc else []) + ([('taux', x['tx'])] if tx else [])
+    face = ('<div class="face" role="tablist">' + ''.join(f'<a role="tab" href="#{i}" aria-selected="{"true" if i == "cartes" else "false"}">{e(n)}</a>' for i, n in onglets) + '</div>') if len(onglets) > 1 else ''
+    ico = lambda c: f'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{VUE_ICO[c]}</svg>'
+    defs = ''.join(f'<symbol id="{n}" viewBox="{vb}">{d}</symbol>' for d, (n, vb) in sprite.items())
+    return (f'<div class="ap"><svg class="sr" aria-hidden="true">{defs}</svg><h1>{e(sn)}</h1><h2 class="sub">{e(SET_TX[l]["h_li"])}</h2>{face}'
+            f'<section id="cartes"><p class="st-haut"><span>' + (f'{e(x["val"])} <b>{e(euros(tot, l))}</b>' if tot else '') + f'</span><a href="/#/set/{si}" rel="nofollow">{e(x["cocher"])}</a></p>{puces}'
+            f'<div class="res"><h2>{e(combien(t, len(ks)))}</h2><select aria-label="{e(x["tri"])}"><option value="p">{e(x["d"])}</option><option value="c">{e(x["c"])}</option><option value="n">{e(x["n"])}</option></select>'
+            f'<span class="vue"><button type="button" data-vue="g" aria-pressed="true" aria-label="{e(x["g"])}">{ico("g")}</button><button type="button" data-vue="l" aria-pressed="false" aria-label="{e(x["li"])}">{ico("l")}</button></span></div>'
+            f'<ul class="ap-g">{li}</ul></section>' + (f'<section id="scelles">{sc}</section>' if sc else '') + (f'<section id="taux">{tx}</section>' if tx else '')
+            + f'<p class="small">{e(note)}</p></div><script src="/page-set.js?v={ver("page-set.js")}" defer></script>')
+
+
 # Nom tapé par les gens quand il n'est pas dans le nom officiel du set
 SET_RECH = {'30th': {'fr': '30 ans', 'en': '30th Anniversary'}}
 order_sets = sorted(by_set, key=lambda si: (SETS[si].get('date') or '', SETS[si]['id']), reverse=True)
@@ -1131,16 +1212,15 @@ for si in order_sets:
         # Valeur du set : la cote d'un exemplaire de chaque carte cotée
         tot = sum(k.cote for k in ks if k.cote)
         sans = sum(1 for k in ks if not k.cote)
-        val = (f'<p class="val">{e(t["valeur"])} <b>{e(euros(tot, l))}</b>' + (f' <span class="m0">({e(t["sans_cote"].format(n=sans))})</span>' if sans else '') + '</p>') if tot else ''
         tx = bloc_taux(si, l)
         if tx:
             desc += TX_DROP[l]['d']
         desc += ' ' + APPLI[l]
-        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(date_longue(s["date"], l) if s.get("date") else "")} · {e(nb)}</p>{val}'
-        body += f'<p class="acts"><a class="btn vert" href="/#/recherche?set={si}" rel="nofollow">{e(sx["app"])}</a></p>'
-        body += tx + liste_cartes(ks, l, True, sx['h_top'], bloc_scelles(si, l, sn), sx['h_li'].format(set=sn))
+        # En bas, en petit : date, cartes secrètes, cartes sans cote et source des prix
+        note = ' · '.join(x for x in (date_longue(s['date'], l) if s.get('date') else '', nb, t['sans_cote'].format(n=sans) if sans else '', t['source'].format(date=date_cote(l)) if cotees else '') if x)
+        body = corps_set(si, ks, l, sn, tot, note)
         crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l))]
-        write(set_path(si, l), page(l, alts, title, desc, body, crumbs), l)
+        write(set_path(si, l), page(l, alts, title, desc, body, crumbs, appli=f'/#/recherche?set={si}'), l)
 
 # Caméos : cartes où un Pokémon est dessiné sans en être le sujet (data/cameos.json, outils/cameos.py)
 CAMEOS, CAMEOS_SRC = {}, ''
