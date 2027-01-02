@@ -89,7 +89,7 @@
   // Appli du téléphone, connecté, alertes jamais activées : on le propose sur l'accueil (30/12/2026 : aucun
   // téléphone n'était inscrit, le réglage était trop caché). Refermé ou refusé : pas avant 30 jours.
   function proposerAlertes() {
-    if (!natif || montre || document.hidden || occupe() || !/^(#\/?)?$/.test(location.hash)) return;
+    if (!natif || montre || document.hidden || occupe() || !/^(#\/?)?$/.test(ADR.hash)) return;
     if (typeof pushOk !== 'function' || !pushOk() || !me || !S.face || memo().alertesFermee > Date.now() - 30 * 864e5) return;
     try { if (localStorage.getItem('callit.push')) return; } catch (e) { return; }
     const plusTard = () => garder({ alertesFermee: Date.now() });

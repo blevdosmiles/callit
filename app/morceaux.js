@@ -34,7 +34,7 @@ function tabs(cur) {
   // le menu ☰ ; sur ordinateur, un rond à côté du ☰. Les Réglages s'ouvrent depuis la roue de Mon profil.
   if (cur === 'reglages' || cur === 'salles/u' || cur === 'moi') cur = 'salles/moi';
   // « Accueil » n'est allumé que sur l'accueil (17/12/2026, critique) : il le restait sur la fiche, le Scanner, les Sorties…
-  if (cur === '' && !/^#?\/?(\?.*)?$/.test(location.hash)) cur = null;
+  if (cur === '' && !/^#?\/?(\?.*)?$/.test(ADR.hash)) cur = null;
   const t = [['', 'Accueil', 'home'], ['recherche', 'Recherche', 'search'], ['salles', 'Social', 'social'], ['collection', 'Collection', 'coll']];
   return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}${h === 'salles' && window.CallItSocial && CallItSocial.neuf && CallItSocial.neuf() ? ` class="neuf" aria-label="${esc(tr('Social') + ' · ' + CallItSocial.neuf())}"` : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}${champBarre()}<span class="tabs-end"><a class="iconbtn tabs-moi" href="#/salles/moi" ${cur === 'salles/moi' ? 'aria-current="page"' : ''} aria-label="Mon profil">${icon('user', 20)}</a><button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
 }

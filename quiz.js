@@ -324,7 +324,7 @@
   function entrerPartie(dehors) {
     if (enJeu()) return;
     if (dehors) { depuisQuiz = false; adresse('#/quiz/partie'); return; }
-    const avant = location.hash; depuisQuiz = parseHash().parts.length === 1;
+    const avant = ADR.hash; depuisQuiz = parseHash().parts.length === 1;
     navHaut.set(avant, window.scrollY); history.pushState(null, '', '#/quiz/partie'); navSuivre('#/quiz/partie', avant); lastRoute = '#/quiz/partie';
   }
   function sortir() { P = null; if (navDepth > 0) { goingBack = true; history.back(); } else versPageQuiz(); }
@@ -1096,7 +1096,7 @@
     else if (a === 'quitter') { if (!P || P.mode === 'defi' || !P.rep.length) sortir(); else ask(F('Quitter la partie ?'), F('Quitter'), sortir); }
     else if (a === 'sortir') sortir();
     else if (a === 'accueil') versPageQuiz();
-    else if (a === 'resultat') location.hash = '#/quiz/resultat';
+    else if (a === 'resultat') ADR.hash = '#/quiz/resultat';
     else if (a === 'partager') partager();
     else if (a === 'compte') demandeCompte({ cm: 'connecter', pour: F('Pour entrer au classement.'), retour: '#/quiz' });
     else if (a === 'r') { reglages[b.dataset.k] = b.dataset.v; save('quizEntrainement', reglages); draw(); }
@@ -1115,7 +1115,7 @@
     if (DB && S.face && ici()) { draw(); return true; }
   });
   /* Pour l'accueil (accueil-portes.js) : la première question du défi, y répondre, lancer un quiz sur un sujet */
-  const versQuiz = f => { if (ici()) { f(false); return; } P = null; window.addEventListener('hashchange', () => setTimeout(f, 0, true), { once: true }); location.hash = '#/quiz'; };
+  const versQuiz = f => { if (ici()) { f(false); return; } P = null; window.addEventListener('hashchange', () => setTimeout(f, 0, true), { once: true }); ADR.hash = '#/quiz'; };
   let Q1 = null; // { id, cartes }
   function question() {
     const id = [GAME, jourUTC(), CARDS.length, typeof userCur === 'function' ? userCur() : ''].join('|');

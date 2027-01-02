@@ -240,7 +240,7 @@
     d.addEventListener('close', () => {
       const v = d.returnValue; d.remove();
       if (v === 'deja' && scan) feuilleScan('page');
-      else if (v === 'deja' || v === 'neuf') { ed = null; location.hash = '#/classeurs/nouveau'; }
+      else if (v === 'deja' || v === 'neuf') { ed = null; ADR.hash = '#/classeurs/nouveau'; }
     });
     d.showModal();
   }
@@ -353,7 +353,7 @@
         const env = !c2.cartes.includes(id) && !l.some(x => x.cartes.includes(id)) && retirerEnvie(c.key); if (env) saveWish();
         if (ecrire(l)) { render(); toast(T(env ? 'Retirée du classeur et de Mes envies' : 'Retirée du classeur')); }
       }
-      else if (v === 'changer') { brouillon(cl.id); ed.cartes[i] = '-'; ed.remplace = i; edSrc = 'toutes'; edQ = cardName(c); location.hash = '#/classeurs/' + cl.id + '/modifier'; }
+      else if (v === 'changer') { brouillon(cl.id); ed.cartes[i] = '-'; ed.remplace = i; edSrc = 'toutes'; edQ = cardName(c); ADR.hash = '#/classeurs/' + cl.id + '/modifier'; }
     });
     d.showModal();
   }
@@ -542,7 +542,7 @@
     document.body.appendChild(d);
     d.addEventListener('close', () => {
       const v = d.returnValue; d.remove();
-      if (v === 'autre') { brouillon(cl.id); edSrc = 'toutes'; location.hash = '#/classeurs/' + cl.id + '/modifier'; return; }
+      if (v === 'autre') { brouillon(cl.id); edSrc = 'toutes'; ADR.hash = '#/classeurs/' + cl.id + '/modifier'; return; }
       if (v === 'liberer') { garderPage(cl.id, p, null); toast(T('Page libérée')); render(); return; }
       const o = v && ps[+v]; if (!o) return; // Retour ou Échap : v est vide, et +'' vaut 0, la première idée (02/01/2027)
       const l = lire().liste, c2 = l.find(x => x.id === cl.id); if (!c2) return;
@@ -747,7 +747,7 @@
   Object.assign(window.CallItClasseurs, { choisirScan, poserScan, feuilleScan, pour, FORMATS, creer, libres, supprimer, ouEst, feuilleRanger });
 
   /* ---------- Gestes ---------- */
-  const ici = () => /^#\/classeurs(\/|$)/.test(location.hash);
+  const ici = () => /^#\/classeurs(\/|$)/.test(ADR.hash);
   const redessine = () => render();
   document.addEventListener('click', e => {
     if (!ici()) return;
@@ -785,7 +785,7 @@
     if (t.dataset.mcc) { ed.couleur = t.dataset.mcc; redessine(); return; }
     const a = t.dataset.mc;
     if (a === 'prec' || a === 'suiv') { page += a === 'suiv' ? 1 : -1; redessine(); return; }
-    const clIci = () => { const m = /^#\/classeurs\/([^/?]+)/.exec(location.hash); return m && lire().liste.find(x => x.id === m[1]); };
+    const clIci = () => { const m = /^#\/classeurs\/([^/?]+)/.exec(ADR.hash); return m && lire().liste.find(x => x.id === m[1]); };
     if (a === 'trou') { const cl = clIci(); if (cl) feuilleTrou(cl, +t.dataset.mci); return; }
     if (a === 'idees') { const cl = clIci(); if (cl) feuilleIdees(cl); return; }
     if (a === 'nouveau') { feuilleDepart(); return; }
@@ -796,7 +796,7 @@
       const g = ideeCollection(); if (!g || g.id !== t.dataset.v) return;
       const l = lire().liste; if (l.length >= MAX) return;
       const cl = { id: 'm' + Date.now().toString(36), nom: String(g.nom).slice(0, 28), couleur: COULEURS[0][0], format: '3x3', cartes: g.g.slice(0, MAX_CARTES).map(x => String(x.it.id)) };
-      l.push(cl); if (ecrire(l)) location.hash = '#/classeurs/' + cl.id;
+      l.push(cl); if (ecrire(l)) ADR.hash = '#/classeurs/' + cl.id;
       return;
     }
     if (a === 'dessin' || a === 'photos') {
@@ -816,7 +816,7 @@
     if (a === 'non') { edConf = false; redessine(); return; }
     if (a === 'oui') {
       const l = lire().liste.filter(x => x.id !== ed.id);
-      if (ecrire(l)) { oublier([ed.id]); const n = ed.nom; if (window.CallItDessin) CallItDessin.garder(ed.id, null); ed = null; location.hash = '#/classeurs'; toast(F('Classeur « {0} » supprimé', n || T('Mon classeur'))); }
+      if (ecrire(l)) { oublier([ed.id]); const n = ed.nom; if (window.CallItDessin) CallItDessin.garder(ed.id, null); ed = null; ADR.hash = '#/classeurs'; toast(F('Classeur « {0} » supprimé', n || T('Mon classeur'))); }
       return;
     }
     if (a === 'ok') {
@@ -837,7 +837,7 @@
       const obj = { id, nom: ed.nom, couleur: ed.couleur, format: ed.format, cartes };
       if (id) { const i = l.findIndex(x => x.id === id); if (i >= 0) l[i] = obj; else return; }
       else { if (l.length >= MAX) return; id = obj.id = 'm' + Date.now().toString(36); l.push(obj); }
-      if (ecrire(l)) { if (window.CallItDessin) CallItDessin.garder(id, ed.dessin); ed = null; pageDe = ''; location.hash = '#/classeurs/' + id; }
+      if (ecrire(l)) { if (window.CallItDessin) CallItDessin.garder(id, ed.dessin); ed = null; pageDe = ''; ADR.hash = '#/classeurs/' + id; }
     }
   });
   document.addEventListener('input', e => {
@@ -860,5 +860,5 @@
     const b = app.querySelector(`[data-mc="${dx < 0 ? 'suiv' : 'prec'}"]`); if (b && !b.disabled) b.click();
   }, { passive: true });
   // en quittant l'éditeur sans enregistrer, le brouillon est oublié
-  addEventListener('hashchange', () => { if (!/^#\/classeurs\/(nouveau|[^/]+\/modifier)/.test(location.hash)) ed = null; });
+  addEventListener('hashchange', () => { if (!/^#\/classeurs\/(nouveau|[^/]+\/modifier)/.test(ADR.hash)) ed = null; });
 })();

@@ -11,7 +11,7 @@
   'use strict';
   if (typeof render !== 'function' || typeof matchScan !== 'function') return;
 
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isScan = () => route() === 'scan';
 
   /* ---------- La session, gardée sur l'appareil (rien n'est perdu si la page se recharge) ---------- */
@@ -1324,7 +1324,7 @@
   function drawAsk() { if (AUTO) drawHint(); const el = root && root.querySelector('#sc-ask'); if (el) { const h = askHtml(); el.innerHTML = h; el.classList.toggle('on', !!h); } const dec = root && root.querySelector('.sc-dec'); if (dec) dec.disabled = !!V.ask; }
 
   /* ---------- Actions ---------- */
-  function fermer() { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } if (SS.pourLive) { SS.pourLive = false; saveS(); } if (navDepth > 0) { goingBack = true; history.back(); } else location.hash = '#/'; }
+  function fermer() { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } if (SS.pourLive) { SS.pourLive = false; saveS(); } if (navDepth > 0) { goingBack = true; history.back(); } else ADR.hash = '#/'; }
   function nouvelleSession() {
     videFile(); V.rarOuv = null; SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; if (enPages()) CallItPages.vider(); } saveS();
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 });
@@ -1337,7 +1337,7 @@
     if (SS.pourLive && window.CallItLives && CallItLives.ajouterCartes) {
       const n = CallItLives.ajouterCartes(xs.map(it => it.key)), done = new Set(xs.map(it => it.id));
       SS.items = SS.items.filter(it => !done.has(it.id)); SS.pourLive = false; saveS(); V.view = 'setup'; V.again = null; V.hint = '';
-      stopCam(); location.hash = CallItLives.adresse ? CallItLives.adresse() : '#/lives/annoncer';
+      stopCam(); ADR.hash = CallItLives.adresse ? CallItLives.adresse() : '#/lives/annoncer';
       setTimeout(() => toast(n > 1 ? F('{0} cartes ajoutées au live', n) : tr('Carte ajoutée au live')), 50);
       return;
     }
@@ -1351,12 +1351,12 @@
     if (cl && window.CallItClasseurs && CallItClasseurs.poserScan) {
       CallItClasseurs.poserScan(cl.id, places); if (enPages()) CallItPages.vider();
       const n = xs.length; SS.items = SS.items.filter(it => !xs.includes(it)); SS.cl = null; saveS(); V.view = 'setup'; V.again = null; V.hint = '';
-      stopCam(); location.hash = '#/classeurs/' + cl.id;
+      stopCam(); ADR.hash = '#/classeurs/' + cl.id;
       setTimeout(() => toast(F(n > 1 ? '{0} cartes rangées dans « {1} »' : '1 carte rangée dans « {1} »', n, cl.nom)), 50);
       return;
     }
     const n = xs.length, done = new Set(xs.map(it => it.id)); SS.items = SS.items.filter(it => !done.has(it.id)); saveS(); V.view = 'setup'; V.again = null; V.hint = '';
-    stopCam(); location.hash = '#/collection';
+    stopCam(); ADR.hash = '#/collection';
     setTimeout(() => toast(n > 1 ? tr(n + ' cartes ajoutées à ta collection') : tr('Carte ajoutée à ta collection')), 50);
   }
   document.addEventListener('click', e => {
@@ -1480,7 +1480,7 @@
   /* ---------- Le bouton de scan ---------- */
   // Depuis le 30/11/2026 : « Scanner » ouvre le choix « Une carte / Un album » (voyage.js) ; « Une carte » mène à
   // « Scanner une carte » (#/scanner : recto, verso, détails), qui mesure le centrage et analyse l'état.
-  const versScanner = () => { if (window.CallItScanner) CallItScanner.neuf(''); if (location.hash.startsWith('#/scanner')) render(); else location.hash = '#/scanner'; };
+  const versScanner = () => { if (window.CallItScanner) CallItScanner.neuf(''); if (ADR.hash.startsWith('#/scanner')) render(); else ADR.hash = '#/scanner'; };
   const choix = () => { if (window.CallItScanSheet) CallItScanSheet(); else versScanner(); };
   window.CallItScanChoice = () => { if (PKM) choix(); else { const i = document.getElementById('scanfile'); if (i) i.click(); } };
   // Le bouton appareil photo de l'accueil ouvre le même choix
@@ -1496,7 +1496,7 @@
     if (DB && S.face && r === 'etats') { document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return true; }
     if (DB && S.face && isScan()) {
       document.title = tr('Ajouter des cartes') + ' · CallIt!';
-      if (!PKM) { location.hash = '#/'; return true; }
+      if (!PKM) { ADR.hash = '#/'; return true; }
       if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return true; }
       if ((V.view === 'cam' && !SS.pourLive || V.view === 'page') && !V.direct) V.view = 'setup'; V.direct = false; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
       mount();
@@ -1511,13 +1511,13 @@
     if (window.CallItPages) CallItPages.vider();
     videFile(); SS.items = []; SS.cl = { page: !!o.page, pages: [], id: o.id, nom: o.nom, format: FMT[o.format] ? o.format : '3x3', debut: Math.max(0, o.debut | 0), ordre: o.ordre === 'main' ? 'main' : 'S', vides: [], force: null };
     nouvelleSession(); V.view = vueScan(); // la caméra tout de suite (01/01/2027) ; langue et état sont dans le bouton du haut
-    if (isScan()) draw(); else { V.direct = true; location.hash = '#/scan'; }
+    if (isScan()) draw(); else { V.direct = true; ADR.hash = '#/scan'; }
   }
   // Scanner les cartes d'un live (lives.js) : nouvelle session, caméra tout de suite, fin = « Ajouter au live »
   function pourLive() {
     videFile(); SS.items = []; SS.cl = null; SS.pourLive = true; saveS();
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 }); V.view = 'cam';
-    if (isScan()) draw(); else location.hash = '#/scan';
+    if (isScan()) draw(); else ADR.hash = '#/scan';
   }
   /* Hors de la fenêtre du scan, les mêmes mots mènent au même endroit (01/01/2027) : data-cartes ouvre la caméra pour ajouter des
      cartes, data-classeur une photo par page. La fenêtre du scan (voyage.js) s'occupe de ses propres liens. */
@@ -1528,9 +1528,9 @@
   });
   // « Des cartes » de la fenêtre du scan (24/12/2026) : la caméra tout de suite ; des cartes pas encore validées : « Reprendre » d'abord
   function cartes() {
-    if (live().length) { V.view = 'setup'; if (isScan()) draw(); else location.hash = '#/scan'; return; }
+    if (live().length) { V.view = 'setup'; if (isScan()) draw(); else ADR.hash = '#/scan'; return; }
     SS.cl = null; SS.pourLive = false; nouvelleSession(); V.view = 'cam';
-    if (isScan()) draw(); else { V.direct = true; location.hash = '#/scan'; }
+    if (isScan()) draw(); else { V.direct = true; ADR.hash = '#/scan'; }
   }
   window.CallItScanAlbum = { cartes, fermer, reglages: reglagesHtml, onText, add, FILE, DOUTE, lirePhoto, traiter, corrections, SIGLES, demandeLangue, answer, caseLue, caseChoisie, langueADemander, langueDite, langName, saveS, draw, jumelle, permises, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, byCode, classeur, pourLive };
 })();

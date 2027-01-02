@@ -13,7 +13,7 @@
   if (typeof render !== 'function' || typeof ctrLoad !== 'function') return;
 
   const api = p => SHARE_API + p;
-  const ROUTE = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const ROUTE = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const domaineDe = u => { const m = /^https?:\/\/(?:[a-z0-9-]+\.)*ebay\.([a-z.]+?)(?:\/|$)/i.exec(u || ''); return m ? m[1].toLowerCase() : null; };
   const numeroDe = u => { const m = /\/itm\/(?:[^/?#]+\/)?(\d{9,15})(?:[/?#]|$)/.exec(u || ''); return m ? m[1] : null; };
   const lien = u => (window.callitPartnerLink ? window.callitPartnerLink(u) : { url: u, partner: false });
@@ -46,7 +46,7 @@
       if (typeof ctrRepart === 'function') ctrRepart();
       Object.assign(AP, { on: true, a, key: key || '', idx: {} });
       const h = '#/centrage' + (key ? '?carte=' + encodeURIComponent(key) : '');
-      if (location.hash !== h) location.hash = h; else render();
+      if (ADR.hash !== h) ADR.hash = h; else render();
     }
     if (side === 'recto' || side === 'verso') CTR.side = side; // « Ajuster les traits » du dos depuis « Vérifier une annonce »
     AP.idx[CTR.side] = i;
@@ -160,7 +160,7 @@
     if (!garder) {
       if (typeof ctrRepart === 'function') ctrRepart();
       Object.assign(AP, { on: true, a: { id: 'ecran', ecran: true, photos: [] }, key: '', idx: {} });
-      if (location.hash.split('?')[0] !== '#/centrage') location.hash = '#/centrage'; else render();
+      if (ADR.hash.split('?')[0] !== '#/centrage') ADR.hash = '#/centrage'; else render();
     }
     setTimeout(() => ctrLoad(file), garder ? 0 : 60);
   }

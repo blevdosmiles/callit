@@ -40,14 +40,14 @@ function viewSearch(params) {
   if (qkey !== lastQueryKey) { shown = 60; showHidden = false; lastQueryKey = qkey; }
   const camOk = PKM || CAM_G_SRC[GAME];
   const cam = camOk ? params.get('cameo') || '' : '';
-  if (!PKM && camOk && !camG()) loadCameosG(GAME).then(() => { const f = () => { if (location.hash.startsWith('#/recherche')) render(true); }; window.CallItOnglets ? CallItOnglets.apres(f) : f(); });
+  if (!PKM && camOk && !camG()) loadCameosG(GAME).then(() => { const f = () => { if (ADR.hash.startsWith('#/recherche')) render(true); }; window.CallItOnglets ? CallItOnglets.apres(f) : f(); });
   const ES = window.CallItSet && CallItSet.enSet(params) ? CallItSet : null; // les cartes d'un set : leur tri et leurs raretés (cartes-set.js)
   const res0 = searchCards(params);
   // Rien trouvé : on corrige la faute (« dracofeu » → Dracaufeu) et on montre directement ces résultats
   const fx = res0 && !res0.length && !cam ? fuzzySearch(params, res0) : null, res = ES && res0 ? ES.ranger(fx ? fx.res : res0, params) : fx ? fx.res : res0;
   // Un Pokémon cherché par son nom : onglets « Psykokwak » / « Caméos » (cartes où il apparaît sans en être le sujet)
   const spDex = cam || (PKM ? querySpecies(params, res) : camOk ? querySubject(params) : '');
-  if (PKM && spDex && !CAMEOS) loadCameos().then(() => { if (location.hash.startsWith('#/recherche')) render(true); });
+  if (PKM && spDex && !CAMEOS) loadCameos().then(() => { if (ADR.hash.startsWith('#/recherche')) render(true); });
   const camN = spDex ? (PKM ? cameoCount(spDex) : camG() ? camGCount(spDex) : 0) : 0;
   if (window.CallItTendances) CallItTendances.cherche(cam || !res ? '' : fx ? fx.q : params.get('q'), res && res[0]);
   const camLabel = id => PKM ? speciesName(id) : camGName(id);
@@ -79,7 +79,7 @@ function viewSearch(params) {
     if (!ES && S.sort === 'pert' && IMGS) { const rg = new Map(vis.map(c => [c, (isHidden(c) ? 2 : 0) + (hasImg(c) ? 0 : 1)])); vis.sort((a, b) => rg.get(a) - rg.get(b)); } // cartes avec image d'abord, celles d'une langue masquée à la fin
     const all = showHidden ? res : vis;
     const page = all.slice(0, shown);
-    window.CallItListe = { page: location.hash, cles: () => all.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
+    window.CallItListe = { page: ADR.hash, cles: () => all.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
     const hidLangs = [...new Set(hid.flatMap(c => c.langs))];
     // Un seul mot cherché et aucune carte dont un mot du nom commence par lui (« luffy » ne trouvait que Jumpluff, Baie Molletonnée…) :
     // c'est sans doute une carte d'un autre jeu
@@ -102,7 +102,7 @@ function viewSearch(params) {
   // « Cartes / Scellés » : au bout de la ligne des filtres, toujours à la même place (24/12/2026). Au-dessus de la recherche,
   // cette ligne n'existait que pour Pokémon et tout descendait en changeant de jeu.
   const typeTabs = !PKM ? '' : `<div class="face" role="tablist" aria-label="Type">${[['', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => { const q = new URLSearchParams(params); k ? q.set('t', k) : q.delete('t'); q.delete('cat'); q.delete('r'); q.delete('zone'); if (k && ES && SEALED && !SEALED.vente.some(x => sealSet(x) === DB.sets[+q.get('set')])) q.delete('set'); return `<a role="tab" aria-selected="${(params.get('t') || '') === k}" class="${(params.get('t') || '') === k ? 'on' : ''}" href="#/recherche?${q}">${l}</a>`; }).join('')}</div>`;
-  if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && location.hash.startsWith('#/recherche')) { Promise.all([loadSealed(), loadBoites()]).then(() => { if (window.CallItScellesHaut) CallItScellesHaut.avance(); }).catch(() => {}); loadCameos(); } }), 800); // « Scellés » et les caméos d'un Pokémon cherché sont alors là tout de suite
+  if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && ADR.hash.startsWith('#/recherche')) { Promise.all([loadSealed(), loadBoites()]).then(() => { if (window.CallItScellesHaut) CallItScellesHaut.avance(); }).catch(() => {}); loadCameos(); } }), 800); // « Scellés » et les caméos d'un Pokémon cherché sont alors là tout de suite
   if (params.get('t') === 'scelles') return `${hautRecherche()}
   <form class="pad srch-form srch-sc" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher un produit scellé</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Display, ETB, coffret, nom du set…" value="${esc(params.get('q') || '')}"></form>
   ${sealedResults(params, typeTabs)}${tabs('recherche')}`;
@@ -126,7 +126,7 @@ function jeuxDuNom(q) {
   return l.sort((a, b) => gameShown(b) - gameShown(a)).slice(0, 3);
 }
 function autresJeuxRow(q) {
-  if (!NOMS_JEUX) { nomsJeux().then(() => { if (jeuxDuNom(q).length && /^#\/recherche/.test(location.hash)) render(); }); return ''; }
+  if (!NOMS_JEUX) { nomsJeux().then(() => { if (jeuxDuNom(q).length && /^#\/recherche/.test(ADR.hash)) render(); }); return ''; }
   const l = jeuxDuNom(q); if (!l.length) return '';
   return `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="small">${F('Ailleurs :')}</span>${l.map(k => `<button type="button" class="chip" data-act="gamechip" data-v="${k}">${esc(GAMES[k].name)}</button>`).join('')}</div>`;
 }

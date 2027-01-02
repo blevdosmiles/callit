@@ -11,8 +11,8 @@
   'use strict';
   if (typeof render !== 'function' || typeof CTR === 'undefined') return;
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s.replace(/\{(\d)\}/g, (m, i) => a[+i]));
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
-  const param = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k) || '';
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const param = k => new URLSearchParams(ADR.hash.split('?')[1] || '').get(k) || '';
   const FACES = ['recto', 'verso'], MAXD = 6;
   // files : la photo d'origine de chaque face (la reconnaissance la lit telle quelle) ; det : les détails { id, url, th, face }
   const SC = { busy: '', files: {}, det: [], recal: '', aCaler: {} };
@@ -447,7 +447,7 @@
     SC.gel = 0; ouvrirCalage();
   }
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
-  function ouvrirCalage() { SC.recal = CTR.side; location.hash = '#/analyse' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); }
+  function ouvrirCalage() { SC.recal = CTR.side; ADR.hash = '#/analyse' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); }
   async function recaler(f) {
     if (SC.busy) return; face(f); SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false;
     // Le calage gardé de cette face revient en un instant (redresse.js) : on l'attend avant d'ouvrir l'écran
@@ -465,7 +465,7 @@
     if (SC.busy) return; face(f);
     for (let k = 0; k < 40 && !(CTR.side === f && CTR.img && CTR.L); k++) await new Promise(r => setTimeout(r, 25));
     if (!CTR.img) return;
-    CTR.okd.delete(CTR.img); SC.traits = CTR.img; location.hash = '#/centrage';
+    CTR.okd.delete(CTR.img); SC.traits = CTR.img; ADR.hash = '#/centrage';
   }
   /* « Tourner ». Carte repérée : son contour la montre déjà debout, il ne manque qu'un demi-tour. Carte pas repérée (Mew-ex
      couchée, 28/12/2026) : la photo entière tourne d'un quart de tour, puis elle est lue à nouveau. */
@@ -644,13 +644,13 @@
     SC.suite = ''; SC.choix = false; if (window.CallItEtape) CallItEtape('parcours/3-mesurer-le-centrage');
     // Les traits s'affichent toujours, même pour une face déjà vérifiée ou analysée (08/12/2026) : déjà en place, « C'est bon » suffit
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.delete(i); });
-    CTR.scan = true; const f1 = imgOf(f0) ? f0 : 'recto'; face(f1); await calerAvant(f1); location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+    CTR.scan = true; const f1 = imgOf(f0) ? f0 : 'recto'; face(f1); await calerAvant(f1); ADR.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
   }
   // Centrage déjà mesuré, puis « Choisir la carte » depuis « Ton centrage » : la carte choisie, on y retourne, mesure gardée
-  function choisirCarte() { SC.choix = true; SC.sans = false; location.hash = '#/scanner'; }
+  function choisirCarte() { SC.choix = true; SC.sans = false; ADR.hash = '#/scanner'; }
   function retourCentrage() {
     if (!SC.choix || !CTR.key) return false;
-    SC.choix = false; langueChoisie(); location.hash = '#/centrage?carte=' + encodeURIComponent(CTR.key); setTimeout(() => contourMesure().catch(() => {}), 300); return true;
+    SC.choix = false; langueChoisie(); ADR.hash = '#/centrage?carte=' + encodeURIComponent(CTR.key); setTimeout(() => contourMesure().catch(() => {}), 300); return true;
   }
   // Une face « à caler » : « Cadrer la carte » s'ouvre avant ses traits ; « Valider » mène tout droit aux traits (#/centrage)
   // Le calage gardé de la face revient un instant après le changement de face (redresse.js) : on l'attend
@@ -684,7 +684,7 @@
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
     if (window.CallItEtape) CallItEtape('parcours/4-lancer-l-analyse'); if (window.CallItDepart) CallItDepart.marque('mesure');
     const fichier = SC.files.recto || photoEnFile(imgOf('recto'));
-    const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); location.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
+    const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); ADR.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
     // Sans compte : la carte, sa cote et le centrage ; l'état se propose sur « Ma carte »
     if (!iaOk()) { aMaCarte(); reconnaitre(fichier); return; }
     // Déjà analysée (« Voir le résultat ») : la page de l'Analyse complète, comme à la fin d'une analyse
@@ -1042,7 +1042,7 @@
      suivent, puis l'analyse repart. Pas encore connue, ou photo refusée : on reste au Scanner, avec ses boutons. */
   async function autrePhoto(file) {
     const f = CTR.side, arrive = new Promise(ok => { addEventListener('hashchange', ok, { once: true }); setTimeout(ok, 400); });
-    location.hash = '#/scanner' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); await arrive;
+    ADR.hash = '#/scanner' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); await arrive;
     await charger(f, file);
     if (f === 'verso' && SC.aCaler.verso && route() === 'scanner') await mesurer('verso');
     if (route() !== 'scanner') SC.suite = 'analyse';
@@ -1341,7 +1341,7 @@
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
     SC, neuf, photoDirecte, traits, analyser, imgOf, iaOk, lancer: scanner, suiteAnalyse, suiteVient: () => !SC.busy && suiteVient(), valide, etapes, calerAvant, choisirCarte, enLecture, rendDoux, langueDe,
-    depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
+    depuisScan(file, key) { neuf(key); ADR.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
   if (route() === 'scanner' || (route() === 'centrage' && CTR.mode === 'analyser')) render();
 })();

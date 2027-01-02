@@ -15,8 +15,8 @@
 (function signalerFlottant() {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'fb-fab'; b.dataset.act = 'feedback';
   const lab = () => tr('Nous écrire');
-  const entiere = () => b.classList.toggle('entiere', /^#?\/?$|^#\/?gratuit\b/.test(location.hash.split('?')[0]) && scrollY < 40);
-  const maj = () => { b.hidden = /^#\/?(bulle|signaler|messages|liste\/)/.test(location.hash); b.setAttribute('aria-label', window.CallItEcrire && CallItEcrire.neuf() ? lab() + ' · ' + tr('Nouvelle réponse') : lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.9-3.2A7.5 7.5 0 1 1 20.5 11.5z"/><path d="M9.5 11.5h7M9.5 14.5h4"/></svg><span>' + esc(lab()) + '</span>'; entiere(); placer(); };
+  const entiere = () => b.classList.toggle('entiere', /^#?\/?$|^#\/?gratuit\b/.test(ADR.hash.split('?')[0]) && scrollY < 40);
+  const maj = () => { b.hidden = /^#\/?(bulle|signaler|messages|liste\/)/.test(ADR.hash); b.setAttribute('aria-label', window.CallItEcrire && CallItEcrire.neuf() ? lab() + ' · ' + tr('Nouvelle réponse') : lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.9-3.2A7.5 7.5 0 1 1 20.5 11.5z"/><path d="M9.5 11.5h7M9.5 14.5h4"/></svg><span>' + esc(lab()) + '</span>'; entiere(); placer(); };
   // Place : côté (g ou d) et hauteur en part de l'écran ; rien d'enregistré = la place d'origine (CSS)
   let pos = load('fabPos', null);
   const marge = () => innerWidth >= 700 ? 20 : 12, bord = () => innerWidth >= 1070 ? 20 : 0; // du haut et du bas ; du côté (la marge des pages, styles.css)
@@ -112,7 +112,7 @@ function openEnvoiScan() {
       'Texte lu : ' + (st.text || '—')].filter(Boolean).join('\n');
     try {
       const c = await supa(); if (!c) throw new Error('hors ligne');
-      const { error } = await c.from('retours').insert({ kind: 'bug', texte: texte.slice(0, 3000), capture: shot || null, page: location.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) });
+      const { error } = await c.from('retours').insert({ kind: 'bug', texte: texte.slice(0, 3000), capture: shot || null, page: ADR.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) });
       if (error) throw error;
       scanReleve('envoye', [], st.via);
       toast(tr('Merci, c’est bien reçu !'));

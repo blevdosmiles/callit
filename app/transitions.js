@@ -126,7 +126,7 @@ function pageEnter() { app.classList.remove('enter'); if (window.ogSansFondu) { 
    dans le mauvais sens, et la flèche ← finissait par sortir de CallIt! (retour sur Facebook). La place dans l'historique est donnée par
    le navigateur ; les plus anciens ne la donnent pas, on compare alors avec la page d'avant. */
 const navPlace = () => { const x = window.navigation && window.navigation.currentEntry; return x ? x.index : -1; };
-let navIci = Math.max(0, navPlace()), navBase = navIci, navPile = [location.hash || '#/'];
+let navIci = Math.max(0, navPlace()), navBase = navIci, navPile = [ADR.hash || '#/'];
 function navSuivre(ici, avant) { // vrai : c'est un retour en arrière
   let recule = goingBack, p = navPlace(); goingBack = false;
   if (p < 0) {
@@ -151,11 +151,11 @@ function autreSujet(ici, avant, retour) {
 }
 window.addEventListener('hashchange', e => {
   // D'une carte à la suivante (carte-suivante.js) : la page est remplacée, l'écran ne glisse pas, « Retour » vise la nouvelle carte
-  const remplace = () => { lastRoute = location.hash.split('?')[0]; navPile[navPile.length - 1] = location.hash; render(); };
+  const remplace = () => { lastRoute = ADR.hash.split('?')[0]; navPile[navPile.length - 1] = ADR.hash; render(); };
   const suite = window.CallItSuite && CallItSuite.suivre(remplace) || window.CallItScelleSuivant && CallItScelleSuivant.suivre(remplace); // d'un scellé au suivant : scelle-suivant.js
-  if (suite) { vtFrom = null; if (vtRetour) { vtRetour.href = location.hash; vtRetour.suite = true; } if (suite.page.startsWith('#/recherche') && suite.rang > shown) shown = Math.ceil(suite.rang / 60) * 60; return; }
-  pageAvant = '#' + (String(e.oldURL || '').split('#')[1] || '/');
-  const r = location.hash.split('?')[0], ici = location.hash || '#/', retour = navSuivre(ici, pageAvant), glisse = dejaGlisse, arriere = retour || versArriere; dejaGlisse = versArriere = false;
+  if (suite) { vtFrom = null; if (vtRetour) { vtRetour.href = ADR.hash; vtRetour.suite = true; } if (suite.page.startsWith('#/recherche') && suite.rang > shown) shown = Math.ceil(suite.rang / 60) * 60; return; }
+  pageAvant = '#' + (ADR.fr(e.oldURL || '').split('#')[1] || '/');
+  const r = ADR.hash.split('?')[0], ici = ADR.hash || '#/', retour = navSuivre(ici, pageAvant), glisse = dejaGlisse, arriere = retour || versArriere; dejaGlisse = versArriere = false;
   if (!retour) navHaut.set(pageAvant, window.scrollY);
   if (r === '#/centrage' && r !== lastRoute) CTR.mode = 'mesurer'; // « Mesurer le centrage » ; #/analyse pose 'analyser' dans render()
   const changed = r !== lastRoute; if (changed && r === '#/illustrateurs') suivisVus = follows.slice();
@@ -201,7 +201,7 @@ window.addEventListener('hashchange', e => {
     // Carte 3D : on pose son image à plat à la même place (une vraie image déjà décodée), c'est elle qui redescend dans la liste
     const plat = aPlat(f);
     const lancer = () => {
-      if (location.hash.split('?')[0] !== r) { if (plat) plat.remove(); return; } // déjà reparti ailleurs pendant le décodage
+      if (ADR.hash.split('?')[0] !== r) { if (plat) plat.remove(); return; } // déjà reparti ailleurs pendant le décodage
       nomme(f, 'carte'); nomme(v, 'cote'); vtClasse('vt-fiche', 'g');
       let cible = [];
       const vt = document.startViewTransition(() => {
@@ -228,10 +228,10 @@ window.addEventListener('hashchange', e => {
       vtFondu(() => Promise.resolve(attends(300)).then(() => { menu.classList.remove('open'); document.body.classList.remove('dw-lock'); go(); if (r.startsWith('#/carte/')) return ficheProte(); }), true);
     } else if (peut && onglet) {
       vtClasse('vt-onglet', ''); if (cartesScelles) document.documentElement.classList.add('vt-type');
-      vtSuivre(document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { if ((location.hash || '#/') !== ici) return; go(); glisseBarre(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); })), null, VT_CLASSES);
+      vtSuivre(document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { if ((ADR.hash || '#/') !== ici) return; go(); glisseBarre(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); })), null, VT_CLASSES);
     } else if (peut && anime && point) {
       vtOuvre(arriere ? 'g' : 'd', point, () => Promise.resolve(attends(300)).then(() => { go(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); }));
-    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && !vole && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
+    } else { const suite = () => { if ((ADR.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && !vole && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
   }
 });
 const ONGLETS_BAS = ['#/', '#/recherche', '#/salles', '#/collection', '#/salles/moi'];
