@@ -95,9 +95,20 @@ function vxTraits(t, w) {
   const un = (cls, v, k) => `<i class="${k % 4 < 2 ? 'v' : 'h'} ${cls}" style="${k % 4 < 2 ? 'left' : 'top'}:${v}%"></i>`;
   return `<span class="vx-traits-c"${w ? ` style="--vxw:${w}px"` : ''}>${t.map((v, k) => un(k < 4 ? 'o' : 'c', v, k)).join('')}</span>`;
 }
+// « Mes classeurs » encore vide (02/01/2027) : un vrai classeur s'ouvre, quatre cartes se glissent dans ses pochettes, puis tout reste en place.
+// Pokémon : neuf cartes 151 gardées chez nous en une seule image, là dès l'ouverture ; les autres jeux prennent leurs propres cartes. Style : classeurs.css, .klr.
+function vrClasseur() {
+  const noms = new Set(), pool = PKM || !vrCartes.memo ? [] : vrCartes.memo.pool.filter(c => !noms.has(cardName(c)) && noms.add(cardName(c))), j = Math.floor(Date.now() / 864e5);
+  // L'écran se redessine pendant le chargement des données : la scène reprend où elle en était, elle ne redémarre pas
+  if (!vrClasseur.t || !document.querySelector('.klr')) vrClasseur.t = Date.now();
+  const carte = n => PKM ? `<i class="klr-c klr-151" style="--i:${n}"></i>` : pool.length >= 9 ? `<i class="klr-c">${cimg(pool[(j * 7 + n) % pool.length], { eager: true })}</i>` : '';
+  const page = (cls, de) => `<span class="klr-p ${cls}">${[0, 1, 2, 3].map(k => `<span class="klr-po" style="--k:${k}">${carte(de + k)}</span>`).join('')}</span>`;
+  return `<div class="klr" aria-hidden="true" style="--t:-${Date.now() - vrClasseur.t}ms"><div class="klr-s"><span class="klr-d"></span>${page('klr-pd', 5)}<span class="klr-g"><span class="klr-in">${page('', 1)}</span><span class="klr-ex"><span class="klr-f">${carte(0)}</span></span></span><span class="klr-an"><i></i><i></i><i></i></span></div></div>`;
+}
 // Petite scène animée « comment ça se fait » (13/12/2026 : « des petites vidéos explicatives sur comment ça se fait »).
 // Trois temps qui tournent en boucle, avec une légende par temps ; tout en CSS, avec une vraie carte du jeu choisi.
 function vrDemo(kind, c) {
+  if (kind === 'classeurs') return vrClasseur();
   const cadre = kind === 'annonce' ? vxCadre(c) : null; if (cadre) c = cadre.c;
   const k = c ? `<span class="vx-k">${cimg(c)}<i class="vx-reflet"></i></span>` : `<span class="vx-k vx-k-svg"><svg viewBox="0 0 63 88"><rect x="1.5" y="1.5" width="60" height="85" rx="4" fill="#f3d36b" stroke="#fff" stroke-width="2"/><rect x="8" y="10" width="47" height="34" rx="1.5" fill="#7fb6d9"/><rect x="8" y="50" width="47" height="4" rx="2" fill="#c9a640"/><rect x="8" y="58" width="36" height="3.5" rx="1.7" fill="#c9a640"/><rect x="8" y="65" width="42" height="3.5" rx="1.7" fill="#c9a640"/></svg><i class="vx-reflet"></i></span>`;
   const p = c && price(c) > 0 ? eur(price(c)) : '';
@@ -109,7 +120,6 @@ function vrDemo(kind, c) {
   const bulle = (cls, t, v) => `<span class="vx-bulle ${cls}"><span>${t}</span><b>${v}</b></span>`;
   const S = {
     collection: () => `${k}${viseur}${bulle('vx-b-col', nom, p)}<span class="vx-tuile"><span>${F('Ma collection')}</span><b>${p}</b><em>+1</em></span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
-    classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
     envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Ta liste'), `${icon('cadeau', 14)} ${F('Envoyée')}`)}${caps([F('Touche le cœur'), F('Envoie ta liste'), F('Un proche te l’offre')])}`,
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Avant'), '52/48')}${bulle('vx-b2', F('Arrière'), '55/45')}${caps([F('On mesure l’avant'), F('Puis l’arrière'), F('On compare les prix')])}`,
     vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
