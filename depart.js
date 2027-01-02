@@ -25,16 +25,19 @@
   }
   function bloc(o = {}) {
     if (load('departFerme', false)) return '';
-    const l = pas(), faits = l.filter(x => x[4]).length;
+    // Les pas déjà faits passent en premier, les autres suivent dans leur ordre et prennent le numéro de leur place (02/01/2027 : avec le pas 2
+    // fait avant le pas 1, « c'est pas vraiment dans l'ordre »). La barre verte, qui avance de gauche à droite, reste ainsi au-dessus des pas faits.
+    // data-pas garde le numéro d'origine du pas : les touches restent comptées par pas (parcours/depart-touche-1 = la première carte).
+    const l = pas().map((x, i) => [...x, i + 1]).sort((a, b) => b[4] - a[4]), faits = l.filter(x => x[4]).length;
     if (faits === l.length) return '';
     const suivant = l.find(x => !x[4]);
-    const lignes = l.map(([k, t, s, h, ok]) => ok
+    const lignes = l.map(([k, t, s, h, ok, n]) => ok
       ? `<div class="dp-l ok"><span class="dp-n">${icon('check', 14)}</span><span class="grow"><b>${t}</b></span></div>`
-      : `<a class="dp-l${k === suivant[0] ? ' cur' : ''}" href="${h}"${h === '#/scan' ? ' data-cartes' : ''}><span class="dp-n">${l.findIndex(x => x[0] === k) + 1}</span><span class="grow"><b>${t}</b><span class="small">${s}</span></span><span class="dp-go" aria-hidden="true">›</span></a>`).join('');
+      : `<a class="dp-l${k === suivant[0] ? ' cur' : ''}" href="${h}" data-pas="${n}"${h === '#/scan' ? ' data-cartes' : ''}><span class="dp-n">${l.findIndex(x => x[0] === k) + 1}</span><span class="grow"><b>${t}</b><span class="small">${s}</span></span><span class="dp-go" aria-hidden="true">›</span></a>`).join('');
     return `<section class="dp${o.cls ? ' ' + o.cls : ''}" aria-label="${tr('Pour bien commencer')}"><div class="dp-h"><h2 class="grow">${tr('Pour bien commencer')}</h2><span class="dp-c">${F('{0} sur {1}', faits, l.length)}</span><button type="button" class="dp-x" data-act="departferme" aria-label="${tr('Masquer')}">✕</button></div><div class="dp-bar"><i style="transform:scaleX(${faits / l.length})"></i></div>${lignes}</section>`;
   }
   document.addEventListener('click', e => {
-    const l = e.target.closest && e.target.closest('.dp-l[href]'); if (l) { const i = [...l.parentElement.querySelectorAll('.dp-l')].indexOf(l); etape('parcours/depart-touche-' + (i + 1)); }
+    const l = e.target.closest && e.target.closest('.dp-l[href]'); if (l) etape('parcours/depart-touche-' + (+l.dataset.pas || [...l.parentElement.querySelectorAll('.dp-l')].indexOf(l) + 1)); // sans data-pas : un accueil gardé d'avant le 02/01/2027
     const b = e.target.closest && e.target.closest('[data-act="departferme"]'); if (!b) return;
     etape('parcours/depart-ferme');
     save('departFerme', true); const s = b.closest('.dp'); if (s) { s.classList.add('dp-sort'); setTimeout(() => s.remove(), 200); }
