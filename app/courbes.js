@@ -74,7 +74,7 @@ function drawHist() {
   const per = av.includes(histPeriod) ? histPeriod : av.filter(n => n <= histPeriod).pop() || av[0];
   const from = lastT - per * 864e5 - 36e5;
   const rel = HPTS.pts.filter(p => p[0].getTime() >= from), rep = all.rep.filter(p => p[0].getTime() >= from);
-  const cl = histClean ? cleanSeries(rel) : { pts: rel, out: 0 };
+  const net = cleanSeries(rel), cl = histClean ? net : { pts: rel, out: 0 };
   let pts = [...rep, ...(cl.pts.length >= 2 || rep.length ? cl.pts : rel)];
   if (pts.length < 2) pts = all.pts.slice(-2);
   // Fiche lisible (13/12/2026, « franchement on comprend rien ici ») : la courbe ne montre que la cote relevée chaque matin,
@@ -93,18 +93,18 @@ function drawHist() {
   let fx;
   const pied = document.getElementById('hist-notes'); // fiche carte : les explications sont rangées dans « Détail de la cote »
   // Changement de période : la courbe d'avant se transforme en la nouvelle, couleur comprise (mêmes transitions que les Indices)
-  const prev = box.querySelector('.lc-axe'), chg = !!(prev && HPTS.per && HPTS.per !== per);
+  const prev = box.querySelector('.lc-axe'), chg = !!(prev && HPTS.per && (HPTS.per !== per || HPTS.net !== histClean));
   if (chg) HPTS.morph = { ys: prev.dataset.ys.split(' ').map(Number), col: prev.dataset.col, t0: performance.now() };
   // L'écran peut se redessiner pendant la transformation : elle reprend là où elle en était
   const avant = HPTS.morph && performance.now() - HPTS.morph.t0 < 650 ? HPTS.morph : null, morph = !!avant;
-  HPTS.per = per;
+  HPTS.per = per; HPTS.net = histClean;
   const notes = `${PKM && q ? '<p class="hist-note">' + esc(tr('Dessous : prix moyens payés sur Cardmarket (toutes langues, tous états) ; en vert, celui qui sert à la cote.')) + '</p>' : ''}
   ${PKM && (fx = coteFixe(q || {})) ? `<div class="small" style="line-height:1.45">${esc(fx)}</div>` : ''}`;
   box.innerHTML = `<div class="hp">${periods.map(([n, l]) => `<button class="chip${per === n ? ' on' : ''}" data-act="hp" data-v="${n}" ${avail.some(a => a[0] === n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`}>${tr(l)}</button>`).join('')}</div>
   <div class="hh">${fiche ? '' : `<b class="num hh-v">${eur(vn)}</b>`}<b class="num hh-d ${sens}">${sens ? (dv > 0 ? '▲ ' : '▼ ') : ''}${esc(dTxt)}</b><span class="sub">${esc(F('depuis le {0}', debut))}</span></div>
   ${lineChart(jr, tr('Historique de la cote'), { axe: true, anim: 'f' + box.dataset.key, morph })}
   ${histCles(pts, BYKEY.get(box.dataset.key), true)}
-  ${rel.length >= 5 ? `<div class="hist-opts"><label class="sw"><input type="checkbox" data-act="hclean" ${histClean ? 'checked' : ''}><i></i>${tr('Masquer les pics')}${histClean && cl.out ? ` <span class="sub">(${cl.out})</span>` : ''}</label></div>` : ''}
+  ${net.out ? `<div class="hist-opts"><label class="sw"><input type="checkbox" data-act="hclean" ${histClean ? 'checked' : ''}><i></i>${tr('Masquer les pics')} <span class="sub">(${net.out})</span></label></div>` : ''}
 ${pied ? '' : notes}`;
   if (pied) pied.innerHTML = notes;
   if (avant) lcTransforme(box.querySelector('.lc-axe'), avant);
