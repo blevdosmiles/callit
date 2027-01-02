@@ -61,3 +61,29 @@
     openFeedback(`${T('Chargement trop long')} (${location.hash || '#/'}) : ${s.dataset.but} ${navigator.onLine === false ? T('(hors connexion)') : ''}`.trim());
   });
 })();
+/* Ouverture lente (02/01/2027, « qu'ils aient une idée du temps restant ») : sous le logo, une jauge fine et son pourcentage, seulement
+   si l'attente dépasse 1,5 s. Elle avance avec les fichiers de l'appli réellement lus, puis les cartes quand l'écran demandé les attend.
+   Cachée tant que la feuille de style du site n'est pas là (hidden, levé par .ouvre-j dans styles.css). */
+(function () {
+  const accueil = /^(#\/?)?$/.test(location.hash), lus = new Set(), P = window.CALLIT_PRE;
+  let cartes = accueil, j = null, v = 0;
+  if (!accueil && P && P.cards) P.cards.then(() => { cartes = true; }, () => {});
+  document.addEventListener('load', e => { if (e.target.tagName === 'SCRIPT') lus.add(e.target); }, true);
+  function part() {
+    const tous = [...document.querySelectorAll('script[src]')], fin = tous.findIndex(s => /(^|\/)app\.js(\?|$)/.test(s.getAttribute('src')));
+    if (fin < 0) return 0; // la page n'est pas encore lue jusqu'au bout
+    const code = tous.slice(0, fin + 1).filter(s => lus.has(s)).length / (fin + 1);
+    return accueil ? code : code * .75 + (cartes ? .25 : 0);
+  }
+  function image() {
+    const titre = document.querySelector('#app > .loading.ouvre > .title');
+    if (!titre) { if (document.readyState === 'loading' && !document.getElementById('app')) return requestAnimationFrame(image); return; } // l'appli est là
+    if (performance.now() > 1500) {
+      if (!j) { j = document.createElement('div'); j.className = 'ouvre-j'; j.hidden = true; j.setAttribute('aria-hidden', 'true'); j.innerHTML = '<i><b></b></i><span></span>'; titre.append(j); }
+      v += (Math.max(v, part()) - v) * .12; // glisse jusqu'à la vraie valeur, ne recule jamais
+      j.querySelector('b').style.transform = `scaleX(${v.toFixed(3)})`; j.querySelector('span').textContent = Math.round(v * 100) + ' %';
+    }
+    requestAnimationFrame(image);
+  }
+  requestAnimationFrame(image);
+})();
