@@ -84,7 +84,7 @@
   function loupe() {
     const lp = document.getElementById('vcloupe'), L = CTR.L; if (!lp || !L || !CTR.img) return;
     clignote();
-    if (window.CallItCourbe && CallItCourbe.loupe(lp)) { WIN = null; return; } // bord courbé : tout le côté d'un coup (centrage-courbe.js)
+    if (window.CallItCourbe && CallItCourbe.loupe(lp)) { WIN = null; return; } // bord courbé, réglé point par point (centrage-courbe.js)
     const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd];
     const im = document.querySelector('#ctrwrap img'), w = lp.clientWidth, h = lp.clientHeight;
     const asp = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.716;
@@ -162,7 +162,7 @@
     d[now] -= 6; // le côté en cours l'emporte de peu : pas de saut dans les coins
     const sd = Object.keys(d).sort((a, b) => d[a] - d[b])[0], v = sd === 'l' || sd === 'r';
     if (sd !== now) { CTR.sel = CTR_SIDE[sd][CADRE(CTR.sel) ? 1 : 0]; WIN = null; w.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel)); coteLoupe(); }
-    const [a, b] = v ? [L[5], L[6]] : [L[1], L[2]]; OU[CTR.img + '|' + sd] = Math.max(0, Math.min(1, ((v ? y : x) - a) / (b - a))); ctrLoupe();
+    const [a, b] = v ? [L[5], L[6]] : [L[1], L[2]]; const ou = OU[CTR.img + '|' + sd] = Math.max(0, Math.min(1, ((v ? y : x) - a) / (b - a))); if (window.CallItCourbe) CallItCourbe.va(sd, ou); ctrLoupe();
   }
   document.addEventListener('pointerdown', e => {
     if (!CTR.L || !(e.target.closest && e.target.closest('.vg #ctrwrap'))) return;
@@ -521,7 +521,7 @@
         ctrCopieLien(rr, rv, b).then(async l => { if (!l) return; const bl = await ctrShareImage(lang, rr, rv, l).catch(() => null); if (CTR.img !== img || CTR.L.join() !== L) return; // traits changés entre-temps : cette image ne va plus avec ce lien
           if (bl) ctrLinkImage(l, bl, lang, rr, rv); const o = CTR.okd; CTR.okd = valide; ctrLinkFaces(l); CTR.okd = o; }); }
       if (verif) CTR.okd = avant; return; } // on reste sur l'écran : « Suivant » mène au résultat
-    if (a === 'cote') { if (ctrSideOf(CTR.sel) === b.dataset.v) return; CTR.sel = CTR_SIDE[b.dataset.v][CADRE(CTR.sel) ? 1 : 0]; document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel)); WIN = null; ctrLoupe(); return; }
+    if (a === 'cote') { if (ctrSideOf(CTR.sel) === b.dataset.v) return; CTR.sel = CTR_SIDE[b.dataset.v][CADRE(CTR.sel) ? 1 : 0]; document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel)); WIN = null; if (window.CallItCourbe) CallItCourbe.va('', 0.5); ctrLoupe(); return; }
     if (a === 'courbe') { glisse(document.getElementById('vcloupe')); WIN = null; CallItCourbe.bascule(); return; }
     if (a === 'lz') { zoomLoupe(+b.dataset.v > 0 ? LZ * 1.6 : LZ / 1.6); return; }
     if (a === 'pasusure') { CallItUsure.retirer(); render(); return; }
