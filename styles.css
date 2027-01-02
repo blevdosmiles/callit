@@ -514,7 +514,7 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-line { position: absolute; pointer-events: none; }
 /* Traits fins en pointillé, bord en blanc (07/12/2026 : le bleu se perdait sur le dos des cartes Pokémon ; le blanc
    « fait plus couleur de CallIt! »). Pointillé partout (« en pointillé partout ? ») : le trait choisi est seulement un peu plus épais. Un liseré sombre les détache. */
-:root { --tb: #ffffff; --tc: #22c55e; --tm: #ff4fa3; --tw: 1px; }
+:root { --tb: #ffffff; --tc: #22c55e; --tm: #ff7a00; --tw: 1px; }
 /* Traits fins (29/12/2026 : « si tu les mets tous les deux côte à côte, ils font la taille du bord »). Mesuré : sur un téléphone de
    360 px la carte fait 181 px de large, la bordure d'une Yu-Gi-Oh! 4 à 6 px, et les deux traits de 2 px en couvraient 4, plus leur liseré (sur
    la carte de 84 px de l'accueil, toute la bordure). --tw : 1 px, et 2 points d'écran sur les écrans denses des téléphones (0,85 px, que le
