@@ -353,10 +353,12 @@
   /* ---------- Ce qui suit l'affichage : l'animation du scan, les images qui bougent seulement à l'écran, les blocs vus ---------- */
   const comptesVus = new Set();
   // Le duel du jour : deux cartes face cachée se retournent ensemble, puis grandissent jusqu'au dessin. Une fois par duel, quand les images sont là (1,2 s au plus)
-  let duelVu = '';
+  // La clé se lit sur le bloc : l'accueil gardé de la dernière visite s'affiche avant que les cartes soient chargées
+  let duelVu = '', duelA = 0; const cleDuel = v => [...v.parentNode.querySelectorAll('[data-k]')].map(b => b.dataset.k).join();
   function duelPret(v) {
     if (v._an) return; v._an = [];
-    if (!regard || duelVu === cleQuiz() || calmMotion() || !v.animate) return;
+    const reprise = duelVu === cleDuel(v) ? performance.now() - duelA : -1; // l'accueil se redessine en plein mouvement : il continue où il en était
+    if (!regard || reprise > 1700 || matchMedia('(prefers-reduced-motion: reduce)').matches || !v.animate) return;
     v.querySelectorAll('button').forEach((b, i) => {
       const m = b.getBoundingClientRect(), e = b.querySelector('em'), r = e.getBoundingClientRect(); if (!r.height || !m.height) return;
       const s = (m.height - 16) / r.height, sens = i ? 1 : -1, x = m.left + m.width / 2 + sens * 8 - r.left - r.width / 2, y = m.top + m.height / 2 - r.top - r.height / 2;
@@ -365,11 +367,11 @@
       v._an.push(e.animate([{ transform: pose(1, 4), easing: 'ease-in-out' }, { transform: pose(1.04, 0), offset: .42, easing: 'cubic-bezier(.5, 0, .1, 1)' }, { transform: 'translate(0, 0) rotate(0deg) scale(1)' }], t),
         e.firstChild.animate([{ transform: `perspective(1400px) rotateY(${180 * sens}deg)` }, { transform: 'perspective(1400px) rotateY(0deg)' }], { ...t, duration: 800, easing: 'cubic-bezier(.45, 0, .2, 1)' }));
     });
-    v._an.forEach(a => a.pause());
+    v._an.forEach(a => { if (reprise < 0) a.pause(); else a.currentTime = reprise; }); if (reprise >= 0) v._la = 1;
   }
   function duelEntre(v) {
     if (!v || v._la || !v._an || !v._an.length) return; v._la = 1;
-    Promise.race([Promise.all([...v.querySelectorAll('img')].map(i => i.decode().catch(() => 0))), new Promise(r => setTimeout(r, 1200))]).then(() => { if (v.isConnected) { duelVu = cleQuiz(); v._an.forEach(a => a.play()); } });
+    Promise.race([Promise.all([...v.querySelectorAll('img')].map(i => i.decode().catch(() => 0))), new Promise(r => setTimeout(r, 1200))]).then(() => { if (v.isConnected) { duelVu = cleDuel(v); duelA = performance.now(); v._an.forEach(a => a.play()); } });
   }
   const regard = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     e.target.classList.toggle('acp-la', e.isIntersecting); // les mouvements en CSS ne tournent qu'avec cette classe
