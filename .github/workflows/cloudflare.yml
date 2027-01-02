@@ -49,9 +49,6 @@ permissions:
   contents: read
 env:
   COMPTE: 49e9d03173cee583d4128f2f3021fcd9
-concurrency:
-  group: cloudflare
-  cancel-in-progress: false
 jobs:
   # Deux relevés de prix sur trois n'ont rien de nouveau : on regarde d'abord, sur une petite machine, si main a changé depuis leur départ.
   # « Numéro de version du site » met toujours en ligne, même raté ou annulé : la fusion qui l'a lancé n'a pas d'autre mise en ligne.
@@ -79,6 +76,11 @@ jobs:
           echo "Mise en ligne : $oui"
   deployer:
     needs: utile
+    # Une seule mise en ligne à la fois. Sur ce travail et non sur toute la tâche : GitHub ne garde qu'une attente et annule la précédente, un
+    # relevé sans nouveauté aurait donc pris la place d'une fusion qui attend, sans rien mettre en ligne ensuite.
+    concurrency:
+      group: cloudflare
+      cancel-in-progress: false
     # Après un relevé, mise en ligne seulement s'il a réussi (un relevé raté n'a rien changé).
     if: needs.utile.outputs.oui == 'oui'
     runs-on: ubuntu-latest
