@@ -92,7 +92,7 @@
     const o = act || {}, quoi = o.k === 'vote' ? tr('Pour que ton vote compte') : o.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
     const d = document.createElement('dialog'); d.className = 'sheet';
     const fermer = `<button type="button" class="linkbtn cpt-fermer" style="align-self:center">${tr('Annuler')}</button>`;
-    const code = em => { d.innerHTML = `<div class="sheet-in">${compteCode(em)}${testerDit()}${fermer}</div>`; };
+    const code = em => { d.innerHTML = `<div class="sheet-in">${compteCode(em)}${fermer}</div>`; };
     const adresse = em => {
       const cx = acctMode === 'connecter', b = (v, t, p) => `<button class="btn${p ? ' primary' : ''}" style="flex:1;min-width:max-content" value="${v}">${tr(t)}</button>`, creer = b('creer', 'Créer mon compte', !cx), conn = b('connecter', 'Me connecter', cx);
       const ici = o.pour != null, dit = ici ? esc(o.pour) : `${esc(quoi)}, ${tr('avec ton compte gratuit.')}`;
@@ -108,7 +108,7 @@
         if (x) { x.disabled = true; acctMode = x.value; } err.textContent = ''; save('retourConnexion', o.retour || ADR.hash);
         const r = await sendMagicLink(em, acctMode === 'connecter').catch(() => 'rate'); if (!d.isConnected) return;
         if (r) { if (x) x.disabled = false; err.textContent = compteErreur(r, em); return; }
-        const t = e.target.testeur; acctTesteur = t && t.checked ? testerOsAppareil() : ''; if (acctTesteur) inscrireTesteur(em.toLowerCase(), acctTesteur);
+        testerNote(e.target, em);
         code(em); codeVise();
       });
     };

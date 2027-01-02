@@ -18,7 +18,7 @@ async function supa() {
   let vu = ''; // la personne pour qui l'écran a été dessiné en dernier
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); codeOublie(); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
+    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); codeOublie(); setTimeout(testerSuit, 0); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
       const ret = document.querySelector('dialog .cpt-code') ? '' : load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (ADR.hash !== ret) ADR.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
@@ -157,7 +157,6 @@ function demandeCompte(o) {
   if (window.CallItSocial && CallItSocial.compte) return CallItSocial.compte({ pour: '', ...o });
   save('retourConnexion', o.retour || ADR.hash); acctMode = o.cm || 'creer'; acctVoir = true; acctInconnu = ''; ADR.hash = '#/reglages';
 }
-let acctTesteur = ''; // « ios » ou « android » si la case du test était cochée à l'envoi (pour le dire dans la confirmation)
 let acctOuvert = false; // Réglages : bloc du compte déplié (06/12/2026)
 let acctAdresse = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
 // Liens « Créer mon compte » / « Me connecter » partout dans l'appli : la même feuille (demandeCompte), avec ce choix en vert ; data-pour = la raison.
@@ -168,16 +167,27 @@ document.addEventListener('click', e => {
   if (!me && el.matches('a[href^="#/reglages"]') && !ADR.hash.startsWith('#/reglages')) { e.preventDefault(); e.stopPropagation(); demandeCompte({ cm, pour: tr(el.dataset.pour || ''), retour: el.dataset.retour }); return; }
   acctMode = cm; acctVoir = true; acctInconnu = '';
 }, true);
-// Case « M'inscrire aussi au test de l'appli » sous l'adresse du compte (01/12/2026) : pas dans l'appli téléphone
-// (déjà installée), ni si cette adresse est déjà inscrite pour ce téléphone
+// Case « Tester aussi l'appli » sous l'adresse du compte (01/12/2026) : pas dans l'appli téléphone (déjà installée), ni si cette adresse est
+// déjà inscrite. Sur ordinateur, on ne sait pas quel téléphone a la personne : elle le choisit sur la même ligne (02/01/2027).
 function testerCase() {
-  if (window.CallItNatif || testerDoneFor(testerOsAppareil())) return '';
-  const ios = testerOsAppareil() === 'ios';
-  return `<label class="tst-case"><input type="checkbox" name="testeur"><span>${ios ? (TESTFLIGHT_LIEN ? 'Recevoir aussi le lien du test iPhone' : 'M’inscrire aussi sur la liste d’attente de l’appli iPhone') : 'Tester aussi l’appli Android'}${ios ? '' : ' <span class="small">(adresse Gmail)</span>'}<span class="small tst-pq">L’appli sans passer par le navigateur, et elle sort plus vite grâce à toi.</span></span></label>`;
+  const os = testerOsAppareil();
+  if (window.CallItNatif || (os ? testerDoneFor(os) : testerDoneFor('android') || testerDoneFor('ios'))) return '';
+  const pq = '<span class="small tst-pq">L’appli sans passer par le navigateur, et elle sort plus vite grâce à toi.</span>';
+  if (!os) return `<div class="tst-case tst-ordi"><label><input type="checkbox" name="testeur"><span>Tester aussi l’appli</span></label><span class="tst-os" role="radiogroup" aria-label="Ton téléphone">${[['android', 'Android (Gmail)'], ['ios', 'iPhone']].map(([k, n], i) => `<label><input type="radio" name="testeurOs" value="${k}"${i ? '' : ' checked'}><span data-noi18n>${n}</span></label>`).join('')}</span>${pq}</div>`;
+  return `<label class="tst-case"><input type="checkbox" name="testeur"><span>${os === 'ios' ? (TESTFLIGHT_LIEN ? 'Recevoir aussi le lien du test iPhone' : 'M’inscrire aussi sur la liste d’attente de l’appli iPhone') : `Tester aussi l’appli Android <span class="small">(adresse Gmail)</span>`}${pq}</span></label>`;
 }
-// Sous le code : l'inscription au test est faite aussi
-function testerDit() {
-  return acctTesteur ? `<div class="note">${acctTesteur === 'ios' ? (TESTFLIGHT_LIEN ? 'On t’envoie aussi le lien du test iPhone par e-mail.' : 'Tu es aussi sur la liste d’attente de l’appli iPhone.') : 'Ton inscription au test de l’appli Android est faite aussi : on t’envoie le lien par e-mail sous 48 h.'}</div>` : '';
+// Choisir son téléphone, c'est vouloir tester : la case se coche
+document.addEventListener('change', e => { if (e.target.name === 'testeurOs') e.target.form.testeur.checked = true; });
+/* L'inscription au test ne part qu'une fois l'adresse prouvée, par le code ou par le bouton de l'e-mail (02/01/2027) : avant, une adresse
+   mal tapée était inscrite quand même. Gardée sur l'appareil entre-temps, un jour au plus, comme la page peut être rechargée. */
+function testerNote(f, em) {
+  const os = f.testeur && f.testeur.checked ? testerOsAppareil() || f.testeurOs.value : '';
+  if (os || load('testeurAttente', null)) save('testeurAttente', os ? { e: em.toLowerCase(), os, t: Date.now() } : null);
+}
+function testerSuit() {
+  const a = load('testeurAttente', null); if (!a || !me) return;
+  save('testeurAttente', null);
+  if (Date.now() - a.t < 864e5 && a.e === String(me.email || '').toLowerCase()) inscrireTesteur(a.e, a.os);
 }
 function accountPanel() {
   if (!acctReady()) return `<div class="pad"><div class="note">Les comptes gratuits arrivent très bientôt : ta collection sera sauvegardée et retrouvée sur tous tes appareils.</div></div>`;
@@ -195,7 +205,7 @@ function accountPanel() {
   const plie = ADR.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !codePour() && !acctInconnu;
   if (plie) return `<div class="pad" id="compte"><button class="panel rg-compte" data-act="acctouvrir" aria-expanded="false"><span class="rg-ic" style="--c:#0a7a44" aria-hidden="true">${icon('user', 18)}</span><span class="rg-t"><b>Crée ton compte gratuit</b><span class="small">Ta collection partout, l’Analyse complète, le Social</span></span><span class="btn small primary" aria-hidden="true">Créer</span></button></div>`;
   const em = codePour();
-  if (em) return `<div class="pad" id="compte"><div class="panel stack" style="gap:12px">${compteCode(em)}${testerDit()}<div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
+  if (em) return `<div class="pad" id="compte"><div class="panel stack" style="gap:12px">${compteCode(em)}<div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
   return `<div class="pad" id="compte"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Ton compte gratuit</b>
     ${compteAtouts()}<div class="small">Sans mot de passe : un code par e‑mail suffit.</div>
     ${acctInconnu ? `<div class="note">Aucun compte avec <b>${esc(acctInconnu)}</b>. Vérifie l’adresse, ou touche « Créer mon compte ».</div>` : ''}

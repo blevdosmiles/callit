@@ -27,4 +27,8 @@ t('?l= inconnu : ignoré', (await lire(base + '?l=xx')).url, base);
 Object.assign(a, { nom: 'Ectoplasma obscur', noms: { it: 'Dark Gengar', fr: 'Ectoplasma obscur' } });
 t('nom italien sur la page italienne', (await lire(base + '?l=it')).titre, 'Dark Gengar · Analisi della carta');
 t('langue sans nom : le nom enregistré', (await lire(base + '?l=es')).titre, 'Ectoplasma obscur · Análisis de la carta');
+// Page montrée dans un cadre (02/01/2027) : seulement par notre site et par notre appli, et ses messages ne partent que vers eux
+const rc = await analyse(new Request(base), env, new URL(base)), pc = await rc.text();
+t('cadre : notre site et notre appli seulement', (rc.headers.get('content-security-policy').match(/frame-ancestors ([^;]*)/) || [])[1], 'https://callitcards.com https://localhost capacitor://localhost');
+t('cadre : aucun message à n’importe qui', /postMessage\([^)]*'\*'/.test(pc), false);
 process.exit(rate ? 1 : 0);
