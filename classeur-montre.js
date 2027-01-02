@@ -39,20 +39,73 @@
 
   /* ---------- Celui qui scanne ---------- */
   const ici = () => (/^#\/?montre\/([^/?]*)/.exec(ADR.hash) || [])[1];
+  // Trier (02/01/2027 : « j'ai bien les cartes mais je ne peux pas les trier ») : mêmes mots que la page d'un set. Sans cote : à la fin.
+  const TRIS = [['', 'ordre du classeur'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['rar', 'par rareté'], ['nom', 'par nom'], ['set', 'par collection']];
+  let tri = '', mini = 0, pour = null; // mini : rareté la plus basse montrée ; pour : le classeur à qui ces choix appartiennent
+  /* « cette rareté et plus » (02/01/2027) : les raretés rangées de la plus courante à la plus rare, toutes époques ensemble. Une rareté absente
+     d'ici (promo, jeton…) n'a pas de rang : elle reste dans « Toutes ». [signe, nom, raretés de la base] */
+  const ET = (...l) => rsEtoiles(...l), ECH = {
+    pkm: [[RS_BASES.Common, 'Commune', 'Common'], [RS_BASES.Uncommon, 'Peu commune', 'Uncommon'], [RS_BASES.Rare, 'Rare', 'Rare'],
+      [RS_HOLO, 'Rare holo', 'Rare Holo', 'Holo Rare', 'ACE SPEC Rare', 'Radiant Rare', 'Prism Rare', 'Amazing Rare', 'Classic Collection', 'Pikachu Rare'],
+      [ET('n', 'n'), 'Double rare', 'Double rare', 'Triple Rare', 'Holo Rare V', 'Holo Rare VMAX', 'Holo Rare VSTAR'],
+      [ET('o'), 'Illustration rare', 'Illustration rare', 'Character Rare', 'Shiny rare'],
+      [ET('a', 'a'), 'Ultra rare', 'Ultra Rare', 'Full Art Trainer', 'Character Super Rare', 'Shiny Ultra Rare', 'Shiny rare V', 'Shiny rare VMAX', 'Rare Holo LV.X', 'Rare PRIME', 'LEGEND', 'Mega Attack Rare'],
+      [ET('o', 'o'), 'Illustration spéciale rare', 'Special illustration rare'],
+      [ET('o', 'o', 'o'), 'Hyper rare', 'Hyper rare', 'Secret Rare', 'Mega Hyper Rare', 'Black White Rare', 'RGB Rare', 'Futuristic Rare']],
+    mtg: ['Commune', 'Peu commune', 'Rare', 'Mythique'],
+    op: ['Commune', 'Peu commune', 'Rare', 'Super rare', 'Rare secrète'],
+    dg: ['Commune', 'Peu commune', 'Rare', 'Super rare', 'Ultra rare', 'Rare secrète'],
+    lor: ['Commune', 'Peu commune', 'Rare', 'Super rare', 'Légendaire', 'Épique', 'Enchantée', 'Iconique'],
+    rb: ['Commune', 'Peu commune', 'Rare', 'Épique', 'Vitrine'],
+    fab: ['Commune', 'Rare', 'Super rare', 'Majestique', 'Légendaire', 'Fabuleuse', 'Marvel'],
+    gun: ['Commune', 'Peu commune', 'Rare', 'Légendaire rare'],
+    ygo: [['', 'Commune', 'Common', 'Short Print', 'Super Short Print'], ['', 'Rare', 'Rare'], ['', 'Super Rare', 'Super Rare'], ['', 'Ultra Rare', 'Ultra Rare', 'Gold Rare', 'Premium Gold Rare', "Ultra Rare (Pharaoh's Rare)"],
+      ['', 'Secret Rare', 'Secret Rare', 'Prismatic Secret Rare', 'Platinum Secret Rare', 'PLatinum Secret Rare', 'Gold Secret Rare', 'Extra Secret Rare', 'Ultra Secret Rare'],
+      ['', 'Ultimate Rare', 'Ultimate Rare', "Collector's Rare", 'Quarter Century Secret Rare', 'Starlight Rare', 'Ghost Rare', 'Ghost/Gold Rare', 'Grand Master Rare']],
+  };
+  const echelle = () => (ECH[GAME] || []).map(e => (Array.isArray(e) ? e : ['', e, e]));
+  // Rang de 1 (la plus courante) à n ; 0 : sans rang
+  const rang = c => { if (estPromoEtoile(c)) return 0; const n = rar(c).replace(/ \(parallèle.*\)$/, ''); return echelle().findIndex(e => e.indexOf(n, 2) > 0) + 1; };
+  function puces(l) {
+    const e = echelle(), rs = l.map(y => y.r), la = [...new Set(rs)].filter(Boolean).sort((a, b) => a - b), haut = la[la.length - 1];
+    const ch = la.map(k => [k, rs.filter(x => x >= k).length]).filter(([, n]) => n < l.length); if (!ch.length) return '';
+    const puce = (k, n) => { const [sym, nom] = k ? e[k - 1] : ['', 'Toutes'], t = tr(RAR_FR[nom] || nom), dit = k && k < haut ? F('{0} et plus', t) : t, plus = k && k < haut ? ' +' : '';
+      return `<button type="button" class="chip${mini === k ? ' on' : ''}" data-qr-r="${k}" aria-pressed="${mini === k}"${k ? ` aria-label="${esc(dit + ' : ' + n)}" title="${esc(dit)}"` : ''}>${sym ? `<span class="rs-s" aria-hidden="true">${sym}</span>` : esc(t)}${plus}${n ? `<span class="st-n">${n}</span>` : ''}</button>`; };
+    return `<div class="pad chips scroll st-rar" role="group" aria-label="${esc(tr('Rareté'))}">${[[0, 0], ...ch].map(a => puce(...a)).join('')}</div>`;
+  }
+  function trier(l) {
+    if (!tri) return l;
+    const nom = (a, b) => cardName(a.c).localeCompare(cardName(b.c), LOCALE), set = (a, b) => (b.c.set.date || '').localeCompare(a.c.set.date || '') || a.c.s - b.c.s || cmpNum(a.c, b.c);
+    const prix = (a, b) => (a.v == null) - (b.v == null) || (tri === 'prix+' ? a.v - b.v : b.v - a.v);
+    if (tri === 'rar') return l.slice().sort((a, b) => b.r - a.r || (a.v == null) - (b.v == null) || b.v - a.v);
+    return l.slice().sort(tri === 'nom' ? (a, b) => nom(a, b) || set(a, b) : tri === 'set' ? set : prix);
+  }
   function vue(x) {
     const tete = t => `<div class="top">${backBtn('#/')}<h1 class="title" data-noi18n>${esc(t)}</h1></div>`;
     if (!x) return tete(tr('Classeur')) + impasse(esc(tr('QR code incomplet. Scanne-le encore une fois.')), [['#/', 'Accueil']]) + tabs('');
-    const l = x.cartes.map(y => ({ c: BYKEY.get(y.k), it: { key: y.k, lang: y.l, cond: y.e, rev: y.rev, grader: y.g, grade: y.n, qty: y.q } })).filter(y => y.c);
-    const tuile = ({ c, it }) => { const v = ownValue(it, c), ligne = [exH(it), it.qty > 1 ? '×' + it.qty : ''].filter(Boolean).join(' ');
-      return tile(c, { it, lang: it.lang, ligne: `<span>${ligne}</span>`, cote: `<span><b>${v ? esc(ownMoney(v.u)) : '—'}</b></span><span>${esc(numImprime(c))}</span>` }); };
-    return tete(x.nom || tr('Classeur')) + `<div class="pad qr-vu"><span>${esc(nb(l.length))}</span><span class="small">${esc(tr('Cote Cardmarket, selon l’état et la langue'))}</span></div><div class="grid">${l.map(tuile).join('')}</div>` + tabs('');
+    const l = x.cartes.map(y => ({ c: BYKEY.get(y.k), it: { key: y.k, lang: y.l, cond: y.e, rev: y.rev, grader: y.g, grade: y.n, qty: y.q } })).filter(y => y.c).map(y => { const v = ownValue(y.it, y.c); return { ...y, v: v ? v.u : null, r: rang(y.c) }; }), vues = l.filter(y => y.r >= mini);
+    const tuile = ({ c, it, v }) => { const ligne = [exH(it), it.qty > 1 ? '×' + it.qty : ''].filter(Boolean).join(' ');
+      return tile(c, { it, lang: it.lang, ligne: `<span>${ligne}</span>`, cote: `<span><b>${v != null ? esc(ownMoney(v)) : '—'}</b></span><span>${esc(numImprime(c))}</span>` }); };
+    const choix = l.length > 1 ? `<select data-qr-tri aria-label="${esc(tr('Trier'))}">${TRIS.map(([k, t]) => `<option value="${k}"${k === tri ? ' selected' : ''}>${esc(tr(t))}</option>`).join('')}</select>` : '';
+    return tete(x.nom || tr('Classeur')) + puces(l) + `<div class="pad qr-vu"><span>${esc(nb(vues.length))}</span>${choix}</div><div id="ce-body"><div class="grid ce-grid">${trier(vues).map(tuile).join('')}</div></div><p class="pad small qr-cote">${esc(tr('Cote Cardmarket, selon l’état et la langue'))}</p>` + tabs('');
   }
   ecran(function () {
     const t = ici(); if (t == null || !DB || !S.face) return;
     const x = CallItQR.lire(t); if (x && ouvreJeu(x.jeu)) return true;
+    if (pour !== t) { pour = t; tri = ''; mini = 0; }
     app.innerHTML = vue(x); app.dataset.r = 'montre'; document.title = (x && x.nom || tr('Classeur')) + ' · CallIt!';
     return true;
   });
+  function refaire() { // seules les cartes bougent : la rangée des raretés et le menu restent en place
+    const x = CallItQR.lire(ici()); if (!x) return;
+    const t = document.createElement('div'); t.innerHTML = vue(x);
+    app.querySelector('.qr-vu > span').textContent = t.querySelector('.qr-vu > span').textContent;
+    app.querySelectorAll('[data-qr-r]').forEach(b => { const on = +b.dataset.qrR === mini; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    const pose = () => { app.querySelector('#ce-body').innerHTML = t.querySelector('#ce-body').innerHTML; };
+    window.CallItOnglets && CallItOnglets.ranger ? CallItOnglets.ranger(pose) : pose();
+  }
+  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-qr-tri]') && ici() != null) { tri = e.target.value; refaire(); } });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-qr-r]'); if (b && ici() != null) { mini = +b.dataset.qrR; refaire(); } });
   window.CallItMontre = { montrer };
   if (DB && S.face && ici() != null) render();
 })();

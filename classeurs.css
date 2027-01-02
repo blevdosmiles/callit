@@ -284,5 +284,7 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .qr-bas { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .qr-bas > span:first-child { font-weight: 600; }
 .qr-sheet p { margin: 0; }
-.qr-vu { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.qr-vu { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .qr-vu > span:first-child { font-weight: 600; white-space: nowrap; }
+.qr-vu select { border: 0; background: transparent; font-weight: 600; min-height: 44px; }
+.qr-cote { margin: 16px 0 0; }
