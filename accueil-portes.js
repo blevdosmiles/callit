@@ -204,25 +204,42 @@
   function quiz() {
     const Q = window.CallItQuiz; if (!Q || !Q.question || Q.fait()) return '';
     const q = Q.question(); if (!q) return '';
-    const cle = cleQuiz(), sous = '';
+    const cle = cleQuiz();
     setTimeout(() => lireCompte(cle, v => { const t = tauxTxt(v), e = document.querySelector('.acq-q .acp-s'); if (t && e) e.textContent = t; }), 0);
-    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz">${carte(c)}<em>${esc(cardName(c))}</em><s aria-hidden="true">? ${esc(curSym())}</s></button>`;
-    return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || sous)}</span></div>
-      <div class="acq-du">${q.map(k).join('')}<svg class="acq-ec" viewBox="0 0 100 230" aria-hidden="true"><path class="h" d="M62 4L40 76L59 86L36 150L55 159L40 226"/><path class="c" d="M62 4L40 76L59 86L36 150L55 159L40 226"/></svg></div>
-      <div class="acq-pg" aria-hidden="true">${'<u></u>'.repeat(10)}</div><span class="acp-s acq-n">${tr('Défi du jour : 10 questions')}</span></section>`;
+    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" aria-label="${esc(cardName(c))}"><span><i style="${tuileStyle(c)}"><em><u>${imgNue(c, undefined, 'high', 'en')}<img class="dos" src="${surSite('img/dos-callit.webp')}" alt=""></u></em></i></span></button>`;
+    // Les deux dessins face à face, deux cartes qui se retournent ensemble (02/01/2027) : toucher un dessin ouvre le défi, toucher un nom répond
+    return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || F('Défi du jour'))}</span></div>
+      <div class="acq-vs">${q.map(k).join('')}</div>
+      <div class="acj-rs">${q.map(c => `<button type="button" data-acpa="quiz" data-k="${esc(c.key)}">${esc(cardName(c))}</button>`).join('')}</div>
+      <div class="acq-pg" role="img" aria-label="${tr('Défi du jour : 10 questions')}">${'<u></u>'.repeat(10)}</div></section>`;
   }
 
   /* ---------- 5. Le bloc du jour : une sortie quand elle est proche, sinon quelque chose de nouveau chaque jour ---------- */
   const fichiers = new Map(); // url → promesse
   const lire = u => { if (!fichiers.has(u)) fichiers.set(u, fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null)); return fichiers.get(u); };
   const bloc = (type, titre, sous, corps, bas) => `<section class="acq acq-j j-${type}" data-acp="${type}"><div class="acp-h2"><b class="acp-t">${esc(titre).replace(/ ([?:!])/g, '\u00a0$1')}</b><span class="acp-s">${esc(sous)}</span></div>${corps}${bas ? `<div class="acp-a">${bas}</div>` : ''}</section>`;
-  const eventail = l => `<div class="acj-ev" aria-hidden="true">${l.map(carte).join('')}</div>`;
   const belle = c => !c.x && c.set.reg === 'en' && hasImg(c) && !isHidden(c) && price(c) > 0;
-  const troisDe = (f, memeDex) => { const vusN = new Set(); return CARDS.filter(c => f(c) && belle(c)).sort((a, b) => price(b) - price(a)).filter(c => { const k = [c.dex ? 'd' + c.dex : cardName(c), c.s + '|' + c.i], ks = memeDex ? k.slice(1) : k; if (ks.some(x => vusN.has(x))) return false; ks.forEach(x => vusN.add(x)); return true; }).slice(0, 9); };
   // Certaines images annoncées n'existent pas à la source (Galerie de Dresseurs, 26/12) : seules les cartes qu'on voit vraiment sont montrées
   const visible = c => new Promise(ok => { const u = srcDe(carte(c)); if (!u) { ok(false); return; } const i = new Image(); i.onload = () => ok(i.naturalWidth > 40); i.onerror = () => ok(false); i.src = u; setTimeout(ok, 8000, false); });
   const montrables = async (l, n) => { const v = await Promise.all(l.slice(0, n).map(visible)), b = l.filter((_, i) => v[i]); return b.length >= n || l.length <= n ? b.slice(0, n) : montrables(b.concat(l.slice(n)), n); };
-  const joue = (sujet, id) => `<button type="button" class="acp-go acj-jo" data-acpa="sujet" data-sujet="${sujet}" data-id="${esc(String(id))}">${tr('Jouer')}</button>`;
+  /* « Tu connais bien … ? » : trois niveaux (les trois traits), puis un autre Pokémon, illustrateur ou set (02/01/2027, quiz.js).
+     La première question est posée là, sur une belle illustration : toucher une réponse ouvre la partie, déjà commencée. */
+  const SUJETS = { dex: [() => SCAN_STARS, 'qp', d => speciesName(d)], ill: [() => topArtists().map(x => x.i), 'qi', i => DB.ills[i]], set: [() => CallItQuiz.series().map(si => DB.sets[si].id), 'qs', id => setName(DB.sets.find(s => s.id === id))] };
+  function sujetDuJour(type) { const [ids, graine, nom] = SUJETS[type], l = ids(); if (!l.length) return null; const id = CallItQuiz.sujetDe(type, l, x => tire(x, graine)); return { id, nom: nom(id) }; }
+  // Sujet terminé : un illustrateur après un Pokémon, puis un set, puis un autre Pokémon (02/01/2027 : « des illustrateurs aussi et des sets »)
+  const APRES = ['dex', 'ill', 'set'], BLOC_DE = { dex: 'quizpokemon', ill: 'quizillustrateur', set: 'quizserie' };
+  function suivant(type) {
+    for (let i = 1; i <= 3; i++) { const t = APRES[(APRES.indexOf(type) + i) % 3], s = (PKM || t !== 'dex') && sujetDuJour(t); if (s) return { type: t, ...s }; }
+    return null;
+  }
+  async function quizSujet(type, nomBloc) {
+    const s = window.CallItQuiz && sujetDuJour(type); if (!s) return '';
+    const n = CallItQuiz.niveau(type, s.id), vue = async k => { const q = CallItQuiz.premiere(type, s.id, k > 0); return !q || await visible(q.c) ? q : k < 3 ? vue(k + 1) : null; }, q = await vue(0); if (!q) return '';
+    const joue = `data-acpa="sujet" data-sujet="${type}" data-id="${esc(String(s.id))}" data-j="${esc(q.jeton)}"`;
+    return bloc(nomBloc, F('Tu connais bien {0} ?', s.nom), q.txt, `<button type="button" class="acj-il" ${joue} style="${tuileStyle(q.c)}" aria-label="${esc(cardName(q.c))}">${imgNue(q.c, undefined, 'high', 'en')}</button>
+      <div class="acj-rs">${q.reps.map((r, i) => `<button type="button" ${joue} data-r="${i}">${esc(r)}</button>`).join('')}</div>
+      <div class="acq-pg n3" role="img" aria-label="${esc(F('Niveau {0} sur 3', n))}">${[1, 2, 3].map(x => `<u${x <= n ? ' class="on"' : ''}></u>`).join('')}</div>`);
+  }
   const TYPES = {
     // Une sortie proche : 3 semaines avant, 2 semaines après
     async sortie(force) {
@@ -261,18 +278,9 @@
       const p = (await g('sl_profils?select=pseudo&user_id=eq.' + s.user_id))[0]; if (!p || !p.pseudo) return '';
       return bloc('salle', tr('Visite une salle 3D'), F('Celle de {0}', p.pseudo), `<div class="acj-ca"><img class="acj-sa" src="${esc(CallItSalles.PHOTO_URL(s.vignette))}" alt=""></div>`, `<a class="acp-go" href="#/salle/v/${s.user_id}">${tr('Visiter')}</a>`);
     },
-    async quizpokemon() {
-      if (!PKM) return ''; const d = tire(SCAN_STARS, 'qp'), l = await montrables(troisDe(c => c.dex === d, true), 3); if (l.length < 3) return '';
-      return bloc('quizpokemon', F('Tu connais bien {0} ?', speciesName(d)), tr('5 questions sur ses cartes'), eventail(l), joue('dex', d));
-    },
-    async quizillustrateur() {
-      const a = tire(topArtists(), 'qi'); if (!a) return ''; const l = await montrables(troisDe(c => c.i === a.i), 3); if (l.length < 3) return '';
-      return bloc('quizillustrateur', F('Tu connais bien {0} ?', a.name), tr('5 questions sur ses cartes'), eventail(l), joue('ill', a.i));
-    },
-    async quizserie() {
-      const Q = window.CallItQuiz, si = Q && tire(Q.series(), 'qs'); if (si == null) return ''; const l = await montrables(troisDe(c => c.s === si), 3); if (l.length < 3) return '';
-      return bloc('quizserie', F('Tu connais bien {0} ?', setName(DB.sets[si])), tr('5 questions sur cette série'), eventail(l), joue('set', DB.sets[si].id));
-    }
+    quizpokemon: () => (PKM ? quizSujet('dex', 'quizpokemon') : ''),
+    quizillustrateur: () => quizSujet('ill', 'quizillustrateur'),
+    quizserie: () => quizSujet('set', 'quizserie')
   };
   /* ---------- 6. L'artiste de la semaine, plus bas dans l'accueil (viewGalerieHome) ---------- */
   let ART = null; // { sig, l } : ses cartes dont l'image existe
@@ -292,8 +300,10 @@
   let J = null; // { sig, html, vieux }
   // Retour sur l'accueil : le bloc gardé reste affiché le temps de préparer celui du jour, au lieu d'un bloc vide (30/12/2026)
   const jourGarde = () => { const e = document.querySelector('#app .acq-j'); if (!e) return ''; const c = e.cloneNode(true); c.classList.add('acq-att'); c.inert = true; return c.outerHTML; };
-  const jourSig = () => [GAME, jourN(), UI, S.nameLang, userCur()].join('|');
+  const jourSig = () => [GAME, jourN(), UI, S.nameLang, userCur(), window.CallItQuiz ? CallItQuiz.etat() : ''].join('|');
   async function choisirJour() {
+    const [j, jeu, type] = load('quizSuite', []);
+    if (j === jourUTC() && jeu === GAME && BLOC_DE[type]) { const h = await TYPES[BLOC_DE[type]](); if (h) return h; }
     const force = /[?&]bloc=([a-z]+)/.exec(location.search); if (force && TYPES[force[1]]) return TYPES[force[1]](true); // essai : ?bloc=vote
     for (const t of ['sortie', ...TOUR.map((_, i) => TOUR[(jourN() + i) % TOUR.length])]) { const h = await TYPES[t]().catch(e => { console.error(e); return ''; }); if (h) return h; }
     return '';
@@ -304,6 +314,8 @@
     setTimeout(majVote, 0);
     return J.html == null ? J.vieux || '<div class="sk acq acq-att" aria-hidden="true"></div>' : J.html;
   }
+  // Un niveau vient d'être réussi : le bloc suivant se prépare tout de suite, l'ancien reste affiché en attendant
+  function refaire() { if (!J || J.sig === jourSig()) return; const v = jourGarde(), h = jour(), e = document.querySelector('.acq-j'); J.vieux = v; if (e && J.html == null) e.outerHTML = v || h; }
   const majVote = () => { const f = load('accVote', {}); if (f.c && f.c === cleVote && document.querySelector('.j-vote')) lireCompte(cleVote, v => montrerVote(v, f.v)); };
   function montrerVote(v, mien) {
     const el = document.querySelector('.j-vote'); if (!el) return; const n = v.a + v.b; if (!n) return;
@@ -327,8 +339,8 @@
     const b = e.target.closest('a, button'); if (b) etape('accueil/clic-' + (s.dataset.acp || 'hausse'));
     const a = b && b.dataset.acpa; if (!a) return; e.preventDefault();
     if (a === 'autres') autres(b);
-    else if (a === 'quiz') { if (window.CallItQuiz) CallItQuiz.ouvrir(); }
-    else if (a === 'sujet') { if (window.CallItQuiz) CallItQuiz.sujet(b.dataset.sujet, b.dataset.id); }
+    else if (a === 'quiz') { if (window.CallItQuiz) CallItQuiz.ouvrir(b.dataset.k); }
+    else if (a === 'sujet') { if (window.CallItQuiz) CallItQuiz.sujet(b.dataset.sujet, b.dataset.id, b.dataset.j, b.dataset.r == null ? -1 : +b.dataset.r); }
     else if (a === 'grand') { const g = s.querySelector('.acj-g'); if (g && window.CallItAgrandir) CallItAgrandir(g); }
     else if (a === 'trouve') { s.classList.toggle('vu'); b.textContent = tr(s.classList.contains('vu') ? 'Cacher la réponse' : 'Voir la réponse'); }
     else if (a === 'vote') {
@@ -340,20 +352,43 @@
 
   /* ---------- Ce qui suit l'affichage : l'animation du scan, les images qui bougent seulement à l'écran, les blocs vus ---------- */
   const comptesVus = new Set();
+  // Le duel du jour : deux cartes face cachée se retournent ensemble, puis grandissent jusqu'au dessin. Une fois par duel, quand les images sont là (1,2 s au plus)
+  // La clé se lit sur le bloc : l'accueil gardé de la dernière visite s'affiche avant que les cartes soient chargées
+  let duelVu = '', duelA = 0; const cleDuel = v => [...v.parentNode.querySelectorAll('[data-k]')].map(b => b.dataset.k).join();
+  function duelPret(v) {
+    if (v._an) return; v._an = [];
+    const reprise = duelVu === cleDuel(v) ? performance.now() - duelA : -1; // l'accueil se redessine en plein mouvement : il continue où il en était
+    if (!regard || reprise > 1700 || matchMedia('(prefers-reduced-motion: reduce)').matches || !v.animate) return;
+    v.querySelectorAll('button').forEach((b, i) => {
+      const m = b.getBoundingClientRect(), e = b.querySelector('em'), r = e.getBoundingClientRect(); if (!r.height || !m.height) return;
+      const s = (m.height - 16) / r.height, sens = i ? 1 : -1, x = m.left + m.width / 2 + sens * 8 - r.left - r.width / 2, y = m.top + m.height / 2 - r.top - r.height / 2;
+      const pose = (k, a) => `translate(${x}px, ${y}px) rotate(${a * sens}deg) scale(${s * k})`;
+      const t = { duration: 1500, delay: 200, fill: 'backwards' };
+      v._an.push(e.animate([{ transform: pose(1, 4), easing: 'ease-in-out' }, { transform: pose(1.04, 0), offset: .42, easing: 'cubic-bezier(.5, 0, .1, 1)' }, { transform: 'translate(0, 0) rotate(0deg) scale(1)' }], t),
+        e.firstChild.animate([{ transform: `perspective(1400px) rotateY(${180 * sens}deg)` }, { transform: 'perspective(1400px) rotateY(0deg)' }], { ...t, duration: 800, easing: 'cubic-bezier(.45, 0, .2, 1)' }));
+    });
+    v._an.forEach(a => { if (reprise < 0) a.pause(); else a.currentTime = reprise; }); if (reprise >= 0) v._la = 1;
+  }
+  function duelEntre(v) {
+    if (!v || v._la || !v._an || !v._an.length) return; v._la = 1;
+    Promise.race([Promise.all([...v.querySelectorAll('img')].map(i => i.decode().catch(() => 0))), new Promise(r => setTimeout(r, 1200))]).then(() => { if (v.isConnected) { duelVu = cleDuel(v); duelA = performance.now(); v._an.forEach(a => a.play()); } });
+  }
   const regard = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     e.target.classList.toggle('acp-la', e.isIntersecting); // les mouvements en CSS ne tournent qu'avec cette classe
     // Calés sur l'horloge de la page : si l'accueil se redessine (des prix arrivent), le duel et « Jouer » continuent où ils en étaient
     if (e.isIntersecting && e.target.getAnimations) for (const an of e.target.getAnimations({ subtree: true })) if (/^ac[qj]/.test(an.animationName || '')) an.startTime = 0;
     if (e.intersectionRatio < .5 || !DB) return;
+    duelEntre(e.target.querySelector('.acq-vs'));
     const t = e.target.dataset.acp || 'hausse', k = jourN() + t; if (comptesVus.has(k)) return; comptesVus.add(k); etape('accueil/vu-' + t);
     if (t === 'ar') { const pret = () => (VAG ? setTimeout(pret, 400) : arPrepare()); setTimeout(pret, 600); } // le prochain tirage est prêt quand on touche le bouton
   }), { threshold: [0, .5] }) : null;
   function suivre() {
     const g = document.querySelector('.acp'); if (!g) { repere = null; return; } // autre écran : au retour, le scan repart du début
     g.querySelectorAll('.scd-cw').forEach(animerScan);
+    const v = g.querySelector('.acq-vs'); if (v) duelPret(v);
     if (regard) g.querySelectorAll('[data-acp], .t5:not(.t5-place)').forEach(x => { if (!x._vu) { x._vu = 1; regard.observe(x); } });
   }
   new MutationObserver(suivre).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItPortes = { haut, garde, artiste, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
+  window.CallItPortes = { haut, garde, artiste, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v), refaire, suivant };
 })();
