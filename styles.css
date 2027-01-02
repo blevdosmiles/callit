@@ -48,7 +48,7 @@ html { -webkit-text-size-adjust: 100%; }
   radial-gradient(110% 50% at 100% 100%, #ebeddf 0, #ebeddf00 100%), radial-gradient(70% 30% at 0% 80%, #f2e8de 0, #f2e8de00 100%),
   linear-gradient(#f1f0ea, #f1f0ea); }
 /* En sombre : la nébuleuse en image fixe (25 Ko), rien à dessiner pour le téléphone. Refaite par outils/identite/nuit/. Couchée et large : l'image d'ordinateur, fine bande au milieu, côtés noirs. */
-:root[data-theme="dark"] { --ciel: url(nuit-telephone.webp), linear-gradient(#0c0d0c, #0c0d0c); }
+:root[data-theme="dark"] { --ciel: var(--ciel-nuit, url(nuit-telephone.webp)), linear-gradient(#0c0d0c, #0c0d0c); }
 @media (min-width: 700px) and (orientation: landscape) { :root[data-theme="dark"] { --ciel: url(nuit-ordinateur.webp), linear-gradient(#0c0d0c, #0c0d0c); } }
 html:not(.premiere)::before { content: ''; position: fixed; z-index: -1; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; will-change: transform; background-image: var(--ciel, none); background-size: 100vw 100vh; }
 body::before, body::after, .og-scene, .ne-page .ne-saisie { background-image: var(--ciel, none); background-size: 100vw 100vh; background-repeat: no-repeat; }

@@ -7,6 +7,9 @@
   var sombre = s.theme === 'sombre' || ((s.theme || 'auto') === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   h.dataset.theme = sombre ? 'dark' : 'light';
   var m = document.querySelector('meta[name="theme-color"]'); if (m && sombre) m.content = '#0c0d0c';
+  // La nébuleuse livrée avec l'appli : sinon elle disparaissait le temps que celle du site arrive (--ciel, styles.css).
+  // Si outils/identite/nuit/ la refait, l'appli garde l'ancienne jusqu'à sa version suivante.
+  h.style.setProperty('--ciel-nuit', 'url("' + new URL('nuit-telephone.webp', location.href.split('#')[0]).href + '")');
   // La police livrée avec l'appli : sans elle, le logo changeait de lettres le temps que celle du site arrive (.loading.ouvre, styles.css)
   try {
     var f = new FontFace('Fraunces appli', 'url(polices/fraunces-latin.woff2) format("woff2")', { weight: '400 700', unicodeRange: 'U+0000-00FF, U+2026' });
