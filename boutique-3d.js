@@ -13,8 +13,8 @@
 
   const SITE = 'https://callitcards.com', CSP = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
   const CADRE_OK = !NATIF || /frame-src[^;]*https:\/\/callitcards\.com/.test(CSP), ORIGINE = NATIF ? SITE : location.origin, SRC = (NATIF ? SITE + '/' : '') + 'boutique3d/index.html';
-  const isHere = () => DB && S.face && /^#\/?boutique-3d(?=$|[/?])/.test(location.hash);
-  const demande = () => (/[?&]p=(\d+)/.exec(location.hash) || [])[1] || '';
+  const isHere = () => DB && S.face && /^#\/?boutique-3d(?=$|[/?])/.test(ADR.hash);
+  const demande = () => (/[?&]p=(\d+)/.exec(ADR.hash) || [])[1] || '';
   const large = () => matchMedia('(min-width: 760px)').matches, DOUX = 'cubic-bezier(.2, .8, .2, 1)';
   window.CallItBoutique3D = { dispo: () => CADRE_OK && PKM };
 
@@ -111,7 +111,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="back"]'); if (!b || !root || !root.contains(b) || !marque) return;
     e.stopImmediatePropagation(); e.preventDefault(); marque = false; navDepth = Math.max(0, navDepth - 1);
-    if (navDepth > 0) { goingBack = true; history.go(-2); } else location.hash = '#/';
+    if (navDepth > 0) { goingBack = true; history.go(-2); } else ADR.hash = '#/';
   }, true);
   document.addEventListener('click', e => {
     const b = root && e.target.closest && e.target.closest('[data-b3], .b3-fiche [data-act="heart"]'); if (!b || !root.contains(b)) return;
@@ -126,7 +126,7 @@
   ecran(function () {
     if (isHere()) {
       document.title = tr('Boutique 3D') + ' · CallIt!';
-      if (!PKM) { if (!versPokemon) { versPokemon = location.hash; switchGame('pkm').then(() => { const h = versPokemon; versPokemon = ''; if (PKM) location.hash = h; }); } return true; }
+      if (!PKM) { if (!versPokemon) { versPokemon = ADR.hash; switchGame('pkm').then(() => { const h = versPokemon; versPokemon = ''; if (PKM) ADR.hash = h; }); } return true; }
       if (root && app.contains(root)) { const d = demande(); if (d !== pid) { if (!d) fermer(true); else if (ouverte) dire('choisir', { pid: d }); } return true; }
       monter(); return true;
     }

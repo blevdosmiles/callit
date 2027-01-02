@@ -106,10 +106,10 @@ const scanAutreDessin = (im, c) => !!(im && im._sig && im.sure && im.best <= 13 
 // Le lecteur de texte et l'index des dessins se préparent dès qu'un écran de scan s'ouvre, pas au premier scan
 let scanPret = '';
 function scanPrechauffe() {
-  if (!/^#\/?(scanner|scan|live|ma-carte|recherche\?scan)/.test(location.hash) || scanPret === GAME) return;
+  if (!/^#\/?(scanner|scan|live|ma-carte|recherche\?scan)/.test(ADR.hash) || scanPret === GAME) return;
   scanPret = GAME;
   // plusieurs lecteurs pour une carte seule ; l'album et le direct ont déjà les leurs (mémoire du téléphone)
-  const go = () => { try { (/^#\/?(scan|live)\b/.test(location.hash) ? getOcr() : lecteurs()).catch(() => {}); chargerAttaques(); if (GAME !== 'sport' && window.CallItEmpreinte) CallItEmpreinte.load().catch(() => {}); if (PKM && window.CallItSignature) CallItSignature.load().catch(() => {}); } catch (e) { /* rien */ } };
+  const go = () => { try { (/^#\/?(scan|live)\b/.test(ADR.hash) ? getOcr() : lecteurs()).catch(() => {}); chargerAttaques(); if (GAME !== 'sport' && window.CallItEmpreinte) CallItEmpreinte.load().catch(() => {}); if (PKM && window.CallItSignature) CallItSignature.load().catch(() => {}); } catch (e) { /* rien */ } };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 500);
 }
 window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe, 1500);
@@ -123,12 +123,12 @@ window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe
 const SCAN_MAX_MS = 9000, SCAN_LIT_MS = 5500, SCAN_TAMPON_MS = 10000, SCAN_IA_MAX_MS = 20000;
 // Lecture qui avance pendant que la personne cale ou mesure (parcours du Scanner) : ces écrans ne se redessinent pas à chaque
 // étape, sinon le trait ou le coin tenu au doigt serait lâché ; scanner-carte.js les met à jour une fois la carte connue (26/12/2026)
-const scanRend = () => { if (CTR.scan && scanState && scanState.reste && /^#\/?(centrage|analyse|analysis)\b/.test(location.hash)) return; render(); };
+const scanRend = () => { if (CTR.scan && scanState && scanState.reste && /^#\/?(centrage|analyse|analysis)\b/.test(ADR.hash)) return; render(); };
 async function runScan(file, o) {
   scanFile = file; if (window.CallItPartageScans) CallItPartageScans.garder('scan', file, 'scan');
   const run = scanState = { status: 'lecture', progress: 0, text: '', results: [], ...(o && o.reste ? { reste: true } : {}) };
   // o.reste : « Scanner une carte » (ma-carte.js) garde son écran ; la lecture se montre sur « Ma carte »
-  if (o && o.reste) scanRend(); else if (!location.hash.startsWith('#/recherche')) location.hash = '#/recherche?scan=1'; else render();
+  if (o && o.reste) scanRend(); else if (!ADR.hash.startsWith('#/recherche')) ADR.hash = '#/recherche?scan=1'; else render();
   // Carte cadrée relue pendant que la 1re lecture finit encore : le lecteur de texte est le même, son temps ne compte que
   // quand il est libre (28/12/2026, sinon la Mew restait « pas sûre » un passage sur deux)
   if (file.callitQ) { try { await Promise.race([getOcr().then(w => w.setParameters({})), new Promise(ok => setTimeout(ok, SCAN_MAX_MS))]); } catch (e) { /* la lecture continue sans */ } if (scanState !== run) return; }
@@ -532,7 +532,7 @@ function scanChoisie(key, cherchee) {
 }
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('a.scan-tile, button.mc-tile[data-key], button[data-act="agcard"]'); if (!a) return;
-  const cherchee = a.dataset.act === 'agcard'; if (cherchee && !(scanState && scanState.reste && /^#\/?ma-carte/.test(location.hash))) return;
+  const cherchee = a.dataset.act === 'agcard'; if (cherchee && !(scanState && scanState.reste && /^#\/?ma-carte/.test(ADR.hash))) return;
   const key = a.dataset.key || decodeURIComponent((a.getAttribute('href') || '').replace(/^#\/carte\//, ''));
   scanChoisie(key, cherchee);
 }, true);

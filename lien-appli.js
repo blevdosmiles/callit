@@ -8,7 +8,7 @@
   if (typeof render !== 'function') return;
   const SITE = 'https://callitcards.com', CSP = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
   const CADRE_OK = /frame-src[^;]*https:\/\/callitcards\.com/.test(CSP);
-  const code = () => (/^#\/?partage\/([a-z2-9]{5})(?=$|[/?])/.exec(location.hash) || [])[1] || '';
+  const code = () => (/^#\/?partage\/([a-z2-9]{5})(?=$|[/?])/.exec(ADR.hash) || [])[1] || '';
   window.CallItPartage = CADRE_OK; // sinon (très ancienne appli) le lien s'ouvre dehors, comme avant
   let root = null, cadre = null, ici = '', attente = 0;
   function quitter() { clearTimeout(attente); root = cadre = null; ici = ''; document.body.classList.remove('pl-on'); }
@@ -45,7 +45,7 @@
     const h = u.origin === SITE && window.CallItEcranDuSite ? CallItEcranDuSite(u) : '';
     if (!h) { window.open(u.href, '_blank', 'noopener'); return; }
     if (/^#\/defauts\?/.test(h) && typeof m.moi === 'string' && m.moi.length < 50000) try { sessionStorage.setItem('callit.defautsMoi', m.moi); } catch (x) { /* stockage coupé */ }
-    location.hash = h;
+    ADR.hash = h;
   });
   document.addEventListener('click', e => { if (root && e.target.closest && e.target.closest('[data-pl="encore"]')) monter(ici); });
   ecran(function () {

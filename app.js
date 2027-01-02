@@ -35,10 +35,10 @@ function dessineEcran(keepFocus) {
   if (!DB || (switching && surRecherche() && (jeuPrepare === switching || app.dataset.r === 'recherche'))) return; // le jeu suivant se prépare
   // #/analyse (nom affiché depuis le 27/11, lien court partagé, guides) = écran du centrage. On réécrit l'adresse en #/centrage :
   // les modules qui lisent l'adresse eux-mêmes (redresse.js : photo à caler) ne voyaient pas l'écran, et la photo ne faisait rien.
-  if (/^#\/?(analyse|analysis)(?=$|[/?])/.test(location.hash)) CTR.mode = 'analyser';
-  if (/^#\/?(analyse|analysis)(?=$|[/?])/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/^#\/?(analyse|analysis)/, '#/centrage'));
+  if (/^#\/?(analyse|analysis)(?=$|[/?])/.test(ADR.hash)) CTR.mode = 'analyser';
+  if (/^#\/?(analyse|analysis)(?=$|[/?])/.test(ADR.hash)) history.replaceState(null, '', location.pathname + location.search + ADR.hash.replace(/^#\/?(analyse|analysis)/, '#/centrage'));
   // Lien « Ouvrir dans le navigateur » depuis Facebook / Instagram (Android) : ?ouvrir=centrage, sans # (pris par l'intent)
-  else if (!location.hash && /[?&]ouvrir=centrage\b/.test(location.search)) history.replaceState(null, '', location.pathname + '#/centrage');
+  else if (!ADR.hash && /[?&]ouvrir=centrage\b/.test(location.search)) history.replaceState(null, '', location.pathname + '#/centrage');
   const { parts, q } = parseHash();
   // Bienvenue d'abord, sauf pour une fiche carte, le centrage (ouverts depuis un lien partagé : on va droit au but) ou l'écran testeur
   // Pages ouvertes exprès (30/11/2026) : le compte (Réglages), le scanner et ses suites passent avant Bienvenue. Avant, « Créer mon
@@ -48,7 +48,7 @@ function dessineEcran(keepFocus) {
   // de départ (la sienne, anglais, japonais) ; tout se change dans Réglages. Les 3 visiteurs sur 4 qui partaient voient tout de suite l'accueil.
   // Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Sauf pour une page ouverte exprès (lien partagé,
   // compte, scanner…) : on va droit au but, avec Pokémon et les langues de départ, comme depuis le 30/11.
-  const direct = ['carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]) || (parts[0] === 'recherche' && !!(parseHash().q || new URLSearchParams(location.hash.split('?')[1] || '')).get('q')); // une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
+  const direct = ['404', 'carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]) || (parts[0] === 'recherche' && !!(parseHash().q || new URLSearchParams(ADR.hash.split('?')[1] || '')).get('q')); // une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
   if (!S.face && direct) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
   // Un seul visage depuis le 11/12/2026 : qui avait choisi Marché ou Joueur passe à Galerie (les decks sont dans Ma collection > Mes decks)
   if (S.face && S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
@@ -73,7 +73,8 @@ function dessineEcran(keepFocus) {
   else if (r === 'stats') { html = viewStats() + barreOrdi(); title = 'Statistiques · CallIt!'; }
   else if (r === 'messages' && window.CallItEcrire) { html = CallItEcrire.boite(parts[1]); title = 'Messages · CallIt!'; } // nous-ecrire.js (30/12/2026)
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
-  else if (r === 'analyses') { if (/[?&]reprendre=/.test(location.hash)) avisReprendreLien(); if (q.get('garder')) { const c = q.get('garder'); history.replaceState(null, '', location.pathname + location.search + '#/analyses'); setTimeout(() => lienPrendre(c), 0); } if (q.get('avis')) { const c = q.get('avis'), i = q.get('d') || ''; history.replaceState(null, '', location.pathname + location.search + '#/analyses'); setTimeout(() => avisDirect(c, i), 0); } html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
+  else if (r === 'analyses') { if (/[?&]reprendre=/.test(ADR.hash)) avisReprendreLien(); if (q.get('garder')) { const c = q.get('garder'); history.replaceState(null, '', location.pathname + location.search + '#/analyses'); setTimeout(() => lienPrendre(c), 0); } if (q.get('avis')) { const c = q.get('avis'), i = q.get('d') || ''; history.replaceState(null, '', location.pathname + location.search + '#/analyses'); setTimeout(() => avisDirect(c, i), 0); } html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
+  else if (r === '404') { html = viewIntrouvable(); title = 'CallIt!'; }
   else if (r === 'gratuit') { html = viewGratuit(); title = 'Pourquoi c’est gratuit ? · CallIt!'; }
   else if (r === 'confidentialite') { if (!dejaLa) { CONFID.vu = false; if (CONFID.rate) CONFID.lg = ''; } html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }
@@ -147,7 +148,7 @@ function dessineEcran(keepFocus) {
 // montraient d'abord sans leur haut de page, puis tout descendait de 90 à 180 px (25/12/2026) : à l'ouverture, ils attendent ces fichiers
 // (moins d'un dixième de seconde, une demi-seconde au plus). La fiche d'une carte, déjà à sa place, n'attend pas. L'accueil attend depuis le
 // 30/12/2026 : dessiné avant ces fichiers, il l'était deux ou trois fois de suite (chacun redemande l'affichage quand il arrive après).
-const fichiersLus = () => !/^#\/carte\//.test(location.hash) && document.readyState !== 'complete'
+const fichiersLus = () => !/^#\/carte\//.test(ADR.hash) && document.readyState !== 'complete'
   ? Promise.race([new Promise(ok => document.addEventListener('DOMContentLoaded', ok, { once: true })), new Promise(ok => setTimeout(ok, 500))]) : null;
 (async function start() {
   const pre = window.CALLIT_PRE || {};
@@ -163,30 +164,30 @@ const fichiersLus = () => !/^#\/carte\//.test(location.hash) && document.readySt
   await i18nReady;
   // Accueil sans aperçu de la dernière visite : on montre tout de suite sa forme (haut de page, choix du jeu, blocs gris).
   // Ses boutons attendent les cartes (comme ceux de l'aperçu, voir demarrage.js) ; les liens et la recherche marchent.
-  if (!app.dataset.apercu && S.face && (location.hash.split('?')[0] || '#/') === '#/') try { app.innerHTML = homeSkeleton(); } catch (e) {}
+  if (!app.dataset.apercu && S.face && (ADR.hash.split('?')[0] || '#/') === '#/') try { app.innerHTML = homeSkeleton(); } catch (e) {}
   // Première ouverture (17/12/2026 : « l'écran arrive 2 fois au tout début ») : Bienvenue tout de suite, sans passer par
   // l'écran clair « Chargement des cartes ». Les cartes se chargent derrière ; « Suivant » et le choix des jeux marchent déjà.
-  else if (!S.face && /^(#\/?)?$/.test(location.hash)) try { introDraw(); } catch (e) {}
+  else if (!S.face && /^(#\/?)?$/.test(ADR.hash)) try { introDraw(); } catch (e) {}
   document.addEventListener('click', e => { if (!DB && e.target.closest && e.target.closest('#app button, #app [data-act], #app select') && !e.target.closest('[data-act="reload"], .intro [data-act="inext"], .intro [data-act="iback"], .intro [data-act="wjeu"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   let b0;
   // Accueil : la liste des images qui existent est attendue un court instant. Arrivée juste après, elle faisait redessiner toute la page,
   // et des images qui n'existent pas étaient d'abord demandées (30/12/2026)
-  const listeImages = GAME === 'pkm' && S.face && /^(#\/?)?$/.test(location.hash) ? IMGS_PRET : null;
+  const listeImages = GAME === 'pkm' && S.face && /^(#\/?)?$/.test(ADR.hash) ? IMGS_PRET : null;
   const base = fetchGame(GAME), images = listeImages && base.then(() => Promise.race([listeImages, new Promise(ok => setTimeout(ok, 400))]), () => {});
-  try { [b0] = await Promise.all([base, images, Promise.resolve(fichiersLus()).then(() => besoins(location.hash, 700))]); setGame(b0); } catch (e) {
+  try { [b0] = await Promise.all([base, images, Promise.resolve(fichiersLus()).then(() => besoins(ADR.hash, 700))]); setGame(b0); } catch (e) {
     app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">Impossible de charger les cartes. Vérifie ta connexion puis recharge la page.</div><button class="btn" data-act="reload">Recharger</button></div>`; delete app.dataset.apercu; pre.pret = performance.now(); return;
   }
-  lastRoute = location.hash.split('?')[0];
+  lastRoute = ADR.hash.split('?')[0];
   // Accueil : les images de « En hausse » sont demandées avant de dessiner la page (30/12/2026)
-  if (S.face && /^(#\/?)?$/.test(location.hash) && window.CallItTop5) try { CallItTop5.avance(); } catch (e) {}
-  if (!app.dataset.apercu && S.face && /^(#\/?)?$/.test(location.hash)) VAG = { n: 0 }; // sans copie gardée : du haut vers le bas
+  if (S.face && /^(#\/?)?$/.test(ADR.hash) && window.CallItTop5) try { CallItTop5.avance(); } catch (e) {}
+  if (!app.dataset.apercu && S.face && /^(#\/?)?$/.test(ADR.hash)) VAG = { n: 0 }; // sans copie gardée : du haut vers le bas
   recordHistory(); render(); pre.pret = performance.now();
   if (sealedCol.length) loadSealed();
   if (acctReady() && (hadSession() || /[?&]code=/.test(location.search))) supa();
   // Après le premier affichage : les images de Magic, les cartes hors base (tout de suite si l'écran ouvert peut en montrer),
   // puis le texte de recherche
   chargerImages(b0);
-  if (PKM) { if (/^#\/(recherche|carte\/cm|collection|envies|revente)/.test(location.hash)) loadCmExtra(b0); else whenIdle(() => loadCmExtra(b0)); }
+  if (PKM) { if (/^#\/(recherche|carte\/cm|collection|envies|revente)/.test(ADR.hash)) loadCmExtra(b0); else whenIdle(() => loadCmExtra(b0)); }
   prepareHay(); fzWarm(); // le dictionnaire des fautes de frappe se prépare après le texte de recherche
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { // localhost : essais
     // Une nouvelle version de l'appli vient de s'installer (sw.js) : maj.js propose « Mettre à jour » si la version a changé.
@@ -227,4 +228,4 @@ async function dataChanged(f) {
 }
 // Pour l'appli mobile : ouvrir le centrage avec une image reçue (« Partager → CallIt! » côté Android/iOS)
 // Photo reçue des applis (natif.js) : réponse express pour les groupes (reponse-express.js), sinon le centrage habituel
-window.CallItCentrage = blob => { if (!blob) return; if (window.CallItExpress) return CallItExpress(blob); if (location.hash.split('?')[0] !== '#/centrage') location.hash = '#/centrage'; setTimeout(() => ctrLoad(blob instanceof File ? blob : new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' })), 50); };
+window.CallItCentrage = blob => { if (!blob) return; if (window.CallItExpress) return CallItExpress(blob); if (ADR.hash.split('?')[0] !== '#/centrage') ADR.hash = '#/centrage'; setTimeout(() => ctrLoad(blob instanceof File ? blob : new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' })), 50); };

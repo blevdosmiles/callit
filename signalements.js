@@ -12,7 +12,7 @@
   const MOTIF = { insulte: 'Insulte ou harcèlement', choquant: 'Contenu choquant', arnaque: 'Arnaque', perso: 'Données personnelles', faux: 'Faux live ou lien trompeur', hors_sujet: 'Rien à voir avec les cartes', autre: 'Autre' };
   const M = { l: null, err: '', charge: false, liens: true, code: '', un: null, mot: '' }; // l : les lignes ; un : l'analyse cherchée en bas ; mot : pourquoi rien n'est trouvé
   const PH = new Map(); // photos des analyses partagées, lues avec le compte : code-photo → adresse locale
-  const ici = () => DB && S.face && /^#\/?salles\/moderation(?=$|[/?])/.test(location.hash);
+  const ici = () => DB && S.face && /^#\/?salles\/moderation(?=$|[/?])/.test(ADR.hash);
   const texte = v => typeof v === 'string' ? v : '', https = u => /^https:\/\//i.test(texte(u)) ? u : '';
   const serveur = async (p, corps) => fetch(SHARE_API + '/api/equipe/' + p, { cache: 'no-store', headers: { authorization: 'Bearer ' + await jetonCompte(), ...(corps ? { 'content-type': 'application/json' } : {}) }, ...(corps ? { method: 'POST', body: JSON.stringify(corps) } : {}) });
 

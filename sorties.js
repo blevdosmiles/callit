@@ -341,7 +341,7 @@
     const s = SORTIES && SORTIES.sorties.find(x => x.id === id); if (!s) return;
     if (!acctReady()) { toast(tr('Les rappels arrivent bientôt')); return; }
     const c = await supa().catch(() => null);
-    if (!c || !me) { demandeCompte({ pour: tr('Pour recevoir une alerte.'), retour: location.hash || '#/sorties', apres: () => basculer(id) }); return; }
+    if (!c || !me) { demandeCompte({ pour: tr('Pour recevoir une alerte.'), retour: ADR.hash || '#/sorties', apres: () => basculer(id) }); return; }
     const on = RAPPELS.has(id);
     if (on) RAPPELS.delete(id); else RAPPELS.add(id);
     garder(); redire();

@@ -36,7 +36,7 @@
   const oublier = l => l.forEach(x => markDeleted('e:' + (itemId(x.url) || x.id), 'suivi')); // retirée ici : retirée du compte aussi
   addEventListener('callit:recu', () => { items = load('encheres', []).map(n => { const o = items.find(x => x.id === n.id); return o ? Object.assign(o, n) : n; }); }); // les mêmes objets : une mesure en cours y écrit encore
   const st = { edit: null }; // 13/12/2026 : liste vide = présentation + bouton, plus le formulaire brut à l'arrivée
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isHere = () => DB && S.face && route() === 'encheres';
   const itemId = u => { const m = /\/itm\/(?:[^/?#]*\/)?(\d{9,15})/.exec(u || ''); return m ? m[1] : null; };
   /* Lien reçu par « Partager » (appli eBay, navigateur) : #/encheres?lien=…&titre=…
@@ -315,7 +315,7 @@
   // Nouvelle annonce : on oublie tout ce qui venait de la précédente (photos, centrage, annonces eBay de la carte)
   const neuve = o => Object.assign(chk, { price: '', max: null, maxEd: false, maxT: '%', pAuto: false, prixVu: false, ref: null, editing: false, corrige: false, nums: null, a: undefined, ctr: undefined, ctrK: '', adj: null, phK: '', phE: '', face: 'recto', m: undefined, mK: '', g: undefined, gK: '', h: undefined, hK: '' }, o);
   function takeCheck() {
-    const h = location.hash, i = h.indexOf('?'); if (i < 0) return;
+    const h = ADR.hash, i = h.indexOf('?'); if (i < 0) return;
     const q = new URLSearchParams(h.slice(i + 1)); if (!q.has('lien') && !q.has('texte')) return;
     history.replaceState(null, '', location.pathname + location.search + '#/annonce');
     const got = fromShare([q.get('lien'), q.get('texte')].filter(Boolean).join(' '), q.get('titre'));
@@ -546,11 +546,14 @@
     const plus = p ? autres.filter(x => x.v < p).length : 0, moins = p ? autres.filter(x => x.v > p).length : 0;
     const n = autres.length, rang = !p || n < 3 ? '' : moins === n ? F('Moins chère que les {0} annonces eBay, tous états', n) : plus === n ? F('Plus chère que les {0} annonces eBay, tous états', n)
       : plus >= moins ? F('Plus chère que {0} des {1} annonces eBay, tous états', plus, n) : F('Moins chère que {0} des {1} annonces eBay, tous états', moins, n);
+    /* La cote vient des ventes Cardmarket, eBay montre des prix demandés : « 83 % au-dessus de la cote » et, plus bas, « Moins chère que les
+       16 annonces eBay » faisaient douter de la cote (02/01/2027). Quand les deux se contredisent, chaque ligne dit d'où vient son prix, et la seconde commence par « Mais ». */
+    const contre = r > 1.05 && r < 10 && n >= 3 && moins === n, verdict = contre ? F('{0} % au-dessus de la cote Cardmarket', Math.round((r - 1) * 100)) : tag;
     // Les deux mentions sous la règle : celle de gauche finit à son repère, celle de droite part du sien (« ton max » ne sort plus de l'écran)
     const labMax = mx ? `<button type="button" class="av-max-b" data-av-max="1" aria-expanded="${chk.maxEd}">${F('ton max')} <b>${v(mx)}</b></button>` : '', labCote = `${logo(12)} <b>${eurC(est.mid)}</b>`;
     const mxG = mx <= cote;
     return `<div class="av-px">
-      <div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${tag}</span>` : ''}${a || phr || !tag ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr || (tag || chk.a === 'wait' ? '' : F('Tape le prix de l’annonce pour le situer'))}</span>` : ''}</div>
+      <div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${verdict}</span>` : ''}${a || phr || !tag ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr || (tag || chk.a === 'wait' ? '' : F('Tape le prix de l’annonce pour le situer'))}</span>` : ''}</div>
       <div class="av-ruler-wrap${p ? (chk.pAuto ? '' : ' carte') : ' sans'}${hors ? ' plus' : ''}" style="--ph:${hPile}px"><div class="av-ruler" style="--st:${pas.toFixed(1)}px">
         ${points}${hors ? `<span class="av-plus">+${hors}</span>` : ''}
         ${mx ? `<span class="av-ok" style="width:${pos(mx)}"></span>` : ''}${traits}<span class="av-tick strong" style="left:${pos(cote)}"></span>
@@ -558,7 +561,7 @@
       </div>
       <div class="av-labels"${dans.length ? ` style="margin-top:${12 + dans.length * 5}px"` : ''}>${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(!mx ? [labCote, '', cote, cote] : mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
       ${fourchettes}
-      ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${rang}</div>` : ''}
+      ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${contre ? F('Mais la moins chère des {0} annonces eBay', n) : rang}</div>` : ''}
       ${evolution(c)}
       ${reglerMax(mx)}
     </div>`;
@@ -906,7 +909,7 @@
     if (a === 'edit' && it) { st.edit = st.edit === it.id ? null : it.id; draw(); }
     else if (a === 'del' && it) { items = items.filter(x => x !== it); oublier([it]); saveItems(); toast(F('Enchère retirée')); draw(); }
     else if (a === 'suivre') { const x = (PROP.l || []).find(y => itemId(y.e.url) === b.dataset.v); if (x) { b.disabled = true; suivreEnchere(x.e.url, x.e.titre, x.e.encheres); } }
-    else if (a === 'analyser' && it) location.hash = versAnnonce(it.url, it.title);
+    else if (a === 'analyser' && it) ADR.hash = versAnnonce(it.url, it.title);
     else if (a === 'ics' && it) downloadIcs(it);
   });
   // Langue, état ou autre carte choisis ; titre modifié dans le formulaire : on recherche la carte à nouveau
@@ -988,6 +991,7 @@
     ev.preventDefault(); const fd = new FormData(ev.target), t = String(fd.get('max') || '').trim(), v = t ? parseNum(t) : null;
     if (t && !(v > 0)) { toast(F('Le montant maximum doit être un nombre, par exemple 42,50.')); return; }
     Object.assign(it, { max: v, cur: userCur(), okAt: v ? Date.now() : null, remind: REMINDS.map(r => r[0]).filter(m => fd.get('r' + m)) }); st.edit = null; saveItems(); draw();
+    if (it.remind.length) toast(F('Le rappel sonne si l’appli est ouverte')); // appli fermée : « Agenda » (02/01/2027)
     if (it.remind.length && canNotify() && Notification.permission === 'default') Promise.resolve(Notification.requestPermission()).catch(() => {}); // « Me prévenir » coché : le navigateur doit être d'accord
   });
   document.addEventListener('submit', ev => { if (ev.target.dataset && ev.target.dataset.enLien && isHere()) { ev.preventDefault(); const g = fromShare(String(new FormData(ev.target).get('q') || ''), ''); suivreEnchere(g.url, g.title); } });
@@ -995,9 +999,9 @@
   /* ---------- Branchement dans l'appli ---------- */
   ecran(function () {
     // Un lien partagé arrive dans « Vérifier une annonce » (ancienne adresse #/encheres?texte=… comprise)
-    if (DB && S.face && route() === 'encheres' && /[?&](lien|texte)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + location.hash.replace('#/encheres', '#/annonce'));
+    if (DB && S.face && route() === 'encheres' && /[?&](lien|texte)=/.test(ADR.hash)) history.replaceState(null, '', location.pathname + location.search + ADR.hash.replace('#/encheres', '#/annonce'));
     if (isCheck()) {
-      if (/[?&](lien|texte)=/.test(location.hash)) { takeCheck(); window.scrollTo(0, 0); }
+      if (/[?&](lien|texte)=/.test(ADR.hash)) { takeCheck(); window.scrollTo(0, 0); }
       charger(null); // l'annonce se lit avant le premier dessin : la page arrive tout de suite dans sa forme
       CallItPage.poser(app, checkView() + tabs('')); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée

@@ -7,8 +7,8 @@
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof CTR === 'undefined') return;
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
-  const param = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k) || '';
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const param = k => new URLSearchParams(ADR.hash.split('?')[1] || '').get(k) || '';
   const SCN = () => window.CallItScanner || {};
   const imgOf = f => f === CTR.side ? CTR.img : (CTR.faces[f] || {}).img;
   const MC = { autre: false, vu: {} }; // vu : les faces dont la personne a ouvert les traits (photo → image vérifiée)
@@ -119,14 +119,14 @@
     else if (a === 'autre') { MC.autre = !MC.autre; render(); }
     else if (a === 'traits') { MC.vu[t.dataset.v] = imgOf(t.dataset.v); if (SCN().traits) SCN().traits(t.dataset.v); }
     else if (a === 'analyser') { if (SCN().analyser) SCN().analyser(); }
-    else if (a === 'analyse') { if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); }
+    else if (a === 'analyse') { if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; ADR.hash = '#/analyse' + k(); }
     else if (a === 'compte') {
       const lance = () => CallItCredits.debloque(() => { if (SCN().analyser) SCN().analyser(); });
       const connexion = () => demandeCompte({ pour: F('Pour lancer l’analyse complète.'), retour: '#/ma-carte', apres: lance });
       if (membre() && window.CallItCredits) { t.disabled = true; lance().then(ok => { t.disabled = false; if (!ok) connexion(); }); }
       else connexion();
     }
-    else if (a === 'neuf') { if (SCN().neuf) SCN().neuf(''); MC.autre = false; location.hash = '#/scanner'; }
+    else if (a === 'neuf') { if (SCN().neuf) SCN().neuf(''); MC.autre = false; ADR.hash = '#/scanner'; }
   });
 
   /* ---------- Branchement dans l'appli ---------- */
@@ -141,7 +141,7 @@
       if (sc && sc.versAnalyse) {
         const rep = f => { const i = imgOf(f); return i && (CTR.iaAll || {})[i]; };
         const fini = ['recto', 'verso'].every(f => !imgOf(f) || (rep(f) && !rep(f).wait));
-        if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); return true; }
+        if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; ADR.hash = '#/analyse' + k(); return true; }
         if (fini) sc.versAnalyse = false;
       }
       // Les champs de recherche gardent ce qui est tapé quand la page se redessine (fin de l'analyse, lecture de la carte)

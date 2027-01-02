@@ -18,17 +18,17 @@ async function supa() {
   let vu = ''; // la personne pour qui l'écran a été dessiné en dernier
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); codeOublie(); setTimeout(testerSuit, 0); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
-      const ret = document.querySelector('dialog .cpt-code') ? '' : load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
+    if (me && !was) { save('dejaCompte', true); syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); inscritCompte(); codeOublie(); setTimeout(testerSuit, 0); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
+      const ret = document.querySelector('dialog .cpt-code') ? '' : load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (ADR.hash !== ret) ADR.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
     // Personne n'est connecté, ou c'est toujours la même personne : rien n'a changé à l'écran (30/12/2026, l'accueil était redessiné deux fois pour rien)
-    if (/^(#\/?)?$/.test(location.hash) && vu === (me ? me.id : '') && /^(INITIAL_SESSION|TOKEN_REFRESHED|SIGNED_IN|SIGNED_OUT)$/.test(ev)) return;
+    if (/^(#\/?)?$/.test(ADR.hash) && vu === (me ? me.id : '') && /^(INITIAL_SESSION|TOKEN_REFRESHED|SIGNED_IN|SIGNED_OUT)$/.test(ev)) return;
     vu = me ? me.id : ''; render();
   });
   const { data } = await sb.auth.getSession(); me = data.session ? data.session.user : null;
   if (me) { checkStatsAdmin(); setTimeout(avisAlerte, 4000); }
-  if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+  if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + ADR.hash);
   return sb;
 }
 /* Notifications sur le téléphone : l'appli Android/iPhone (mobile/natif/natif.js) donne un jeton Firebase ;
@@ -90,14 +90,23 @@ async function sendMagicLink(email, connecter) {
   const c = await supa().catch(() => null); if (!c) return 'hors';
   const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI, ...(load('lienAttente', '') ? { garder: load('lienAttente', '') } : {}) } } });
   if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { codeOublie(); acctInconnu = email; return 'inconnu'; }
+  // Même adresse redonnée dans la minute : le code déjà reçu marche encore, on montre où le taper au lieu de bloquer (02/01/2027)
+  if (error && /after \d+ sec/i.test(error.message || '') && codePour() !== email) { save('codeAttente', { e: email, t: Date.now(), o: window.CallItOrigine || '' }); acctInconnu = ''; return 'deja'; }
   if (error) { const n = error.status || 0; return /after \d+ sec/i.test(error.message || '') ? 'attends' : !n ? 'hors' : n === 429 || n >= 500 ? 'plein' : 'rate'; }
-  save('codeAttente', { e: email, t: Date.now() }); acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); return '';
+  save('codeAttente', { e: email, t: Date.now(), o: window.CallItOrigine || '' }); acctInconnu = ''; if (/^#\/stats/.test(ADR.hash)) save('retourConnexion', '#/stats'); return '';
 }
 /* Code reçu par e-mail (31/12/2026 : « se connecter sans quitter l'écran et valider son compte également sans ») : on le tape là où on
    l'a demandé, dans Réglages ou dans la feuille posée sur la page (feuilleCompte, social.js). Le bouton de l'e-mail marche toujours.
    L'adresse est gardée une heure, comme le code : la page peut être rechargée pendant qu'on lit ses e-mails. */
 const codePour = () => { const a = me ? null : load('codeAttente', null); return a && Date.now() - a.t < 36e5 ? a.e : ''; };
 const codeOublie = () => { codeTape = ''; if (load('codeAttente', null)) save('codeAttente', null); };
+// D'où vient un nouveau compte (02/01/2027, demandé) : un compteur anonyme par provenance (« inscription/facebook »), compté une fois l'adresse
+// prouvée, sans rien noter sur le compte. La provenance (stats.js) attend avec le code : la page peut être rechargée entre-temps.
+function inscritCompte() {
+  const a = load('codeAttente', null);
+  if (!a || !me || estExamen(a.e) || !(Date.now() - Date.parse(me.created_at) < 36e5) || !window.CallItEtape) return;
+  CallItEtape('inscription/' + (a.o || 'inconnue'));
+}
 let codeTape = ''; // chiffres déjà tapés : gardés si l'écran est redessiné
 const CODE_LONG = 8; // chiffres du code (Supabase, « Email OTP length ») : tapé ou collé en entier, il part sans toucher le bouton
 document.addEventListener('input', e => {
@@ -107,7 +116,7 @@ document.addEventListener('input', e => {
 });
 const codeVise = () => { const x = document.querySelector('dialog[open] .cpt-code input') || document.querySelector('.cpt-code input'); if (x) x.focus(); };
 const codeDit = t => { const x = document.querySelector('dialog[open] .cpt-err') || document.querySelector('.cpt-err'); if (x) x.textContent = t; };
-const compteErreur = (r, em) => F({ inconnu: 'Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', attends: 'Un code vient de partir. Attends une minute avant d’en demander un autre.', plein: 'Envoi impossible. Réessaie plus tard.', hors: 'Pas envoyé : vérifie ta connexion et réessaie.' }[r] || 'Envoi impossible : vérifie l’adresse', em);
+const compteErreur = (r, em) => F({ inconnu: 'Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', attends: 'Un code vient de partir. Attends une minute avant d’en demander un autre.', deja: 'Un code est déjà parti : tape-le ici.', plein: 'Envoi impossible. Réessaie plus tard.', hors: 'Pas envoyé : vérifie ta connexion et réessaie.' }[r] || 'Envoi impossible : vérifie l’adresse', em);
 function compteCode(em) {
   if (estExamen(em)) return `<form class="stack cpt-code" data-form="cptcode" data-em="${esc(em)}" style="gap:12px"><b class="atouts-t">${F('Ton code')}</b>
     <div class="row" style="gap:8px"><input class="fld" type="password" name="code" autocomplete="off" placeholder="${F('Ton code')}" aria-label="${F('Ton code')}" required><button class="btn primary" style="flex:none">${F('Valider le code')}</button></div>
@@ -135,7 +144,7 @@ async function compteValider(f) {
    La feuille est dans social.js ; pas encore chargée : Réglages, comme avant */
 function demandeCompte(o) {
   if (window.CallItSocial && CallItSocial.compte) return CallItSocial.compte({ pour: '', ...o });
-  save('retourConnexion', o.retour || location.hash); acctMode = o.cm || 'creer'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages';
+  save('retourConnexion', o.retour || ADR.hash); acctMode = o.cm || 'creer'; acctVoir = true; acctInconnu = ''; ADR.hash = '#/reglages';
 }
 let acctOuvert = false; // Réglages : bloc du compte déplié (06/12/2026)
 let acctAdresse = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
@@ -144,7 +153,7 @@ let acctAdresse = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, li
 document.addEventListener('click', e => {
   const el = e.target.closest && e.target.closest('[data-cm="creer"],[data-cm="connecter"],a[href^="#/reglages?compte="]'); if (!el) return;
   const cm = el.dataset.cm || el.getAttribute('href').split('=')[1];
-  if (!me && el.matches('a[href^="#/reglages"]') && !location.hash.startsWith('#/reglages')) { e.preventDefault(); e.stopPropagation(); demandeCompte({ cm, pour: tr(el.dataset.pour || ''), retour: el.dataset.retour }); return; }
+  if (!me && el.matches('a[href^="#/reglages"]') && !ADR.hash.startsWith('#/reglages')) { e.preventDefault(); e.stopPropagation(); demandeCompte({ cm, pour: tr(el.dataset.pour || ''), retour: el.dataset.retour }); return; }
   acctMode = cm; acctVoir = true; acctInconnu = '';
 }, true);
 // Case « Tester aussi l'appli » sous l'adresse du compte (01/12/2026) : pas dans l'appli téléphone (déjà installée), ni si cette adresse est
@@ -182,8 +191,10 @@ function accountPanel() {
   const cx = acctMode === 'connecter';
   const bC = `<button class="btn${cx ? '' : ' primary'}" style="height:44px" value="creer">Créer mon compte</button>`, bX = `<button class="btn${cx ? ' primary' : ''}" style="height:44px" value="connecter">Me connecter</button>`;
   // Réglages (06/12/2026) : replié en une ligne tant qu'on ne l'a pas demandé, pour voir tout de suite les réglages
-  const plie = location.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !codePour() && !acctInconnu;
-  if (plie) return `<div class="pad" id="compte"><button class="panel rg-compte" data-act="acctouvrir" aria-expanded="false"><span class="rg-ic" style="--c:#0a7a44" aria-hidden="true">${icon('user', 18)}</span><span class="rg-t"><b>Crée ton compte gratuit</b><span class="small">Ta collection partout, l’Analyse complète, le Social</span></span><span class="btn small primary" aria-hidden="true">Créer</span></button></div>`;
+  const plie = ADR.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !codePour() && !acctInconnu;
+  // Cet appareil a déjà eu un compte (déconnecté depuis) : la ligne propose de se connecter, pas d'en créer un autre (02/01/2027)
+  const deja = load('dejaCompte', false);
+  if (plie) return `<div class="pad" id="compte"><button class="panel rg-compte" data-act="acctouvrir" aria-expanded="false"><span class="rg-ic" style="--c:#0a7a44" aria-hidden="true">${icon('user', 18)}</span><span class="rg-t"><b>${deja ? 'Ton compte gratuit' : 'Crée ton compte gratuit'}</b><span class="small">${deja ? 'Ta collection t’attend' : 'Ta collection partout, l’Analyse complète, le Social'}</span></span><span class="btn small primary" aria-hidden="true">${deja ? 'Me connecter' : 'Créer'}</span></button></div>`;
   const em = codePour();
   if (em) return `<div class="pad" id="compte"><div class="panel stack" style="gap:12px">${compteCode(em)}<div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
   return `<div class="pad" id="compte"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Ton compte gratuit</b>
@@ -202,7 +213,7 @@ function compteAtouts() {
 }
 // Lien d'analyse expiré (callitcards.com/zu42g après 48 h) : l'accueil, avec l'invitation à analyser sa carte, au lieu d'une erreur
 let LIEN_EXPIRE = /[?&]lien=expire\b/.test(location.search);
-if (LIEN_EXPIRE) history.replaceState(null, '', location.pathname + location.hash);
+if (LIEN_EXPIRE) history.replaceState(null, '', location.pathname + ADR.hash);
 function expiredBanner() {
   if (!LIEN_EXPIRE) return '';
   return `<div class="pad" style="padding-top:max(14px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))"><div class="banner"><div style="flex:1"><b>${F('Analyse ta carte gratuitement')}</b><div class="small">${F('Ce lien d’analyse a expiré : il dure 7 jours. Une photo suffit pour mesurer la tienne.')}</div></div><a class="btn small primary" href="#/centrage" data-act="expclose">${F('Analyser')}</a><button class="iconbtn" data-act="expclose" aria-label="${F('Fermer')}" style="width:32px;height:32px">✕</button></div></div>`;

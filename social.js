@@ -14,7 +14,7 @@
   'use strict';
   if (typeof render !== 'function') return;
 
-  const parts = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
+  const parts = () => ADR.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const isHere = () => DB && S.face && parts()[0] === 'salles' && parts()[1] !== 'moderation';
   const PHOTO_URL = p => typeof p === 'string' && /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p) ? `${SUPA.url}/storage/v1/object/public/social/${p}` : '';
   const COORD = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|https?:\/\/|www\./i;
@@ -105,11 +105,11 @@
       d.querySelector('form').addEventListener('submit', async e => {
         e.preventDefault();
         const em = d.querySelector('[name=e]').value.trim(), err = d.querySelector('.cpt-err'), x = e.submitter; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = tr('Vérifie ton adresse e-mail.'); return; }
-        if (x) { x.disabled = true; acctMode = x.value; } err.textContent = ''; save('retourConnexion', o.retour || location.hash);
+        if (x) { x.disabled = true; acctMode = x.value; } err.textContent = ''; save('retourConnexion', o.retour || ADR.hash);
         const r = await sendMagicLink(em, acctMode === 'connecter').catch(() => 'rate'); if (!d.isConnected) return;
-        if (r) { if (x) x.disabled = false; err.textContent = compteErreur(r, em); return; }
+        if (r && r !== 'deja') { if (x) x.disabled = false; err.textContent = compteErreur(r, em); return; }
         testerNote(e.target, em);
-        code(em); codeVise();
+        code(em); codeVise(); if (r) codeDit(compteErreur(r, em));
       });
     };
     const fini = () => { d.close(); if (o.apres) o.apres(); };
@@ -606,7 +606,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const ph = photosDe(p), titre = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '';
     const sous = p.kind === 'salle' ? tr(QUOI.salle) : titre || tr(QUOI[p.kind] || '');
     const moi = me && p.user_id === me.id;
-    const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi || p.suivi || location.hash.startsWith('#/salles/u/' + p.user_id) ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
+    const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi || p.suivi || ADR.hash.startsWith('#/salles/u/' + p.user_id) ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
     let corps = '';
     if (p.kind === 'salle') {
       const v = PHOTO_URL(p.vignette);
@@ -824,7 +824,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? (V.onglet === 'abos' ? `<p class="so-sep small">${tr('C’est tout pour les collectionneurs que tu suis. D’autres publications t’attendent dans « Pour toi ».')}</p>` : '') : `<button class="btn so-plus-btn" data-so="encore">${bi(fil.charge, tr('Voir plus'), tr('Chargement…'))}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><div class="so-acc-l"><span><b>1</b>${tr('Vote sur une carte')}</span><span><b>2</b>${tr('Suis un collectionneur')}</span><span><b>3</b>${tr('Publie la tienne')}</span></div><button type="button" class="btn small so-acc-go" data-so="publier">+ ${tr('Publier ma première carte')}</button></div>`;
     const moiTete = V.onglet === 'moi' ? blocMoi() : V.onglet === 'groupes' ? blocGroupes() : '';
-    return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
+    return `<div class="so">${tete}${ch}<div class="so-feed">${ligneNeuf()}${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
   }
   function ecranPost(id) {
     const x = cache.get('p' + id);
@@ -1059,9 +1059,57 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const BULLE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
   async function lireNonLus() {
     if (!me) return;
-    try { const c = await client(); const { count } = await c.from('sl_messages').select('id', { count: 'exact', head: true }).eq('a', me.id).is('lu', null);
-      if ((count || 0) !== MSG.nonLus) { MSG.nonLus = count || 0; if (isHere() && parts()[1] === 'u') dessiner(); } } catch (e) { /* sans le chiffre */ }
+    try { const c = await client(), bl = bloques().map(x => x.u); let q = c.from('sl_messages').select('id', { count: 'exact', head: true }).eq('a', me.id).is('lu', null); if (bl.length) q = q.not('de', 'in', `(${bl.join()})`); const { count } = await q;
+      if ((count || 0) !== MSG.nonLus) { MSG.nonLus = count || 0; pastilleNeuf(); if (isHere() && parts()[1] === 'u') dessiner(); } } catch (e) { /* sans le chiffre */ }
   }
+  /* Du nouveau pour moi (02/01/2027 : un message reçu ne se voyait qu'en ouvrant « Mon profil ») : messages non lus, et depuis ma dernière
+     visite sur mon profil, votes et commentaires sur mes publications, nouveaux abonnés. Un point rouge sur l'onglet Social, une petite
+     phrase à l'ouverture, et en haut du fil une ligne qui y mène. Lu une fois à la connexion, puis au retour dans l'appli. */
+  const NEUF = { v: 0, c: 0, a: 0, post: 0, lu: 0 };
+  const phraseNeuf = () => { const l = !me ? [] : [[MSG.nonLus, '{0} message', '{0} messages'], [NEUF.v, '{0} vote', '{0} votes'], [NEUF.c, '{0} commentaire', '{0} commentaires'], [NEUF.a, '{0} abonné', '{0} abonnés']]
+    .filter(x => x[0]).map(([n, un, des]) => F(n > 1 ? des : un, n)); return l.length ? F('Du nouveau : {0}', l.join(', ')) : ''; };
+  const pastilleNeuf = () => { const t = phraseNeuf(); document.querySelectorAll('.tabs a[href="#/salles"]').forEach(a => { a.classList.toggle('neuf', !!t); if (t) a.setAttribute('aria-label', tr('Social') + ' · ' + t); else a.removeAttribute('aria-label'); }); };
+  const ligneNeuf = () => { const t = phraseNeuf(); if (!t) return ''; const autres = NEUF.v + NEUF.c + NEUF.a;
+    return `<a class="col-alert" href="${!autres ? '#/salles/messages' : !MSG.nonLus && !NEUF.a && NEUF.post ? '#/salles/p/' + NEUF.post : '#/salles/moi'}"><span class="so-pt rouge" aria-hidden="true"></span><b>${esc(t)}</b><span class="col-go">${tr('Voir')}</span></a>`; };
+  function vuNeuf() { if (!me) return; save('slVu', { u: me.id, t: new Date().toISOString() }); Object.assign(NEUF, { v: 0, c: 0, a: 0, post: 0 }); pastilleNeuf(); }
+  async function lireNeuf() {
+    if (!me) return; NEUF.lu = Date.now(); const moi = me.id, vu = load('slVu', null);
+    try {
+      await lireBloques(); await lireNonLus(); // les messages d'un membre bloqué ne comptent pas
+      if (!vu || vu.u !== moi) vuNeuf(); // premier passage sur cet appareil : on part d'aujourd'hui
+      else {
+        const c = await client(), ps = ((await c.from('sl_posts').select('id').eq('user_id', moi).order('id', { ascending: false }).limit(100)).data || []).map(x => x.id);
+        const sur = t => ps.length ? c.from(t).select('post_id').in('post_id', ps).neq('user_id', moi).gt('cree', vu.t).limit(99) : { data: [] };
+        const [v, k, a] = await Promise.all([sur('sl_votes'), sur('sl_commentaires'), c.from('sl_abonnements').select('suiveur').eq('suivi', moi).gt('cree', vu.t).limit(99)]);
+        if (!me || me.id !== moi || (load('slVu', null) || {}).t !== vu.t) return; // profil ouvert entre-temps : déjà vu
+        const ids = [...tab(v.data), ...tab(k.data)].map(x => x.post_id);
+        Object.assign(NEUF, { v: tab(v.data).length, c: tab(k.data).length, a: tab(a.data).length, post: new Set(ids).size === 1 ? ids[0] : 0 }); pastilleNeuf();
+      }
+      if (isHere() && !parts()[1]) dessiner();
+      const n = MSG.nonLus + NEUF.v + NEUF.c + NEUF.a, j = new Date().toDateString(), d = load('slAlerte', null);
+      if (!n || isHere() || d && d.j === j && d.n >= n) return; // une fois par jour, et quand il y en a plus
+      save('slAlerte', { j, n }); setTimeout(() => { const t = phraseNeuf(); if (t && !isHere() && !document.querySelector('.toast, dialog[open]')) toast(t); }, 5000);
+    } catch (e) { /* sans le signe */ }
+  }
+  addEventListener('callit:connecte', () => setTimeout(lireNeuf, 1500));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me && Date.now() - NEUF.lu > 12e4) lireNeuf(); });
+  /* Membres bloqués : la ligne des Réglages (rgBloques, app/ecran-reglages.js). La base ne montre à chacun que ses propres blocages.
+     Gardés sur l'appareil pour que la ligne soit là dès l'ouverture de l'écran. */
+  const bloques = () => { const b = load('slBloques', null); return me && b && b.u === me.id ? tab(b.l) : []; };
+  const gardeBloques = l => { const avant = JSON.stringify(bloques()); save('slBloques', { u: me.id, l }); if (JSON.stringify(l) !== avant && /^#\/?reglages/.test(ADR.hash)) render(); };
+  async function lireBloques() {
+    try {
+      const c = await client(), { data, error } = await c.from('sl_blocages').select('bloque').limit(200); if (error || !me) return;
+      const ids = tab(data).map(x => x.bloque), pr = ids.length ? (await c.from('sl_profils').select('user_id,pseudo').in('user_id', ids)).data || [] : [], ps = new Map(pr.map(x => [x.user_id, x.pseudo]));
+      gardeBloques(ids.map(u => ({ u, p: ps.get(u) || '' })));
+    } catch (e) { /* la liste d'avant reste */ }
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-so-debloque]'); if (!b || !me) return; b.disabled = true;
+    try { const c = await client(), u = b.dataset.soDebloque, { error } = await c.from('sl_blocages').delete().eq('user_id', me.id).eq('bloque', u); if (error) throw error;
+      fil.cle = ''; cache.delete('u' + u); MSG.conv.delete(u); MSG.liste = null; lireNonLus(); toast(tr('Débloqué')); gardeBloques(bloques().filter(x => x.u !== u)); }
+    catch (er) { b.disabled = false; toast(tr('Envoi impossible. Réessaie plus tard.')); }
+  });
   const ligneMessages = () => `<a class="so-mc-l" href="#/salles/messages"><span class="so-mc-ic" style="--c:#0a7a44">${SVG('<path d="M4 5h16v11H9l-5 4z"/>')}</span><span class="grow"><b>${tr('Messages')}</b><span class="small">${MSG.nonLus ? esc(F(MSG.nonLus > 1 ? '{0} nouveaux messages' : '{0} nouveau message', MSG.nonLus)) : tr('Avec ceux qui te suivent aussi')}</span></span>${MSG.nonLus ? '<span class="so-pt" aria-hidden="true"></span>' : ''}<span class="so-mc-chev">${CHEV}</span></a>`;
   const sansCompteMsg = t => `<div class="so">${t}<div class="so-vide"><p>${hadSession() ? tr('Chargement…') : tr('Connecte-toi pour écrire aux collectionneurs que tu suis.')}</p><a${hadSession() ? ' hidden' : ''} class="btn primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
   function ecranMessages() {
@@ -1082,7 +1130,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       for (const m of data || []) { const u = m.de === me.id ? m.a : m.de; let v = par.get(u); if (!v) { v = { u, t: m.texte, cree: m.cree, moi: m.de === me.id, nl: 0 }; par.set(u, v); } if (m.a === me.id && !m.lu) v.nl++; }
       const ids = [...par.keys()], pr = ids.length ? (await c.from('sl_profils').select('user_id,pseudo').in('user_id', ids)).data || [] : [];
       const ps = new Map(pr.map(x => [x.user_id, x.pseudo]));
-      MSG.liste = [...par.values()].filter(v => ps.has(v.u)).map(v => Object.assign(v, { pseudo: ps.get(v.u) }));
+      MSG.liste = [...par.values()].filter(v => ps.has(v.u) && !bloques().some(x => x.u === v.u)).map(v => Object.assign(v, { pseudo: ps.get(v.u) }));
     } catch (e) { MSG.liste = []; toast(tr('Chargement impossible. Réessaie plus tard.')); }
     dessiner();
   }
@@ -1280,7 +1328,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       if (pr.error && !pr.data) { cache.set(k, { err: true }); dessiner(); return; }
       const abo = (ab.data || [])[0] || { nb: 0 };
       cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, reseaux: pr.data && pr.data.reseaux, bq: (bq && bq.data) || null, bqMoi: (bqm && bqm.data) || null, posts, oeil: oeil.data, nb: abo.nb, suivi: !!abo.suivi, suitMoi: !!abo.suit_moi, salle: !!sa.data, rang });
-      if (me && me.id === uid) { publierGouts(); lireNonLus(); }
+      if (me && me.id === uid) { publierGouts(); lireNonLus(); vuNeuf(); }
     } catch (e) { cache.set(k, { err: true }); }
     dessiner();
   }
@@ -1394,7 +1442,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const p0 = trouve(id); if (p0) p0.mon_vote = { oui, note };
       if (oui == null || simple) { toast(tr(oui == null ? 'Merci pour ta note !' : 'Merci pour ton vote !')); rafraichir(id); return true; }
       const suiv = fil.posts.find(p => p.a_grader && !p.mon_vote && !(me && p.user_id === me.id) && String(p.id) !== String(id));
-      if (suiv) toastAction(tr('Merci pour ton vote !'), tr('Carte suivante'), () => { const el = document.querySelector(`[data-pid="${suiv.id}"]`); if (el && !parts()[1]) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.hash = '#/salles/p/' + suiv.id; });
+      if (suiv) toastAction(tr('Merci pour ton vote !'), tr('Carte suivante'), () => { const el = document.querySelector(`[data-pid="${suiv.id}"]`); if (el && !parts()[1]) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else ADR.hash = '#/salles/p/' + suiv.id; });
       else toast(tr('Merci pour ton vote !'));
       rafraichir(id); return true;
     } catch (e) { toast(tr('Vote impossible. Réessaie plus tard.')); return false; }
@@ -1444,7 +1492,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const aime = c => { if (!c) return false; const pr = prefs(), su = sujet(c), i = ill(c); return !!((su && pr.P.has(su)) || (i && pr.I.has(i)) || (c.set && pr.S.has(c.set.id))); };
   // « Mes classeurs » (classeurs.js, 12/12/2026) : publier un classeur, photos = images faites par l'appli (couverture, pages)
   async function publierClasseur(photos, nom) { if (await pret({ k: 'publier' })) feuillePublier({ kind: 'classeur', jeu: GAME, nom: String(nom || '').slice(0, 80) }, photos.slice(0, MAXPH).map(b => ({ b }))); }
-  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle, visage, enCommun }); // avOk/avStyle : photo de profil ailleurs (lives.js) ; photoErreur : essais
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle, visage, enCommun, neuf: phraseNeuf, bloques }); // avOk/avStyle : photo de profil ailleurs (lives.js) ; photoErreur : essais
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
     const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });
@@ -1492,8 +1540,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (me && GR.mes === null) chargerGroupes(); // pour proposer « Dans un groupe » dans la feuille suivante
     const salle = !g && window.CallItSalle && CallItSalle.dispo();
     feuilleActions(g ? F('Publier dans {0}', g.nom) : tr('Publier'), [['carte', 'carte', tr('Une carte')], ['classeur', 'classeur', tr('Un classeur')], !g && ['analyse', 'loupe', tr('Une analyse')], salle && ['salle', 'salle', tr('Ma salle 3D')]], k => {
-      if (k === 'analyse') location.hash = '#/analyse';
-      else if (k === 'salle') location.hash = '#/salle?publier=1';
+      if (k === 'analyse') ADR.hash = '#/analyse';
+      else if (k === 'salle') ADR.hash = '#/salle?publier=1';
       else feuillePublier({ kind: k, jeu: GAME, groupe: g ? g.id : null }, []);
     });
   }
@@ -1584,7 +1632,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         if (error && /question/.test(error.message || '')) { delete ligne.question; if (ligne.texte) ligne.texte = ligne.texte.slice(0, 500); ({ data, error } = await c.from('sl_posts').insert(ligne).select('id,a_valider').single()); }
         if (error) throw error;
         if (data.a_valider) setTimeout(() => toast(tr('Ta publication est en vérification : les autres la verront après un contrôle rapide.')), 400);
-        d.close(); fil.cle = ''; if (ligne.groupe_id) { cache.delete('g' + ligne.groupe_id); GR.t = 0; } location.hash = '#/salles/p/' + data.id;
+        d.close(); fil.cle = ''; if (ligne.groupe_id) { cache.delete('g' + ligne.groupe_id); GR.t = 0; } ADR.hash = '#/salles/p/' + data.id;
         const url = lienLangue('https://callitcards.com/#/salles/p/' + data.id);
         if (!data.a_valider) setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
       } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : /pas membre du groupe/.test(er && er.message) ? tr('Rejoins le groupe pour y publier.') : tr('Envoi impossible. Réessaie plus tard.')); }
@@ -1627,7 +1675,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const c = await client();
       const { data } = await c.from('sl_posts').select('id,carte,grade').eq('user_id', me.id).eq('a_grader', true).not('grade', 'is', null).limit(50);
       const p = (data || []).find(x => x.grade && x.grade.etat === 'envoyee' && Date.now() - new Date(x.grade.quand) > 56 * 864e5);
-      if (p && typeof toastAction === 'function') toastAction(F('Ta carte est revenue de chez {0} ?', p.grade.societe || 'PSA'), tr('Note reçue'), () => { location.hash = '#/salles/p/' + p.id; setTimeout(() => feuilleGrade(p.id, 'recue'), 600); });
+      if (p && typeof toastAction === 'function') toastAction(F('Ta carte est revenue de chez {0} ?', p.grade.societe || 'PSA'), tr('Note reçue'), () => { ADR.hash = '#/salles/p/' + p.id; setTimeout(() => feuilleGrade(p.id, 'recue'), 600); });
     } catch (e) { /* plus tard */ }
   }
 
@@ -1663,7 +1711,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
           const { error } = await c.from('sl_posts').delete().eq('id', p.id); if (error) throw error;
           const noms = tab(p.carte && p.carte.photos).filter(x => PHOTO_URL(x)); if (noms.length) await c.storage.from('social').remove(noms);
           if (p.kind === 'salle') { await c.from('sl_salles').delete().eq('user_id', me.id); }
-          fil.posts = fil.posts.filter(x => x.id !== p.id); toast(tr('Supprimé')); if (parts()[1] === 'p') location.hash = '#/salles'; else dessiner();
+          fil.posts = fil.posts.filter(x => x.id !== p.id); toast(tr('Supprimé')); if (parts()[1] === 'p') ADR.hash = '#/salles'; else dessiner();
         } catch (e) { toast(tr('Suppression impossible. Réessaie plus tard.')); }
       }
     });
@@ -1671,7 +1719,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   async function bloquer(uid, pseudo) {
     if (!(await pret()) || !confirm(F('Bloquer {0} ? Vous ne verrez plus vos publications, l’un comme l’autre.', pseudo || ''))) return;
     try { const c = await client(); await c.from('sl_abonnements').delete().eq('suiveur', me.id).eq('suivi', uid); const { error } = await c.from('sl_blocages').insert({ bloque: uid }); if (error && error.code !== '23505') throw error;
-      fil.posts = fil.posts.filter(x => x.user_id !== uid); toast(tr('Bloqué')); if (parts()[1] === 'u') location.hash = '#/salles'; else dessiner(); }
+      gardeBloques([...bloques().filter(x => x.u !== uid), { u: uid, p: pseudo || '' }]);
+      // La conversation se ferme : y écrire ne faisait rien, sans le dire (02/01/2027)
+      fil.posts = fil.posts.filter(x => x.user_id !== uid); MSG.conv.delete(uid); MSG.liste = null; lireNonLus(); toast(tr('Bloqué')); if (parts()[1] === 'm') location.replace('#/salles/messages'); else if (parts()[1] === 'u') ADR.hash = '#/salles'; else dessiner(); }
     catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
   }
 
@@ -1853,7 +1903,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         if (r.error) throw r.error;
         d.close(); GR.t = 0; cache.delete('g' + r.data.id); chargerGroupes(true);
         if (edit) { toast(tr('Enregistré')); chargerGroupe(r.data.id); }
-        else { location.hash = '#/salles/g/' + r.data.id; setTimeout(() => toast(tr('Ton groupe est créé. Publie la première carte !')), 300); }
+        else { ADR.hash = '#/salles/g/' + r.data.id; setTimeout(() => toast(tr('Ton groupe est créé. Publie la première carte !')), 300); }
       } catch (er) {
         envoi = false; e.submitter.disabled = false;
         const m = String(er && (er.message || er.code) || '');
@@ -1892,7 +1942,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       else if (v === 'sig') { if (await pret()) signaler('groupe', g.id); }
       else if (v === 'fermer' && confirm(tr('Fermer ce groupe ? Les publications restent sur le profil de leurs auteurs.'))) {
         try { const c = await client(); const { error } = await c.from('sl_groupes').delete().eq('id', g.id); if (error) throw error;
-          cache.delete('g' + g.id); GR.t = 0; chargerGroupes(true); toast(tr('Groupe fermé')); location.hash = '#/salles'; }
+          cache.delete('g' + g.id); GR.t = 0; chargerGroupes(true); toast(tr('Groupe fermé')); ADR.hash = '#/salles'; }
         catch (er) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
       }
     });
@@ -1933,7 +1983,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'avatar') { if (me && await pret()) choisirAvatar(); return; }
     if (k === 'vend') { if (me && await pret()) feuilleVend(); return; }
     if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' && !FIL_SEUL ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
-    if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
+    if (k === 'sallepub') { ADR.hash = '#/salle?publier=1'; return; }
     if (k === 'pubcarte') { const c = BYKEY.get(b.dataset.k); if (await pret({ k: 'publier' })) feuillePublier({ kind: 'carte', jeu: GAME, nom: c ? cardName(c) : '' }, []); return; }
     if (k === 'monpseudo' && V.onglet === 'moi' && !parts()[1]) { if (me && await pret()) dessiner(); else if (!me) pret({ k: 'publier' }); return; }
     if (k === 'monpseudo') { if (me && await pret()) chargerProfil(me.id); return; }
@@ -2058,14 +2108,14 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
 
   window.CallItSalles = { quand, depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil, ecrireVend, aCoord, vend: () => profil ? profil.vend : undefined };
   // social.js arrive après le premier dessin de l'accueil : on y ajoute le bloc
-  if (/^#?\/?$/.test(location.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
+  if (/^#?\/?$/.test(ADR.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
   let derniere = '';
   const retours = new Map(); // { h, y, t } : on part du Social vers une fiche, un profil ou un post (retour au même endroit)
-  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-carte-l, a[href^="#/salles/u/"], a[href^="#/salles/p/"], a[href^="#/carte/"]'); if (l && isHere()) retours.set(location.hash, { h: location.hash, y: scrollY, t: Date.now() }); }, true);
+  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-carte-l, a[href^="#/salles/u/"], a[href^="#/salles/p/"], a[href^="#/carte/"]'); if (l && isHere()) retours.set(ADR.hash, { h: ADR.hash, y: scrollY, t: Date.now() }); }, true);
   ecran(function () {
     if (isHere()) {
       document.title = tr('Social') + ' · CallIt!';
-      const h = location.hash;
+      const h = ADR.hash;
       // « Mon profil » : redessiné à chaque fois, pour suivre la connexion (le compte peut arriver après l'ouverture)
       if (parts()[1] === 'moi') { derniere = h; dessiner(); return true; }
       // Retour depuis la fiche d'une carte (05/12/2026 : « pouvoir faire retour ») : même fil, même endroit, sans recharger

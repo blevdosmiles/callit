@@ -8,9 +8,9 @@ function prompt0(label, value, onOk) {
   d.addEventListener('close', () => { const v = f.v.value.trim(); if (d.returnValue === 'ok' && v) onOk(v); d.remove(); });
   d.showModal(); f.v.focus();
 }
-function ask(question, okLabel, onOk, detail) { // detail : une phrase sous la question
+function ask(question, okLabel, onOk, detail, non) { // detail : une phrase sous la question ; non : le bouton qui ne change rien, « Annuler » sinon
   const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(question)}</b>${detail ? `<div class="small">${esc(detail)}</div>` : ''}<div class="btns"><button class="btn" value="cancel">Annuler</button><button class="btn primary ink" value="ok">${esc(okLabel)}</button></div></form>`;
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(question)}</b>${detail ? `<div class="small">${esc(detail)}</div>` : ''}<div class="btns"><button class="btn" value="cancel">${esc(non || tr('Annuler'))}</button><button class="btn primary ink" value="ok">${esc(okLabel)}</button></div></form>`;
   document.body.appendChild(d);
   d.addEventListener('close', () => { const ok = d.returnValue === 'ok'; d.remove(); if (ok) onOk(); });
   d.showModal();
@@ -96,7 +96,7 @@ function enDouceur(sel, fn) {
   });
   // La page change (geste retour du téléphone, lien) : une fenêtre ouverte sur la page d'avant part avec elle. « Partager » restait
   // ouverte par-dessus l'accueil (24/12/2026). Ouverte à l'instant, elle appartient à la nouvelle page : on n'y touche pas.
-  const page = u => ((String(u).split('#')[1] || '').split('?')[0]).replace(/\/$/, '');
+  const page = u => ((ADR.fr(u).split('#')[1] || '').split('?')[0]).replace(/\/$/, '');
   addEventListener('hashchange', e => {
     if (page(e.oldURL) === page(e.newURL)) return;
     document.querySelectorAll('dialog[open]').forEach(d => { if (!d.ciT && performance.now() - (ouvertA.get(d) || 0) > 120) close0.call(d); });

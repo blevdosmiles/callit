@@ -256,8 +256,8 @@
   // La destination s'affiche dès l'appui, et l'attente est à la place de la liste : rien ne descend quand les boutiques arrivent
   function vers(but) { st.but = but; st.run = null; st.tard = st.autre = false; startLoading(); st.err = ''; st.places = st.tape = null; aller(); }
   // L'écran de la ville a son adresse : « Retour » ramène au choix des villes
-  const VILLE = '#/voyage/ville', surVille = () => location.hash.split('?')[0] === VILLE;
-  function aller() { if (surVille()) draw(); else location.hash = VILLE; }
+  const VILLE = '#/voyage/ville', surVille = () => ADR.hash.split('?')[0] === VILLE;
+  function aller() { if (surVille()) draw(); else ADR.hash = VILLE; }
   /* Boutiques des membres CallIt!, vérifiées par l'équipe (16/12/2026, outils/supabase/boutiques-profil.sql) : placées au centre de leur
      ville, elles ouvrent le profil de la boutique (ses lives, ses réseaux). Table absente ou hors connexion : rien ne s'affiche. */
   function loadMembres(lat, lon, radius, run) {
@@ -723,7 +723,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     if (typeof i18nApply === 'function') i18nApply(d);
     d.addEventListener('click', e => {
       const a = e.target.closest('a[href]'); if (!a) return;
-      if (a.hasAttribute('data-carte')) { if (window.CallItScanner) CallItScanner.neuf(''); if (/^#\/scanner(\?|$)/.test(location.hash)) { e.preventDefault(); render(); } if (window.CallItScanner && CallItScanner.photoDirecte) setTimeout(() => CallItScanner.photoDirecte(), 30); }
+      if (a.hasAttribute('data-carte')) { if (window.CallItScanner) CallItScanner.neuf(''); if (/^#\/scanner(\?|$)/.test(ADR.hash)) { e.preventDefault(); render(); } if (window.CallItScanner && CallItScanner.photoDirecte) setTimeout(() => CallItScanner.photoDirecte(), 30); }
       else if (a.hasAttribute('data-cartes') && window.CallItScanAlbum) { e.preventDefault(); setTimeout(() => CallItScanAlbum.cartes(), 0); }
       else if (a.hasAttribute('data-classeur') && window.CallItClasseurs && CallItClasseurs.choisirScan) { e.preventDefault(); setTimeout(() => CallItClasseurs.choisirScan(), 0); }
       setTimeout(() => d.close(), 0);
@@ -909,7 +909,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isVoyage = () => DB && S.face && (route() === 'voyage' || route() === 'boutique');
   // Bouton ☰ en haut à gauche des pages principales (pas sur celles qui ont un bouton Retour)
   function addMenuBtn() {
@@ -923,7 +923,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   ecran(function () {
     if (isVoyage()) {
       const r = route();
-      if (r === 'boutique') { const id = decodeURIComponent(location.hash.split('/')[2] || '').split('?')[0]; if (!CURATED) loadCurated().then(draw);
+      if (r === 'boutique') { const id = decodeURIComponent(ADR.hash.split('/')[2] || '').split('?')[0]; if (!CURATED) loadCurated().then(draw);
         if (!askedVotes.has(id)) { askedVotes.add(id); loadVotes([{ id }]); loadComments(id); } app.innerHTML = viewShop(id); document.title = tr('Boutique') + ' · CallIt!'; }
       else { if (!CURATED) { const p = loadCurated(); if (V.trip) p.then(draw); } app.innerHTML = viewVoyage(); document.title = tr('En voyage') + ' · CallIt!'; }
       addMenuBtn();

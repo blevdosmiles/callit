@@ -388,11 +388,11 @@ function ctrAdapteType(avant) {
     // 29/12/2026 (Lugia mesurée avant d'être reconnue : « c'est pas le bon truc… qu'on fasse valider après ») : dans le
     // parcours du Scanner, les traits verts sont replacés pour ce type même s'ils avaient été réglés, et le recto est à valider de
     // nouveau ; « Garder mes traits » les rend. Ailleurs (page de l'analyse…), un trait réglé à la main reste.
-    const ici = CTR.scan && ['ecard', 'rgb', 'bande', 'full'].includes(CTR.type) && /^#\/(centrage|scanner)/.test(location.hash);
+    const ici = CTR.scan && ['ecard', 'rgb', 'bande', 'full'].includes(CTR.type) && /^#\/(centrage|scanner)/.test(ADR.hash);
     if (!L || (touche && !ici)) { ctrRendDoux(); return; } // photo changée, ou traits réglés entre-temps
     const miens = L.slice();
     try { const N = ctrDetect(img, { x: L[0], y: L[4], bords: CTR.type === 'rgb' ? null : L }), n = L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v); if (CTR.img === src) CTR.L = n; else CTR.faces.recto.L = n; ctrAuto(src, n);
-      if (ici && /^#\/centrage/.test(location.hash)) {
+      if (ici && /^#\/centrage/.test(ADR.hash)) {
         if (touche) { CTR.okd.delete(src); if (CTR.vu) CTR.vu.delete(src); }
         const c = BYKEY.get(CTR.key), nom = c ? cardName(c) : '', dit = nom ? F('{0} : bordures différentes, vérifie les traits verts.', nom) : F('Bordures différentes sur cette carte, vérifie les traits verts.');
         if (touche) toastAction(dit, F('Garder mes traits'), () => { if (CTR.img === src) CTR.L = miens; else if ((CTR.faces.recto || {}).img === src) CTR.faces.recto.L = miens; ctrAuto(src, n); render(); }, 9000); else toast(dit);
@@ -445,8 +445,8 @@ function ctrPhoto(file) {
 // Dit si la carte de cette photo sera cherchée, et prépare l'écran d'attente
 function ctrReconnaitPrepare(file) {
   if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return null;
-  if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return null;
-  if (/[?&]carte=/.test(location.hash)) return null; // carte donnée par la fiche (dans l'adresse) : rien à reconnaître
+  if (ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return null;
+  if (/[?&]carte=/.test(ADR.hash)) return null; // carte donnée par la fiche (dans l'adresse) : rien à reconnaître
   CTR.key = ''; CTR.prob = ''; CTR.ref = null; CTR.recCle = false; CTR.first = false; CTR.rev = ''; CTR.lang = ''; CTR.ed1Vu = ''; // la langue et l'édition de la carte d'avant ne passent pas à celle-ci
   return CTR.rec = { etat: 'lecture', debut: true, file, src: URL.createObjectURL(file) };
 }

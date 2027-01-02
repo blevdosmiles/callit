@@ -190,5 +190,5 @@
     per = +b.dataset.v; morph = !!avant; geste(); dessine();
   });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-act="idx"]')) geste(); }, true);
-  window.addEventListener('hashchange', () => { if (/^#\/indices/.test(location.hash)) geste(); });
+  window.addEventListener('hashchange', () => { if (/^#\/indices/.test(ADR.hash)) geste(); });
 })();

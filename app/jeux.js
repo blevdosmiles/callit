@@ -22,7 +22,7 @@ if (!GAMES[S.game]) S.game = 'pkm';
 const jeuDeCle = k => { const m = /^(en|ja|cm|mtg|ygo|op|lor|fab|rb|gun|dg):/.exec(k || ''); return !m ? '' : GAMES[m[1]] ? m[1] : 'pkm'; };
 // Carte ouverte par un lien (fiche ou « Je cherche cette carte ») : l'appli s'ouvre dans le jeu de cette carte, même règle que
 // demarrage.js. Avant (24/12/2026), une carte One Piece partagée donnait « Carte introuvable » chez qui a l'appli réglée sur Pokémon.
-const jeuDuLien = () => { const m = /^#\/?(?:carte|cherche)\/([^?\/]+)/.exec(location.hash); try { return m ? jeuDeCle(decodeURIComponent(m[1])) : ''; } catch (e) { return ''; } };
+const jeuDuLien = () => { const m = /^#\/?(?:carte|cherche)\/([^?\/]+)/.exec(ADR.hash); try { return m ? jeuDeCle(decodeURIComponent(m[1])) : ''; } catch (e) { return ''; } };
 // Jeu affiché : il peut changer sans recharger la page (switchGame), d'où « let »
 if (!S.face) S.game = jeuDuLien() || S.game; // toute première visite, venue par une carte One Piece : c'est son jeu de départ
 let GAME = jeuDuLien() || S.game, PKM = GAME === 'pkm', GI = GAMES[GAME];
@@ -127,7 +127,7 @@ function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
 // Changer de jeu, sans recharger la page : le jeu touché s'allume et, s'il faut le télécharger, les cartes à l'écran se tournent tout de suite, face cachée ; elles
 // montrent les nouvelles dès que le jeu est téléchargé et prêt (choix du 24/12/2026, à la place d'un petit cercle qui tournait).
 // Un jeu déjà ouvert pendant la visite revient immédiatement (ses cartes sont gardées en mémoire).
-const surRecherche = () => /^#\/recherche(?=$|\?)/.test(location.hash);
+const surRecherche = () => /^#\/recherche(?=$|\?)/.test(ADR.hash);
 let switching = '', jeuPrepare = ''; // jeuPrepare : jeu dont la Recherche se prépare ; l'ancienne reste affichée jusqu'au bout (render)
 const allumeJeu = g => document.querySelectorAll('[data-act="gamechip"]').forEach(b => { const on = b.dataset.v === g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 const markGame = g => { allumeJeu(g); if (window.CallItOnglets) CallItOnglets.nomme('#app [data-act="colgame"]', GAMES[g].name); };
@@ -136,7 +136,7 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
   if (!GAMES[g] || (g === GAME && !switching) || g === switching) return;
   switching = g;
   markGame(g);
-  const rech = surRecherche(), O = window.CallItOnglets, tour = O && (page || rech || /^(#\/?)?$/.test(location.hash)) && !GAME_MEM.has(g) ? O.tourne() : 0; // déjà en mémoire : un seul tour, de l'ancienne carte à la nouvelle
+  const rech = surRecherche(), O = window.CallItOnglets, tour = O && (page || rech || /^(#\/?)?$/.test(ADR.hash)) && !GAME_MEM.has(g) ? O.tourne() : 0; // déjà en mémoire : un seul tour, de l'ancienne carte à la nouvelle
   document.querySelectorAll('select[data-act="game"]').forEach(x => { x.value = g; });
   let b;
   try { b = await fetchGame(g); } catch (e) {
@@ -152,25 +152,25 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
     if (!pret) return;
   }
   await tour; if (switching !== g) return; // les cartes ont fini de se tourner
-  if (rech && !surRecherche() && !page) page = location.hash || '#/'; // parti ailleurs entre-temps : on y reste
+  if (rech && !surRecherche() && !page) page = ADR.hash || '#/'; // parti ailleurs entre-temps : on y reste
   switching = '';
   const avant = O && O.photo(), env = O && page && O.envies();
   // On reste sur la recherche (avec le même mot cherché) ou sur le quiz (24/12/2026 : choisir un autre jeu dans le quiz renvoyait à
   // l'accueil), sinon on revient à l'accueil ; les filtres de l'ancien jeu (set…) sont retirés
-  const r = location.hash.split('?')[0], q = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
+  const r = ADR.hash.split('?')[0], q = new URLSearchParams(ADR.hash.split('?')[1] || '').get('q');
   const to = page || (r === '#/recherche' ? '#/recherche' + (q ? '?q=' + encodeURIComponent(q) : '') : r === '#/quiz' ? '#/quiz' : '#/');
-  if (rech && r === '#/recherche' && location.hash !== to) history.replaceState(null, '', to); // des Scellés, ou d'un set, aux cartes du jeu touché : même écran
-  if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) {
+  if (rech && r === '#/recherche' && ADR.hash !== to) history.replaceState(null, '', to); // des Scellés, ou d'un set, aux cartes du jeu touché : même écran
+  if (ADR.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) {
     const puce = () => document.querySelector('#app [data-act="gamechip"][aria-pressed="true"], #app [data-act="colgame"]'), haut = puce() ? puce().getBoundingClientRect().top : -1, y0 = window.scrollY;
     render(); window.scrollTo(0, 0); if (O) { if (haut >= 0) O.tiens(puce(), haut, y0); O.reprise(); O.retourne(avant, true, O.bouge(env, true)); } // le jeu touché est à l'écran : la page reste où elle est
-  } else location.hash = to;
+  } else ADR.hash = to;
   prepareHay(); fzWarm(); chargerImages(b);
   if (b.g === 'pkm') loadCmExtra(b); // cartes hors base, une fois par visite
 }
 // Changer de jeu dans la Recherche (24/12/2026 : « des à-coups ») : ce que l'écran suivant va lire est calculé d'avance par
 // tranches de 8 ms, l'ancien restant affiché. D'un bloc, l'écran restait figé plus d'une demi-seconde. Faux : un autre jeu a été touché.
 async function rechercheAvance(g) {
-  const la = () => switching === g, p = new URLSearchParams(location.hash.split('?')[1] || '');
+  const la = () => switching === g, p = new URLSearchParams(ADR.hash.split('?')[1] || '');
   // Petits fichiers lus par l'écran suivant : attendus 0,4 s au plus, sinon il est redessiné juste après et les cartes sautent
   await Promise.race([Promise.all([CAM_G_SRC[g] && !camG() ? loadCameosG(g) : 0, window.CallItCourbes ? CallItCourbes.prete(g) : 0]), new Promise(ok => setTimeout(ok, 400))]);
   await souffler();
@@ -196,15 +196,15 @@ function ouvreJeu(g) { // vrai : la page attend ses cartes
   };
   if (GAME_MEM.has(g)) { jeuOuvre = null; pose(GAME_MEM.get(g)); return false; }
   const attente = (phrase, bouton) => { app.innerHTML = `<div class="top top-start">${backBtn()}</div><div class="loading"><div class="title">${bouton ? logo(30) : '<span class="cl-mix" style="font-size:30px"></span>'}</div><div class="sub">${esc(phrase)}</div>${bouton || ''}</div>${tabs('')}`; };
-  const h = location.hash;
+  const h = ADR.hash;
   if (jeuOuvre && jeuOuvre.g === g && jeuOuvre.h === h && app.querySelector('.loading')) return true;
   attente(F('Chargement des cartes {0}…', GAMES[g].name)); window.CallItLogoAnime?.scan(app);
   if (jeuOuvre && jeuOuvre.g === g) { jeuOuvre.h = h; return true; }
   const moi = jeuOuvre = { g, h };
   fetchGame(g).then(b => {
     if (jeuOuvre !== moi) return; jeuOuvre = null;
-    if (location.hash === moi.h) { pose(b); render(); } // sinon l'utilisateur est parti ailleurs entre-temps
-  }).catch(() => { if (jeuOuvre !== moi) return; jeuOuvre = null; if (location.hash === moi.h) attente(F('Impossible de charger les cartes. Vérifie ta connexion.'), `<button class="btn" data-act="reload">${tr('Recharger')}</button>`); });
+    if (ADR.hash === moi.h) { pose(b); render(); } // sinon l'utilisateur est parti ailleurs entre-temps
+  }).catch(() => { if (jeuOuvre !== moi) return; jeuOuvre = null; if (ADR.hash === moi.h) attente(F('Impossible de charger les cartes. Vérifie ta connexion.'), `<button class="btn" data-act="reload">${tr('Recharger')}</button>`); });
   return true;
 }
 // Mes jeux (Réglages) : seuls ces jeux sont proposés (boutons de l'accueil). Le jeu affiché en fait toujours partie.
