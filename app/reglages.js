@@ -4,7 +4,9 @@
 /* ---------- Réglages et stockage local ---------- */
 const STORE = 'callit.v1.';
 const load = (k, d) => { try { const v = localStorage.getItem(STORE + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) { toast("Impossible d'enregistrer sur cet appareil"); } };
+const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) { toast("Impossible d'enregistrer sur cet appareil"); } synchroSuit(k); };
+// Une clé qui suit le compte vient de changer (sa liste et la suite : app/synchro.js, chargé après)
+function synchroSuit(k) { if (synchroSuit.cles && synchroSuit.cles.has(k)) synchroBientot(); }
 // Sécurité : les éléments de la collection peuvent venir d'un fichier importé ou du compte. On remet chaque champ
 // au bon type (nombres pour les quantités et prix, identifiants simples) avant de les afficher.
 const SAFE_ID = v => String(v == null ? '' : v).replace(/[^\w.:-]/g, '').slice(0, 80);

@@ -33,6 +33,8 @@
   const REMINDS = [[60, '1 h avant'], [10, '10 min avant'], [2, '2 min avant']];
   let items = load('encheres', []); // [{id, url, title, end, max, cur, okAt, remind:[min], done:{min:true}}]
   const saveItems = () => save('encheres', items);
+  const oublier = l => l.forEach(x => markDeleted('e:' + (itemId(x.url) || x.id), 'suivi')); // retirée ici : retirée du compte aussi
+  addEventListener('callit:recu', () => { items = load('encheres', []).map(n => { const o = items.find(x => x.id === n.id); return o ? Object.assign(o, n) : n; }); }); // les mêmes objets : une mesure en cours y écrit encore
   const st = { edit: null }; // 13/12/2026 : liste vide = présentation + bouton, plus le formulaire brut à l'arrivée
   const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isHere = () => DB && S.face && route() === 'encheres';
@@ -826,7 +828,7 @@
     `<span class="en-r"><span class="small">${F('Cote {0}', prixEn(x.cote))}<br><span class="en-l-r${ms < 36e5 ? ' vite' : ''}">${left(ms)}</span></span><button type="button" class="btn small" data-en="suivre" data-v="${esc(itemId(x.e.url))}">${F('Suivre')}</button></span>`); };
   function view() {
     const now = Date.now();
-    if (items.some(x => x.end + GARDE < now)) { items = items.filter(x => x.end + GARDE >= now); saveItems(); }
+    if (items.some(x => x.end + GARDE < now)) { oublier(items.filter(x => x.end + GARDE < now)); items = items.filter(x => x.end + GARDE >= now); saveItems(); }
     proposer();
     const list = items.slice().sort((a, b) => (a.end < now) - (b.end < now) || (a.end < now ? b.end - a.end : a.end - b.end));
     const pris = new Set(items.map(x => itemId(x.url)));
@@ -902,7 +904,7 @@
     const b = ev.target.closest && ev.target.closest('[data-en]'); if (!b || !isHere()) return;
     const a = b.dataset.en, it = items.find(x => x.id === b.dataset.v);
     if (a === 'edit' && it) { st.edit = st.edit === it.id ? null : it.id; draw(); }
-    else if (a === 'del' && it) { items = items.filter(x => x !== it); saveItems(); toast(F('Enchère retirée')); draw(); }
+    else if (a === 'del' && it) { items = items.filter(x => x !== it); oublier([it]); saveItems(); toast(F('Enchère retirée')); draw(); }
     else if (a === 'suivre') { const x = (PROP.l || []).find(y => itemId(y.e.url) === b.dataset.v); if (x) { b.disabled = true; suivreEnchere(x.e.url, x.e.titre, x.e.encheres); } }
     else if (a === 'analyser' && it) location.hash = versAnnonce(it.url, it.title);
     else if (a === 'ics' && it) downloadIcs(it);
