@@ -15,7 +15,7 @@
     compteur: 'counter', manque: 'missing', importer: 'import', revente: 'resale', vendues: 'sold', vendre: 'sell', rendement: 'returns',
     annonce: 'listing', encheres: 'auctions', sorties: 'releases', voyage: 'travel', boutique: 'shop', 'boutique-3d': '3d-shop', salle: 'room',
     salles: 'social', partage: 'shared', signaler: 'report', signalements: 'reports', bulle: 'bubble', reglages: 'settings', langues: 'languages',
-    testeur: 'tester', gratuit: 'free', confidentialite: 'privacy', etats: 'conditions', soin: 'care',
+    testeur: 'tester', gratuit: 'free', confidentialite: 'privacy', etats: 'conditions', soin: 'care', montre: 'show',
   };
   // Deuxième mot, écran par écran : ailleurs, c'est le nom d'une carte, d'un membre ou d'un dossier, on n'y touche pas
   const SUITE = {

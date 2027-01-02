@@ -327,16 +327,11 @@
   }
   function menuPartage(cl) {
     const social = !deQui(cl) && !!(window.CallItSocial && CallItSocial.publierClasseur), img = !!dessinDe(cl);
-    if (social && !img) return publierSocial(cl);
-    if (!social) return img && CallItDessin.partager(dessinDe(cl), cl.nom || T('Mon classeur'), cl.couleur);
-    const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(T('Partager mon classeur'))}</b>
-      <button class="btn full between" value="social"><span>${esc(T('Dans le Social'))}</span><span class="small">${esc(T('la couverture et les pages'))}</span></button>
-      <button class="btn full between" value="image"><span>${esc(T('Image de la couverture'))}</span><span class="small">${esc(T('à enregistrer'))}</span></button>
-      <button class="btn" value="cancel">${esc(T('Annuler'))}</button></form>`;
-    document.body.appendChild(d);
-    d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'social') publierSocial(cl); else if (v === 'image') CallItDessin.partager(dessinDe(cl), cl.nom || T('Mon classeur'), cl.couleur); });
-    d.showModal();
+    // QR code (02/01/2027) : seulement les cartes qu'on a, jamais celles à trouver
+    const miennes = window.CallItMontre ? cases(cl, parId(), {}).filter(x => x && x.it).map(x => x.it) : [];
+    feuilleActions(cl.nom || T('Mon classeur'), [miennes.length && ['qr', 'qr', T('Montrer en QR code')], social && ['social', 'classeur', T('Dans le Social')], img && ['image', 'palette', T('Image de la couverture')]], v => {
+      if (v === 'qr') CallItMontre.montrer(cl, miennes); else if (v === 'social') publierSocial(cl); else if (v === 'image') CallItDessin.partager(dessinDe(cl), cl.nom || T('Mon classeur'), cl.couleur);
+    });
   }
 
   /* ---------- Une carte à trouver : « Tu l'as ? » ---------- */
