@@ -128,9 +128,10 @@
     const s = svg(lp, 'vc-tr'); s.setAttribute('viewBox', `0 0 ${lp.clientWidth} ${lp.clientHeight}`);
     s.innerHTML = [ib, ic].map(i => `<path class="${cl(i)}" d="${ch(PTS(i, 60).map(q => P(q).join(' ')))}"/>`).join('') + T.map((_, k) => { // l'écart entre le bord et le cadre, à chaque repère
       const a = P(repere(ib, k)), b = P(repere(ic, k)), e = Math.abs(trait(ib).p[k] - trait(ic).p[k]) * mm(ib), x = (+a[0] + +b[0]) / 2, y = (+a[1] + +b[1]) / 2;
-      return `<path class="e" d="M${a.join(' ')}L${b.join(' ')}"/><circle class="b" cx="${a[0]}" cy="${a[1]}" r="4"/><circle class="c" cx="${b[0]}" cy="${b[1]}" r="4"/><text x="${v ? x : x + 8}" y="${v ? y - 8 : y + 5}"${v ? ' text-anchor="middle"' : ''}>${nb(e)}</text>`; }).join('');
+      const g = Math.sign(v ? b[0] - a[0] : b[1] - a[1]) * 6, l = v ? [[a[0] - g, a[1]], [+b[0] + g, b[1]]] : [[a[0], a[1] - g], [b[0], +b[1] + g]]; // le tiret passe un peu les deux traits, comme sur une règle : un rond donnait envie de le déplacer
+      return `<path class="e" d="M${l[0].join(' ')}L${l[1].join(' ')}"/><text x="${v ? x : x + 8}" y="${v ? y - 8 : y + 5}"${v ? ' text-anchor="middle"' : ''}>${nb(e)}</text>`; }).join('');
     if (!w) return; const c = svg(w, 'vc-tr'); c.setAttribute('viewBox', '0 0 100 100'); c.setAttribute('preserveAspectRatio', 'none');
-    c.innerHTML = CTR.L.map((_, i) => `<path class="${cl(i)}" d="${ch(PTS(i, 20).map(q => q.map(x => x.toFixed(3)).join(' ')))}"/>`).join('') + BORD.map(i => T.map((_, k) => `<path class="pt" d="M${repere(i, k).map(x => x.toFixed(3)).join(' ')}h.001"/>`).join('')).join('');
+    c.innerHTML = CTR.L.map((_, i) => `<path class="${cl(i)}" d="${ch(PTS(i, 20).map(q => q.map(x => x.toFixed(3)).join(' ')))}"/>`).join('');
   }
 
   /* Chaque photo est regardée une fois, traits posés, et les traits suivent le bord qu'elle montre, courbé ou non (« la courbure, elle est naturellement calculée »,
