@@ -8,6 +8,7 @@
   'use strict';
   if (typeof CTR === 'undefined' || typeof CTR_SIDE === 'undefined') return;
   const T = [0.06, 0.28, 0.5, 0.72, 0.94], R = 1 / (T[4] - T[0]), X = t => (t - 0.5) * 2 * R, R2 = R * R / 3; // points, en part du côté ; X : de -1 à 1 entre les deux bouts
+  const BORD = [0, 3, 4, 7];
   const SEUIL = 0.3, MAXI = 1; // mm : courbure à signaler, bout de la réglette
   const face = () => CTR.img && CTR.courbes && CTR.courbes[CTR.img], on = () => !!(CTR.L && face());
 
@@ -36,19 +37,23 @@
     const p = (a, b) => a == null || b == null || a * b <= 0 || Math.min(Math.abs(a), Math.abs(b)) < SEUIL * 0.6 || Math.abs(a + b) / 2 < SEUIL ? 0 : (a + b) / 2;
     const v = p(c[0], c[1]), h = p(c[2], c[3]); return Math.abs(v) >= Math.abs(h) ? v : h;
   }
-  /* La réglette : la courbure des deux bords d'en face, en mm. Les bouts ne bougent pas, le milieu rentre (ou sort, si la carte est bombée) ; le cadre, imprimé sur
-     la même carte, prend la même courbe. */
-  const AXES = new Map(); // photo : les deux bords qui se courbent, et dans quel sens
-  const axe = () => { if (!AXES.has(CTR.img)) { const c = [0, 3, 4, 7].map(creux), v = c[0] + c[1], h = c[2] + c[3]; AXES.set(CTR.img, Math.abs(v) >= Math.abs(h) ? { b: [0, 3], s: v < 0 ? -1 : 1 } : { b: [4, 7], s: h < 0 ? -1 : 1 }); } return AXES.get(CTR.img); };
-  const courbure = () => { const x = axe(); return Math.max(0, x.s * (creux(x.b[0]) + creux(x.b[1])) / 2); };
+  /* La réglette : la courbure des deux bords d'en face, en mm, 0 au centre (« un peu vers la gauche, un peu vers la droite »). À gauche les bords rentrent, à droite ils
+     ressortent. Les bouts ne bougent pas, seul le milieu ; le cadre, imprimé sur la même carte, prend la même courbe. */
+  const AXES = new Map(); // photo : les deux bords qui se courbent le plus, et si la carte est signalée
+  const axe = () => { if (!AXES.has(CTR.img)) { const c = BORD.map(creux), d = courbee(c), v = Math.abs(c[0] + c[1]), h = Math.abs(c[2] + c[3]); AXES.set(CTR.img, { b: v >= h ? [0, 3] : [4, 7], avis: !!d }); } return AXES.get(CTR.img); };
+  const courbure = () => { const { b } = axe(); return -(creux(b[0]) + creux(b[1])) / 2; };
   function creuse(m) {
-    const x = axe(), d = (m - courbure()) * x.s; x.b.forEach(b => { const k = d / mm(b) * (b === 0 || b === 4 ? 1 : -1); [b, b < 2 || b === 4 ? b + 1 : b - 1].forEach(i => { const o = trait(i); o.p[2] += k; CTR.L[i] = moyenne(pose(o)); }); });
+    const d = courbure() - m; axe().b.forEach(b => { const k = d / mm(b) * (b === 0 || b === 4 ? 1 : -1); [b, b < 2 || b === 4 ? b + 1 : b - 1].forEach(i => { const o = trait(i); o.p[2] += k; CTR.L[i] = moyenne(pose(o)); }); });
   }
-  const nb = m => m.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mm';
+  const nb = m => (m < -0.049 ? '−' : '') + Math.abs(m).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mm';
+  /* Le papier gonfle à l'humidité, pas la couche brillante du devant : trop humide, l'avant se creuse ; trop sèche, il se bombe (hypebeast 2022, pokefolio, starcitygames 2021).
+     Un milieu plus loin de l'appareil rapetisse, les bords rentrent ; plus près, ils ressortent. Vue de dos, c'est l'inverse. Un pli donne la même chose : on ne tranche pas. */
+  const cause = c => (c < 0) === (CTR.side !== 'verso') ? F('Carte peut-être trop humide, ou pliée') : F('Carte peut-être trop sèche, ou pliée');
   function regle(d) { // mise à jour sur place : refaite, elle échapperait au doigt
-    if (!d.querySelector('input')) d.innerHTML = `<label class="vc-regle"><span>${F('Courbure')}</span><input type="range" min="0" max="${MAXI}" step="0.05"><b class="num"></b></label><span class="vc-avis" role="status"></span>`;
-    const c = courbure(), i = d.querySelector('input'); i.max = Math.max(MAXI, Math.ceil(c)); if (Math.abs(i.value - c) > 0.03) i.value = c; i.style.setProperty('--v', c / i.max * 100 + '%'); i.setAttribute('aria-valuetext', nb(c)); d.querySelector('b').textContent = nb(c);
-    const t = c >= SEUIL - 0.01 ? F('Courbée ? Refais la photo sous une plaque de verre.') : '', a = d.querySelector('.vc-avis'); if (a.textContent !== t) a.textContent = t;
+    if (!d.querySelector('input')) d.innerHTML = `<label class="vc-regle"><span>${F('Courbure')}</span><input type="range" min="-${MAXI}" max="${MAXI}" step="0.05"><b class="num"></b></label><span class="vc-avis" role="status"><b></b><span>${F('Refais la photo sous une plaque de verre.')}</span></span>`;
+    const c = courbure(), i = d.querySelector('input'), m = Math.max(MAXI, Math.ceil(Math.abs(c))), p = 50 + c / m * 50; i.max = m; i.min = -m; if (Math.abs(i.value - c) > 0.03) i.value = c;
+    i.style.setProperty('--a', Math.min(50, p) + '%'); i.style.setProperty('--b', Math.max(50, p) + '%'); i.setAttribute('aria-valuetext', nb(c)); d.querySelector('.num').textContent = nb(c);
+    const a = d.querySelector('.vc-avis'), t = a.firstElementChild, x = cause(c); a.hidden = !axe().avis; a.style.visibility = Math.abs(c) >= SEUIL - 0.01 ? '' : 'hidden'; if (t.textContent !== x) t.textContent = x; // sa place est gardée tant que la réglette bouge
   }
   document.addEventListener('input', e => { if (!on() || !e.target.closest || !e.target.closest('.vc-regle')) return; creuse(+e.target.value); ctrSoft(); });
 
@@ -56,7 +61,7 @@
      Chaque bord est lu en 48 tranches. Dans chacune, les 3 sauts de couleur les plus francs à moins de 1,3 mm du trait ; l'arc gardé est celui sur lequel
      le plus de tranches tombent d'accord : un reflet, un doigt ou une ombre n'en trompent que quelques-unes. Un côté illisible rend null, jamais une supposition. */
   const N = 48;
-  function bordLu(S, i, L, pmm) {
+  function bordLu(S, i, L, pmm, a0) {
     const v = i < 4, lim = v ? S.w : S.h, o = L[i] / 100 * lim, [n0, n1] = (v ? [L[4], L[7]] : [L[0], L[3]]).map(x => x / 100 * (v ? S.h : S.w)), K = Math.round(1.3 * pmm), g = Math.max(2, Math.round(0.16 * pmm)), C = [];
     for (let j = 0; j < N; j++) {
       const t = 0.06 + 0.88 * j / (N - 1), m = Math.round(n0 + t * (n1 - n0)), e = Math.max(3, Math.round((n1 - n0) * 0.008)), P = [];
@@ -65,7 +70,7 @@
       for (let k = 1; k < G.length - 1; k++) if (G[k] > 8 && G[k] >= G[k - 1] && G[k] > G[k + 1]) { let s = 0, w = 0; for (let h = -g; h <= g; h++) { const x = Math.max(0, (G[k + h] || 0) - G[k] * 0.5); s += x * h; w += x; } l.push({ u: (k - K - 2 * g + s / w + Math.round(o) - o) / pmm, f: G[k] }); }
       C.push({ x: X(t), P, l: l.sort((a, b) => b.f - a.f).slice(0, 3) });
     }
-    const A = accorde(C); if (!A || (i !== 0 && i !== 3 && i !== 4 && i !== 7)) return A;
+    const A = accorde(C, a0); if (!A || (i !== 0 && i !== 3 && i !== 4 && i !== 7)) return A;
     // L'ombre de la carte sur la table : son bord est souvent plus franc que celui de la carte (02/01/2027, dos sur un bureau clair, signalé courbé à tort). Un autre arc net
     // juste derrière, et entre les deux la couleur de la table en plus sombre : le vrai bord, c'est le second
     const s = i === 0 || i === 4 ? 1 : -1, y = (Z, x) => Z.a * x * x + Z.b * x + Z.c, B = accorde(C.map(c => ({ x: c.x, l: c.l.filter(p => s * (p.u - y(A, c.x)) > 0.12) })));
@@ -74,19 +79,21 @@
     const e = s * (B.c - A.c) / 2, T0 = teinte(A, -0.35 * s), O = teinte(A, s * Math.max(0.06, e)), I = teinte(B, 0.35 * s), som = c => c[0] + c[1] + c[2] + 1, ton = (a, b) => a.reduce((m, v, n) => Math.max(m, Math.abs(v / som(a) - b[n] / som(b))), 0), r = som(O) / som(T0);
     return r > 0.2 && r < 0.93 && ton(O, T0) < 0.035 && ton(O, I) > 0.07 ? B : A;
   }
-  // L'arc sur lequel le plus de tranches tombent d'accord
-  function accorde(C) {
+  // L'arc sur lequel le plus de tranches tombent d'accord ; a0 : sa courbe est déjà connue, il reste à le placer
+  function accorde(C, a0) {
     const tol = 0.1, pres = (A, c) => { let r = null; for (const p of c.l) { const d = Math.abs(p.u - (A.a * c.x * c.x + A.b * c.x + A.c)); if (d <= tol && (!r || d < r.d)) r = { d, u: p.u, f: p.f }; } return r; };
     let best = null, gr = 7; const al = n => (gr = (gr * 16807) % 2147483647) % n;
     for (let r = 0; r < 500; r++) {
       const p = [al(16), 16 + al(16), 32 + al(16)].map(j => C[j]), q = p.map(c => c.l.length ? c.l[al(c.l.length)].u : null); if (q.includes(null)) continue;
-      const [x1, x2, x3] = p.map(c => c.x), d1 = (q[1] - q[0]) / (x2 - x1), d2 = (q[2] - q[1]) / (x3 - x2), a = (d2 - d1) / (x3 - x1), b = d1 - a * (x1 + x2), A = { a, b, c: q[0] - a * x1 * x1 - b * x1 }; if (Math.abs(a) > 1.5 || Math.abs(b) > 1) continue;
+      const [x1, x2, x3] = p.map(c => c.x); if (a0 != null) q[1] = ((q[0] - a0 * x1 * x1) * (x3 - x2) + (q[2] - a0 * x3 * x3) * (x2 - x1)) / (x3 - x1) + a0 * x2 * x2;
+      const d1 = (q[1] - q[0]) / (x2 - x1), d2 = (q[2] - q[1]) / (x3 - x2), a = (d2 - d1) / (x3 - x1), b = d1 - a * (x1 + x2), A = { a, b, c: q[0] - a * x1 * x1 - b * x1 }; if (Math.abs(a) > 1.5 || Math.abs(b) > 1) continue;
       let s = 0; for (const c of C) { const z = pres(A, c); if (z) s += Math.min(60, z.f) * (1 - z.d / tol / 2) / 60 + 0.3; } if (!best || s > best.s) best = { s, A };
     }
     if (!best) return null; let A = best.A, B = [];
     for (let r = 0; r < 4; r++) { // ajusté au plus juste sur les tranches d'accord
       B = C.map(c => ({ x: c.x, z: pres(A, c) })).filter(c => c.z); if (B.length < N * 0.5) return null;
-      const s = [0, 0, 0, 0, 0], y = [0, 0, 0]; B.forEach(c => { for (let n = 0; n < 5; n++) s[n] += c.x ** n; for (let n = 0; n < 3; n++) y[n] += c.z.u * c.x ** n; }); A = resous(s, y);
+      const s = [0, 0, 0, 0, 0], y = [0, 0, 0]; B.forEach(c => { for (let n = 0; n < 5; n++) s[n] += c.x ** n; for (let n = 0; n < 3; n++) y[n] += (c.z.u - (a0 || 0) * c.x * c.x) * c.x ** n; });
+      if (a0 == null) A = resous(s, y); else { const D = s[0] * s[2] - s[1] * s[1]; A = { a: a0, b: (s[0] * y[1] - s[1] * y[0]) / D, c: (s[2] * y[0] - s[1] * y[1]) / D }; }
     }
     return { ...A, n: B.length / N, r: Math.sqrt(B.reduce((s, c) => s + (c.z.u - (A.a * c.x * c.x + A.b * c.x + A.c)) ** 2, 0) / B.length) }; // en mm, depuis le trait
   }
@@ -94,27 +101,29 @@
   // Ce que l'appli propose pour cette photo : les arcs des 8 traits, et la courbure si les bords d'en face la confirment
   function propose(im, L) {
     const R = lit(im, L), s = taille(), m = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i < 4 ? (L[3] - L[0]) / s[0] : (L[7] - L[4]) / s[1]);
-    const sur = i => R[i] && R[i].n >= 0.85 && R[i].r <= 0.05 ? R[i] : null, bord = i => i < 4 ? (i < 2 ? 0 : 3) : i < 6 ? 4 : 7;
+    const sur = i => R[i] && R[i].n >= 0.85 && R[i].r <= 0.05 && Math.abs(R[i].c) <= 0.7 ? R[i] : null, bord = i => i < 4 ? (i < 2 ? 0 : 3) : i < 6 ? 4 : 7;
     const arcs = L.map((u, i) => { const b = sur(bord(i)); let r = R[i]; if (i !== bord(i)) { // le cadre : lu s'il suit le bord, sinon il en prend la courbe (texte ou dessin qui débordent)
-      if (!r || r.n < 0.6 || Math.abs(r.c) > 0.5 || !b || Math.abs(r.a - b.a) > 0.2 || Math.abs(r.b - b.b) > 0.25) r = b && { a: b.a, b: 0, c: -b.a * R2 }; } else r = b;
+      if (!r || r.n < 0.6 || Math.abs(r.c) > 0.5 || !b || Math.abs(r.b - b.b) > 0.25) r = b && { a: b.a, b: 0, c: -b.a * R2 }; } else r = b;
       return { p: T.map(t => u + (r ? (r.a * X(t) ** 2 + r.b * X(t) + r.c) * m[i] : 0)) }; });
-    return { arcs, c: courbee([0, 3, 4, 7].map(i => { const r = sur(i); return r ? r.a * (i === 0 || i === 4 ? -1 : 1) : null; })) };
+    const b = BORD.map(i => !!sur(i));
+    return { arcs, ok: (b[0] && b[1]) || (b[2] && b[3]), c: courbee([0, 3, 4, 7].map(i => { const r = sur(i); return r ? r.a * (i === 0 || i === 4 ? -1 : 1) : null; })) };
   }
-  function lit(im, L) { const S = pixels(im), px = (L[3] - L[0]) / 100 * S.w / taille()[0], py = (L[7] - L[4]) / 100 * S.h / taille()[1]; return [0, 1, 2, 3, 4, 5, 6, 7].map(i => bordLu(S, i, L, i < 4 ? px : py)); }
+  function lit(im, L) { const S = pixels(im), px = (L[3] - L[0]) / 100 * S.w / taille()[0], py = (L[7] - L[4]) / 100 * S.h / taille()[1]; const R = [], p = i => i < 4 ? px : py;
+    BORD.forEach(i => { R[i] = bordLu(S, i, L, p(i)); }); [[1, 0], [2, 3], [5, 4], [6, 7]].forEach(([c, b]) => { R[c] = bordLu(S, c, L, p(c), R[b] ? R[b].a : 0); }); return R; } // le cadre est imprimé sur la même carte : même courbe que le bord
 
   /* ---------- Le dessin ---------- */
   const PTS = (i, n) => { const A = arc(trait(i)), v = i < 4, L = CTR.L, [a, b] = v ? [L[4], L[7]] : [L[0], L[3]]; // le trait dépasse les coins, d'un bord de la photo à l'autre, comme un trait droit
     return Array.from({ length: n + 1 }, (_, k) => { const m = 100 * k / n, u = val(A, (m - a) / (b - a)); return v ? [u, m] : [m, u]; }); };
   const repere = (i, k) => { const v = i < 4, L = CTR.L, [a, b] = v ? [L[4], L[7]] : [L[0], L[3]], m = a + T[k] * (b - a), u = trait(i).p[k]; return v ? [u, m] : [m, u]; };
   const svg = (o, c) => { let s = o.querySelector('svg.' + c); if (!s) { s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', c); s.setAttribute('aria-hidden', 'true'); o.prepend(s); } return s; };
-  const BORD = [0, 3, 4, 7];
   // Les positions des 8 traits à l'endroit que montre la loupe (m, en % de la photo le long du côté) : elle s'y cale comme sur des traits droits
   function ici(v, m) { const L = CTR.L; if (!on()) return L; return L.map((u, i) => (i < 4) === v ? val(arc(trait(i)), (m - (v ? L[4] : L[0])) / (v ? L[7] - L[4] : L[3] - L[0])) : u); }
   // Appelé par la loupe une fois cadrée : photo de W × H px, décalée de px, py
   function trace(lp, W, H, px, py) {
-    regarde(); const act = on(), f = lp.closest('.vg-fin'), w = document.getElementById('ctrwrap'), d = f && f.querySelector('.vc-dit'); if (f) f.classList.toggle('vc-arc', act); if (w) w.classList.toggle('vc-arc', act);
+    regarde(); const t0 = lp.clientWidth + '|' + lp.clientHeight; const act = on(), f = lp.closest('.vg-fin'), w = document.getElementById('ctrwrap'), d = f && f.querySelector('.vc-dit'); if (f) f.classList.toggle('vc-arc', act); if (w) w.classList.toggle('vc-arc', act);
     if (!act) { [lp, w].forEach(o => { const s = o && o.querySelector('svg.vc-tr'); if (s) s.remove(); }); return; }
     if (d) regle(d);
+    if (lp.clientWidth + '|' + lp.clientHeight !== t0) return true; // la réglette vient de prendre sa place, la loupe a changé de taille : à recadrer
     const ch = l => 'M' + l.join('L'), cl = i => BORD.includes(i) ? 'b' : 'c', P = ([x, y]) => [(x / 100 * W + px).toFixed(2), (y / 100 * H + py).toFixed(2)], v = CTR.sel < 4, [ib, ic] = CTR_SIDE[ctrSideOf(CTR.sel) || 'l'];
     const s = svg(lp, 'vc-tr'); s.setAttribute('viewBox', `0 0 ${lp.clientWidth} ${lp.clientHeight}`);
     s.innerHTML = [ib, ic].map(i => `<path class="${cl(i)}" d="${ch(PTS(i, 60).map(q => P(q).join(' ')))}"/>`).join('') + T.map((_, k) => { // l'écart entre le bord et le cadre, à chaque repère
@@ -124,14 +133,14 @@
     c.innerHTML = CTR.L.map((_, i) => `<path class="${cl(i)}" d="${ch(PTS(i, 20).map(q => q.map(x => x.toFixed(3)).join(' ')))}"/>`).join('') + BORD.map(i => T.map((_, k) => `<path class="pt" d="M${repere(i, k).map(x => x.toFixed(3)).join(' ')}h.001"/>`).join('')).join('');
   }
 
-  /* Chaque photo est regardée une fois, traits posés. Courbée : les traits prennent la courbe et la réglette s'affiche. Sinon rien ne change à l'écran.
-     Des traits déjà validés ne bougent pas. */
+  /* Chaque photo est regardée une fois, traits posés, et les traits suivent le bord qu'elle montre, courbé ou non (« la courbure, elle est naturellement calculée »,
+     sans seuil). Bords illisibles : traits droits, comme avant. Des traits déjà validés ne bougent pas. */
   const VUS = new Set();
   function image(src) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; }); }
   async function regarde() {
     const src = CTR.img; if (!src || !CTR.L || VUS.has(src)) return; VUS.add(src);
     try { await new Promise(r => setTimeout(r, 60)); const im = await image(ctrSrc(src)); if (CTR.img !== src || !CTR.L) { VUS.delete(src); return; }
-      const r = propose(im, CTR.L); if (!r.c || on() || CTR.okd.has(src)) return;
+      const r = propose(im, CTR.L); if (!r.ok || on() || CTR.okd.has(src)) return;
       (CTR.courbes = CTR.courbes || {})[src] = r.arcs; r.arcs.forEach((o, i) => { CTR.L[i] = moyenne(pose(o)); }); AXES.delete(src); ctrSoft(); document.dispatchEvent(new Event('change'));
     } catch (e) { /* photo illisible : les traits droits restent */ }
   }

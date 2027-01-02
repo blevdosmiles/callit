@@ -126,7 +126,7 @@
     eb.style[v ? 'left' : 'top'] = pos(ib); ec.style[v ? 'left' : 'top'] = pos(ic);
     eb.style[v ? 'top' : 'left'] = ''; ec.style[v ? 'top' : 'left'] = ''; // sinon, après Gauche → Haut, le trait commençait au milieu
     eb.classList.toggle('sel', CTR.sel === ib); ec.classList.toggle('sel', CTR.sel === ic);
-    if (window.CallItCourbe) CallItCourbe.trace(lp, W, H, px, py);
+    if (window.CallItCourbe && CallItCourbe.trace(lp, W, H, px, py)) { WIN = null; loupe(); }
   }
   // Pendant le glisser et les petites flèches : la mesure, les notes et la loupe suivent sans refaire la page
   let attente = 0;
