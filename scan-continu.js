@@ -1237,7 +1237,7 @@
     const it = SS.items.find(x => x.id === id), c0 = it && BYKEY.get(it.key); if (!c0) return;
     const d = document.createElement('dialog'), nom = norm(cardName(c0)); d.className = 'sheet';
     const memes = CARDS.filter(c => !c.x && c.key !== c0.key && norm(cardName(c)) === nom).sort((a, b) => (regDe(b) === regDe(c0)) - (regDe(a) === regDe(c0))).slice(0, 24);
-    const grille = l => l.map(c => `<button type="button" class="sc-au" data-k="${esc(c.key)}" aria-label="${esc([cardName(c), setName(c.set), numCode(c)].join(' · '))}">${cimg(c)}<b>${esc(setName(c.set))}</b><span>${esc(numCode(c))}</span></button>`).join('');
+    const grille = l => l.map(c => `<button type="button" class="sc-au" data-k="${esc(c.key)}" aria-label="${esc([cardName(c), setName(c.set), numCode(c)].join(' · '))}">${cimg(c)}<span class="sc-au-l"><span>${esc(numCode(c).replace(/^\S+ (?=\S)/, ''))}</span><b>${esc(setName(c.set))}</b></span></button>`).join('');
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${esc(tr('Laquelle est-ce ?'))}</b><button class="iconbtn" value="cancel" formnovalidate aria-label="${esc(tr('Fermer'))}">✕</button></div>
       <input class="fld" type="search" name="q" placeholder="${esc(tr('Nom ou numéro'))}" aria-label="${esc(tr('Nom ou numéro'))}" autocomplete="off"><div class="sc-aus">${grille(memes)}</div>
       <button type="button" class="linkbtn sc-au-non">${esc(tr('Retirer cette carte'))}</button></form>`;

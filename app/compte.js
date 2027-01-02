@@ -207,8 +207,6 @@ function compteAtouts() {
 // Lien d'analyse expiré (callitcards.com/zu42g après 48 h) : l'accueil, avec l'invitation à analyser sa carte, au lieu d'une erreur
 let LIEN_EXPIRE = /[?&]lien=expire\b/.test(location.search);
 if (LIEN_EXPIRE) history.replaceState(null, '', location.pathname + location.hash);
-// Adresse inconnue du site (cloudflare/worker.js) : l'accueil, et une petite phrase (02/01/2027, avant : une ligne de texte sans lien)
-if (/[?&]page=introuvable\b/.test(location.search)) { history.replaceState(null, '', location.pathname + location.hash); addEventListener('load', () => setTimeout(() => toast(tr('Page introuvable')), 1200)); }
 function expiredBanner() {
   if (!LIEN_EXPIRE) return '';
   return `<div class="pad" style="padding-top:max(14px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))"><div class="banner"><div style="flex:1"><b>${F('Analyse ta carte gratuitement')}</b><div class="small">${F('Ce lien d’analyse a expiré : il dure 7 jours. Une photo suffit pour mesurer la tienne.')}</div></div><a class="btn small primary" href="#/centrage" data-act="expclose">${F('Analyser')}</a><button class="iconbtn" data-act="expclose" aria-label="${F('Fermer')}" style="width:32px;height:32px">✕</button></div></div>`;

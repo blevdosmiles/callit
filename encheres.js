@@ -547,8 +547,8 @@
     const n = autres.length, rang = !p || n < 3 ? '' : moins === n ? F('Moins chère que les {0} annonces eBay, tous états', n) : plus === n ? F('Plus chère que les {0} annonces eBay, tous états', n)
       : plus >= moins ? F('Plus chère que {0} des {1} annonces eBay, tous états', plus, n) : F('Moins chère que {0} des {1} annonces eBay, tous états', moins, n);
     /* La cote vient des ventes Cardmarket, eBay montre des prix demandés : « 83 % au-dessus de la cote » et, plus bas, « Moins chère que les
-       16 annonces eBay » faisaient douter de la cote (02/01/2027). Quand les deux se contredisent, une seule phrase dit les deux. */
-    const contre = r > 1.05 && r < 10 && n >= 3 && moins === n, verdict = contre ? F('La moins chère d’eBay, mais {0} % au-dessus de la cote Cardmarket', Math.round((r - 1) * 100)) : tag;
+       16 annonces eBay » faisaient douter de la cote (02/01/2027). Quand les deux se contredisent, chaque ligne dit d'où vient son prix, et la seconde commence par « Mais ». */
+    const contre = r > 1.05 && r < 10 && n >= 3 && moins === n, verdict = contre ? F('{0} % au-dessus de la cote Cardmarket', Math.round((r - 1) * 100)) : tag;
     // Les deux mentions sous la règle : celle de gauche finit à son repère, celle de droite part du sien (« ton max » ne sort plus de l'écran)
     const labMax = mx ? `<button type="button" class="av-max-b" data-av-max="1" aria-expanded="${chk.maxEd}">${F('ton max')} <b>${v(mx)}</b></button>` : '', labCote = `${logo(12)} <b>${eurC(est.mid)}</b>`;
     const mxG = mx <= cote;
@@ -561,7 +561,7 @@
       </div>
       <div class="av-labels"${dans.length ? ` style="margin-top:${12 + dans.length * 5}px"` : ''}>${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(!mx ? [labCote, '', cote, cote] : mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
       ${fourchettes}
-      ${rang && !contre ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${rang}</div>` : ''}
+      ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${contre ? F('Mais la moins chère des {0} annonces eBay', n) : rang}</div>` : ''}
       ${evolution(c)}
       ${reglerMax(mx)}
     </div>`;

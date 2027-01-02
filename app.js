@@ -48,7 +48,7 @@ function dessineEcran(keepFocus) {
   // de départ (la sienne, anglais, japonais) ; tout se change dans Réglages. Les 3 visiteurs sur 4 qui partaient voient tout de suite l'accueil.
   // Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Sauf pour une page ouverte exprès (lien partagé,
   // compte, scanner…) : on va droit au but, avec Pokémon et les langues de départ, comme depuis le 30/11.
-  const direct = ['carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]) || (parts[0] === 'recherche' && !!(parseHash().q || new URLSearchParams(location.hash.split('?')[1] || '')).get('q')); // une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
+  const direct = ['404', 'carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]) || (parts[0] === 'recherche' && !!(parseHash().q || new URLSearchParams(location.hash.split('?')[1] || '')).get('q')); // une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
   if (!S.face && direct) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
   // Un seul visage depuis le 11/12/2026 : qui avait choisi Marché ou Joueur passe à Galerie (les decks sont dans Ma collection > Mes decks)
   if (S.face && S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
@@ -74,6 +74,7 @@ function dessineEcran(keepFocus) {
   else if (r === 'messages' && window.CallItEcrire) { html = CallItEcrire.boite(parts[1]); title = 'Messages · CallIt!'; } // nous-ecrire.js (30/12/2026)
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
   else if (r === 'analyses') { if (/[?&]reprendre=/.test(location.hash)) avisReprendreLien(); if (q.get('garder')) { const c = q.get('garder'); history.replaceState(null, '', location.pathname + location.search + '#/analyses'); setTimeout(() => lienPrendre(c), 0); } if (q.get('avis')) { const c = q.get('avis'), i = q.get('d') || ''; history.replaceState(null, '', location.pathname + location.search + '#/analyses'); setTimeout(() => avisDirect(c, i), 0); } html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
+  else if (r === '404') { html = viewIntrouvable(); title = 'CallIt!'; }
   else if (r === 'gratuit') { html = viewGratuit(); title = 'Pourquoi c’est gratuit ? · CallIt!'; }
   else if (r === 'confidentialite') { if (!dejaLa) { CONFID.vu = false; if (CONFID.rate) CONFID.lg = ''; } html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }

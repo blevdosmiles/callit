@@ -124,9 +124,9 @@ const OUTIL_CENTRAGE = {
 };
 
 // Adresse inconnue (02/01/2027, avant : une ligne de texte sans lien) : on garde le 404, que Google attend, et la personne arrive sur
-// l'accueil, qui le lui dit (app/compte.js). Seulement pour une page : une image ou un fichier qui manque répond comme avant.
+// la page 404 de l'appli (viewIntrouvable, app/morceaux.js). Seulement pour une page : une image ou un fichier qui manque répond comme avant.
 const PAGE = /(^|\/)[^./]*$|\.html$/i;
-const pageIntrouvable = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>CallIt!</title><meta http-equiv="refresh" content="0;url=/?page=introuvable"><a href="/">CallIt!</a>',
+const pageIntrouvable = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>CallIt!</title><meta http-equiv="refresh" content="0;url=/#/404"><a href="/">CallIt!</a>',
   { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
 
 const coeur = {

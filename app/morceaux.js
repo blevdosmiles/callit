@@ -57,6 +57,8 @@ function impasse(msg, b) {
   const [h, l] = (b || [['#/recherche', 'Chercher une carte']])[0];
   return `<div class="pad">${oupsBloc('', `<span>${msg}</span><span><a class="btn small primary" href="${h}">${tr(l)}</a></span>`)}</div>`;
 }
+// Adresse inconnue (02/01/2027) : « 404 », où la carte au drapeau blanc fait le zéro
+const viewIntrouvable = () => `<div class="p404"><div class="p404-n" aria-hidden="true" data-noi18n><span>4</span>${oupsSvg()}<span>4</span></div><h1 class="title">${tr('Page introuvable')}</h1><a class="btn primary" href="#/">${tr('Accueil')}</a></div>${tabs('')}`;
 // Écran vide « avec relief » (13/12/2026, revue des écrans : « pas des trucs plats ») : trois vraies cartes du jeu en éventail
 // sur la nébuleuse, un titre, une phrase, un seul bouton vert et au plus un lien. Les cartes changent chaque jour.
 function vrCartes(graine) {
