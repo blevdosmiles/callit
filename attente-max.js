@@ -28,7 +28,7 @@
   // Ce qu'on essayait de faire, selon l'écran (« indiquer ce qu'on essaie de faire, pour qu'on comprenne mieux »)
   function but(dansOuverture) {
     if (dansOuverture) return T('On télécharge les cartes et leurs cotes. Ensuite elles restent sur ton appareil.');
-    const h = (location.hash || '#/').slice(2).split(/[/?]/);
+    const h = (ADR.hash || '#/').slice(2).split(/[/?]/);
     if (h[0] === 'salles') return h[1] === 'u' ? T('On récupère le profil et les cartes de ce collectionneur.') : h[1] === 'moi' ? T('On récupère ton profil et tes publications.') : T('On récupère les dernières publications du Social.');
     if (/^(collection|envies|classeurs|portefeuille)$/.test(h[0])) return T('On met à jour la cote de tes cartes.');
     if (/^(carte|fiche|c)$/.test(h[0])) return T('On récupère les prix et les ventes de cette carte.');
@@ -58,21 +58,22 @@
     if (e.target.closest('[data-act="attente-reessayer"]')) return location.reload();
     // « Signaler le problème » : la fenêtre des bugs, déjà remplie avec l'écran et ce qui n'a pas chargé
     const s = e.target.closest('[data-act="attente-signaler"]'); if (!s || typeof openFeedback !== 'function') return;
-    openFeedback(`${T('Chargement trop long')} (${location.hash || '#/'}) : ${s.dataset.but} ${navigator.onLine === false ? T('(hors connexion)') : ''}`.trim());
+    openFeedback(`${T('Chargement trop long')} (${ADR.hash || '#/'}) : ${s.dataset.but} ${navigator.onLine === false ? T('(hors connexion)') : ''}`.trim());
   });
 })();
 /* Ouverture lente (02/01/2027, « qu'ils aient une idée du temps restant ») : sous le logo, une jauge fine et son pourcentage, seulement
    si l'attente dépasse 1,5 s. Elle avance avec les fichiers de l'appli réellement lus, puis les cartes quand l'écran demandé les attend.
    Cachée tant que la feuille de style du site n'est pas là (hidden, levé par .ouvre-j dans styles.css). */
 (function () {
-  const accueil = /^(#\/?)?$/.test(location.hash), lus = new Set(), P = window.CALLIT_PRE;
+  const accueil = /^(#\/?)?$/.test(ADR.hash), lus = new Set(), P = window.CALLIT_PRE, moi = document.currentScript;
   let cartes = accueil, j = null, v = 0;
   if (!accueil && P && P.cards) P.cards.then(() => { cartes = true; }, () => {});
   document.addEventListener('load', e => { if (e.target.tagName === 'SCRIPT') lus.add(e.target); }, true);
   function part() {
     const tous = [...document.querySelectorAll('script[src]')], fin = tous.findIndex(s => /(^|\/)app\.js(\?|$)/.test(s.getAttribute('src')));
     if (fin < 0) return 0; // la page n'est pas encore lue jusqu'au bout
-    const code = tous.slice(0, fin + 1).filter(s => lus.has(s)).length / (fin + 1);
+    // À partir de ce fichier : ceux d'avant sont arrivés sans être vus, et la jauge s'arrêtait à 40 % dans l'appli, à 80 % sur le site
+    const l = tous.slice(Math.max(0, tous.indexOf(moi)), fin + 1), code = l.filter(s => lus.has(s)).length / l.length;
     return accueil ? code : code * .75 + (cartes ? .25 : 0);
   }
   function image() {

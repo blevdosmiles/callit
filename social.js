@@ -14,7 +14,7 @@
   'use strict';
   if (typeof render !== 'function') return;
 
-  const parts = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
+  const parts = () => ADR.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const isHere = () => DB && S.face && parts()[0] === 'salles' && parts()[1] !== 'moderation';
   const PHOTO_URL = p => typeof p === 'string' && /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p) ? `${SUPA.url}/storage/v1/object/public/social/${p}` : '';
   const COORD = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|https?:\/\/|www\./i;
@@ -89,7 +89,7 @@
      pour, apres, retour et cm) */
   window.CallItSocial = Object.assign(window.CallItSocial || {}, { compte: a => feuilleCompte(a) });
   function feuilleCompte(act) {
-    const o = act || {}, quoi = o.k === 'vote' ? tr('Pour que ton vote compte') : o.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
+    const o = act || {}, quoi = o.k === 'vote' || o.k === 'envoyer' ? tr('Pour que ton vote compte') : o.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
     const d = document.createElement('dialog'); d.className = 'sheet';
     const fermer = `<button type="button" class="linkbtn cpt-fermer" style="align-self:center">${tr('Annuler')}</button>`;
     const code = em => { d.innerHTML = `<div class="sheet-in">${compteCode(em)}${fermer}</div>`; };
@@ -105,11 +105,11 @@
       d.querySelector('form').addEventListener('submit', async e => {
         e.preventDefault();
         const em = d.querySelector('[name=e]').value.trim(), err = d.querySelector('.cpt-err'), x = e.submitter; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = tr('Vérifie ton adresse e-mail.'); return; }
-        if (x) { x.disabled = true; acctMode = x.value; } err.textContent = ''; save('retourConnexion', o.retour || location.hash);
+        if (x) { x.disabled = true; acctMode = x.value; } err.textContent = ''; save('retourConnexion', o.retour || ADR.hash);
         const r = await sendMagicLink(em, acctMode === 'connecter').catch(() => 'rate'); if (!d.isConnected) return;
-        if (r) { if (x) x.disabled = false; err.textContent = compteErreur(r, em); return; }
+        if (r && r !== 'deja') { if (x) x.disabled = false; err.textContent = compteErreur(r, em); return; }
         testerNote(e.target, em);
-        code(em); codeVise();
+        code(em); codeVise(); if (r) codeDit(compteErreur(r, em));
       });
     };
     const fini = () => { d.close(); if (o.apres) o.apres(); };
@@ -131,8 +131,9 @@
     try {
       if (Date.now() - (a.t || 0) > 864e5 || !(await pret())) return;
       const c = await client();
-      if (a.k === 'vote') await voter(a.id, a.oui === '1', null);
-      else if (a.k === 'suivre') { await c.from('sl_abonnements').insert({ suivi: a.u }); fil.posts.forEach(p => { if (p.user_id === a.u) p.suivi = true; }); dessiner(); toast(tr('C’est fait.')); }
+      if (a.k === 'vote') await voter(a.id, a.oui === '1', a.n == null ? null : a.n);
+      else if (a.k === 'envoyer') await envoyerVote(a.id, a.q, a.br || {});
+      else if (a.k === 'suivre') { await c.from('sl_abonnements').insert({ suivi: a.u }); marquerSuivi(a.u, true); dessiner(); toast(tr('C’est fait.')); }
       else if (a.k === 'aime') { await c.from('sl_aime').insert({ post_id: +a.id }); rafraichir(a.id); }
       else if (a.k === 'aimecom') { await c.from('sl_aime_com').insert({ com_id: +a.id }); if (a.p) rafraichir(a.p); }
       else if (a.k === 'publier') choisirPublier();
@@ -327,7 +328,7 @@
   const sujet = c => PKM ? (c.dex ? 'd' + c.dex : '') : (cardName(c, 'en') || '').toLowerCase();
   const nomSujet = c => (PKM && UI === 'fr' && speciesFr(c)) || cardName(c);
   function prefs() {
-    const k = GAME + '|' + collection.length + '|' + wish.items.length;
+    const k = GAME + '|' + colMoi().length + '|' + enviesDe('').length;
     if (prefs.k === k) return prefs.v;
     const P = new Map(), I = new Map(), St = new Map(), noms = new Map();
     const add = (key, w) => {
@@ -336,8 +337,8 @@
       const i = ill(c); if (i && !/^(none|unknown|n\/a)$/i.test(i)) I.set(i, (I.get(i) || 0) + w);
       if (c.set) St.set(c.set.id, (St.get(c.set.id) || 0) + w);
     };
-    for (const x of collection) add(x.key, Math.min(x.qty || 1, 3));
-    for (const x of wish.items) add(x.key, 2);
+    for (const x of colMoi()) add(x.key, Math.min(x.qty || 1, 3));
+    for (const x of enviesDe('')) add(x.key, 2);
     const top = (m, n) => new Set([...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]));
     prefs.k = k; return (prefs.v = { P: top(P, 10), I: top(I, 8), S: top(St, 6), noms });
   }
@@ -604,9 +605,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const carteSure = (p, detail) => { try { return carte(p, detail); } catch (e) { return ''; } };
   function carte(p, detail) {
     const ph = photosDe(p), titre = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '';
-    const sous = p.kind === 'salle' ? tr(QUOI.salle) : titre || tr(QUOI[p.kind] || '');
+    const sous = p.kind === 'salle' ? tr(QUOI.salle) : (p.kind === 'classeur' ? sansTr(titre) : titre) || tr(QUOI[p.kind] || '');
     const moi = me && p.user_id === me.id;
-    const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi || p.suivi || location.hash.startsWith('#/salles/u/' + p.user_id) ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
+    const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi || p.suivi || ADR.hash.startsWith('#/salles/u/' + p.user_id) ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
     let corps = '';
     if (p.kind === 'salle') {
       const v = PHOTO_URL(p.vignette);
@@ -728,7 +729,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const mutuel = !moi && !o.lien && x.suivi && x.suitMoi;
     const suivre = o.lien || moi ? '' : `<button class="so-hero-suivre${x.suivi ? ' on' : ''}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.suivi ? '<path d="M5 12.5l4.5 4.5L19 7"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg>${bi(x.suivi, tr('Suivre'), tr('Abonné'))}</button>`;
     // Abonnés l'un de l'autre (13/12/2026) : « Te suit aussi » et le bouton « Écrire » à côté de « Abonné »
-    const vend = puceVend(x.vend), ok = x.vend === 'boutique' && x.bq, sousNom = (vend ? `<span class="so-hero-vend${ok ? ' ok' : ''}">${ok ? CHK : ''}${vend}</span>` : '') + (!moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr('Te suit aussi')}</span>` : '');
+    const vend = puceVend(x.vend), ok = x.vend === 'boutique' && x.bq, sousNom = (vend ? `<span class="so-hero-vend${ok ? ' ok' : ''}">${ok ? CHK : ''}${vend}</span>` : '') + (!moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr(x.suivi ? 'Te suit aussi' : 'Te suit')}</span>` : '');
     const acts = mutuel ? `<div class="so-hero-acts">${suivre}<a class="so-hero-suivre so-hero-ecrire" href="#/salles/m/${esc(uid)}">${BULLE}${tr('Écrire')}</a></div>` : '';
     const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom${String(x.pseudo || '').length > 16 ? ' tres-long' : String(x.pseudo || '').length > 9 ? ' long' : ''}">${esc(x.pseudo)}</b>${sousNom}</div>${mutuel ? '' : suivre}${chev}</div>${acts}${stats}`;
     const k = uid + '|' + (a ? a.i : '');
@@ -822,9 +823,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. À toi d’ouvrir le bal !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
     else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? (V.onglet === 'abos' ? `<p class="so-sep small">${tr('C’est tout pour les collectionneurs que tu suis. D’autres publications t’attendent dans « Pour toi ».')}</p>` : '') : `<button class="btn so-plus-btn" data-so="encore">${bi(fil.charge, tr('Voir plus'), tr('Chargement…'))}</button>`);
-    const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><div class="so-acc-l"><span><b>1</b>${tr('Vote sur une carte')}</span><span><b>2</b>${tr('Suis un collectionneur')}</span><span><b>3</b>${tr('Publie la tienne')}</span></div><button type="button" class="btn small so-acc-go" data-so="publier">+ ${tr('Publier ma première carte')}</button></div>`;
+    const accueil = load('slAccueilVu', false) || (me && fil.posts.some(p => p.user_id === me.id)) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><div class="so-acc-l"><span><b>1</b>${tr('Vote sur une carte')}</span><span><b>2</b>${tr('Suis un collectionneur')}</span><span><b>3</b>${tr('Publie la tienne')}</span></div><button type="button" class="btn small so-acc-go" data-so="publier">+ ${tr('Publier ma première carte')}</button></div>`;
     const moiTete = V.onglet === 'moi' ? blocMoi() : V.onglet === 'groupes' ? blocGroupes() : '';
-    return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
+    return `<div class="so">${tete}${ch}<div class="so-feed">${ligneNeuf()}${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
   }
   function ecranPost(id) {
     const x = cache.get('p' + id);
@@ -858,10 +859,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     return cfg.ids.map(id => par.get(id)).filter(Boolean).slice(0, n);
   }
   // Mes Pokémon préférés sur mon profil (05/12/2026 : ils étaient introuvables) : le bloc des compteurs, sinon une ligne pour en choisir
-  function blocPokemon() {
+  function blocPokemon(court) {
     if (typeof PKM === 'undefined' || !PKM) return '';
     const b = window.CallItCompteur ? window.CallItCompteur.bloc() : '';
-    return b || `<a class="so-blk row" href="#/preferes"><span class="grow"><b>${tr('Mes Pokémon préférés')}</b><span class="small" style="display:block">${tr('Choisis-les pour compter leurs cartes')}</span></span><span class="btn small">${tr('Choisir')}</span></a>`;
+    return b || court ? b : `<a class="so-blk row" href="#/preferes"><span class="grow"><b>${tr('Mes Pokémon préférés')}</b><span class="small" style="display:block">${tr('Choisis-les pour compter leurs cartes')}</span></span><span class="btn small">${tr('Choisir')}</span></a>`;
   }
   function blocPrefs() {
     const cfg = prefCfg(), tous = prefTous(); if (!tous.length) return '';
@@ -874,7 +875,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function rangerPrefs() {
     const cfg = prefCfg(), tous = prefTous(), n = PREF_FMT[cfg.fmt][1];
     let ids = prefListe(cfg, tous).map(x => x.it.id);
-    const par = new Map(tous.map(x => [x.it.id, x])), rang = new Map(collection.map((it, i) => [it.id, i]));
+    const par = new Map(tous.map(x => [x.it.id, x])), rang = new Map(colMoi().map((it, i) => [it.id, i]));
     const d = document.createElement('dialog'); d.className = 'sheet so-ranger';
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row" style="gap:10px"><b class="grow" style="font-size:var(--t-l)">${tr('Ranger mes préférées')}</b><span class="small so-rg-nb"></span></div>
       <div class="row" style="gap:10px"><span class="small grow">${tr('Glisse pour ranger')}</span><div class="so-fmt" role="group" aria-label="${tr('Trier')}"><button type="button" data-t="v">${tr('Plus chères')}</button><button type="button" data-t="r">${tr('Plus récentes')}</button></div></div>
@@ -918,22 +919,23 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const teteMoi = () => `<div class="top">${MENU_BTN}<h1 class="title grow">${tr('Mon profil')}</h1>${ROUE}</div>`;
   const HEART_R = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/></svg>';
   function blocMesCartes(extra = '') {
-    const p = typeof portfolio === 'function' ? portfolio() : { n: 0, value: 0 };
-    const nE = typeof wish !== 'undefined' && wish.items ? wish.items.length : 0;
+    const p = typeof portfolio === 'function' ? portfolio(colMoi(), PKM ? scellesDe('') : []) : { n: 0, value: 0 };
+    const nE = typeof wish !== 'undefined' && wish.items ? enviesDe('').length : 0;
     const vign = (typeof vtItems === 'function' ? vtItems() : []).slice(0, 3).map(x => cimg(x.c, { it: x.it })).join('');
     const salleOk = window.CallItSalle && CallItSalle.dispo();
     const ligne = (h, ic, c, titre, sous, plus = '') => `<a class="so-mc-l" href="${h}"><span class="so-mc-ic" style="--c:${c}">${ic}</span><span class="grow"><b>${titre}</b><span class="small">${sous}</span></span>${plus}<span class="so-mc-chev">${CHEV}</span></a>`;
     return `<div class="so-blk so-mc">
       ${ligne('#/collection', SVG('<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M8.5 2.5v19"/>'), '#0a7a44', tr('Ma collection'), p.n ? esc(F(p.n > 1 ? '{0} cartes' : '{0} carte', p.n.toLocaleString(LOCALE))) + (p.value ? ' · ' + esc(moneyR(p.value)) : '') : tr('Ajoute ta première carte'), vign ? `<span class="so-mc-v">${vign}</span>` : '')}
-      ${ligne('#/envies', HEART_R, '#b4232a', tr('Mes envies'), nE ? esc(F(nE > 1 ? '{0} cartes' : '{0} carte', nE)) : tr('Touche le cœur sur une carte'))}
+      ${ligne('#/envies', HEART_R, '#b4232a', tr('Mes envies'), (nE ? esc(F(nE > 1 ? '{0} cartes' : '{0} carte', nE)) + ' · ' + tr('ta liste de cadeaux') : tr('Ta liste de cadeaux à envoyer')))}
       ${ligne('#/analyses', SVG('<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/>'), '#3a6ea5', tr('Mes analyses'), esc(CallItMesaNombre()))}
       ${salleOk ? ligne('#/salle', SVG('<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="13" y="3" width="8" height="10" rx="1"/><path d="M2.5 20.5h19M12 17.5h8"/>'), '#7a3a44', tr('Ma salle 3D'), tr('Bêta')) : ''}
       ${extra}
     </div>`;
   }
   // Préférés : pour Pokémon, le bloc des compteurs (blocPokemon) ; pour les autres jeux, la liste « Mes préférés » de revenus.js
-  function blocPreferes() {
-    if (typeof PKM !== 'undefined' && PKM) return blocPokemon() + (window.CallItStyle ? CallItStyle.ligneProfil() : '');
+  // court : la ligne « Profil complété à … % » est là, elle mène déjà au choix des Pokémon et au test de style
+  function blocPreferes(court) {
+    if (typeof PKM !== 'undefined' && PKM) return blocPokemon(court) + (window.CallItStyle && !(court && Object.keys(load('style', {}) || {}).length < 15) ? CallItStyle.ligneProfil() : '');
     return `<a class="so-blk row" href="#/preferes"><span class="grow"><b>${tr('Mes préférés')}</b><span class="small" style="display:block">${tr('Univers, sets, personnages ou joueurs que tu suis')}</span></span><span class="btn small">${tr('Choisir')}</span></a>`;
   }
   function ecranProfil(uid) {
@@ -952,9 +954,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const lives = window.CallItLives && CallItLives.blocProfil ? CallItLives.blocProfil(uid, false) : '';
     return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${blocBoutique(x, false)}${blocReseaux(x, false)}${lives}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
   }
+  const ligneComplet = () => window.CallItDepart ? CallItDepart.profil() : '';
   function ecranMonProfil(uid) {
-    const x = cache.get('u' + uid);
-    const fin = `${blocMesCartes()}${blocPreferes()}`;
+    const x = cache.get('u' + uid), pf = ligneComplet();
+    const fin = `${pf}${blocMesCartes()}${blocPreferes(!!pf)}`;
     if (!x || x.charge) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-vide small">${tr('Chargement…')}</div>${fin}</div></div>${tabs('salles/moi')}`;
     if (x.err) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk">${window.CallItLent ? CallItLent() : ''}</div>${fin}</div></div>${tabs('salles/moi')}`;
     // Sans pseudo : la ligne pour en choisir un, puis tout le reste de l'espace
@@ -962,14 +965,15 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     const lives = x.vend ? (window.CallItLives && CallItLives.blocProfil ? CallItLives.blocProfil(uid, true) : '')
       : `<div class="so-blk row so-vend-inv" style="gap:12px"><span class="grow small">${tr('Tu vends des cartes ? Dis-le sur ton profil et annonce tes lives.')}</span><button class="btn small" data-so="vend">${tr('Je vends')}</button></div>`;
-    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${blocBoutique(x, true)}${blocReseaux(x, true)}${lives}${blocMesCartes(ligneMessages())}${blocGouts(mesGouts(x.gouts), true)}${blocPreferes()}${blocClasseurs(x, true)}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
+    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${pf}${blocBoutique(x, true)}${blocReseaux(x, true)}${lives}${blocMesCartes(ligneMessages())}${blocGouts(mesGouts(x.gouts), true)}${blocPreferes(!!pf)}${blocClasseurs(x, true)}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
   }
   // Sans compte (05/12/2026) : « Ton espace ». La collection, les envies et les préférés marchent déjà sur l'appareil ;
   // le compte ajoute le profil public et la collection sur tous les appareils.
   function ecranMoi() {
+    const dp = window.CallItDepart ? CallItDepart.bloc({ cls: 'dp-so' }) : '', pf = dp ? '' : ligneComplet();
     const invite = `<div class="so-blk so-invite"><div class="so-invite-h"><span class="so-av g so-invite-av" aria-hidden="true">?</span><span class="grow"><b>${tr('Ton espace')}</b><span class="small">${tr('Avec un compte gratuit, tu retrouves ta collection partout.')}</span></span></div>
       <div class="row" style="gap:14px"><a class="btn primary" href="#/reglages?compte=creer">${tr('Créer mon compte')}</a><a class="linkbtn" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
-    return `<div class="so">${teteMoi()}<div class="so-feed">${invite}${window.CallItDepart ? CallItDepart.bloc({ cls: 'dp-so' }) : ''}${blocMesCartes()}${blocPreferes()}</div></div>${tabs('salles/moi')}`;
+    return `<div class="so">${teteMoi()}<div class="so-feed">${invite}${dp || pf}${blocMesCartes()}${blocPreferes(!!pf)}</div></div>${tabs('salles/moi')}`;
   }
 
   /* ---------- Profil enrichi (13/12/2026 : « voir qui on suit, quels Pokémon on aime, quels sets, ce qu'on collectionne ») ----------
@@ -981,7 +985,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function mesGouts(avant) {
     if (load('goutsCaches', false)) return null;
     const a = objet(avant) || {}, nJ = {}, nL = {};
-    collection.forEach(it => { const j = jeuDeCle(it.key); nJ[j] = (nJ[j] || 0) + 1; if (it.lang && LANG_FLAG[it.lang]) nL[it.lang] = (nL[it.lang] || 0) + 1; });
+    colMoi().forEach(it => { const j = jeuDeCle(it.key); nJ[j] = (nJ[j] || 0) + 1; if (it.lang && LANG_FLAG[it.lang]) nL[it.lang] = (nL[it.lang] || 0) + 1; });
     const jeux = Object.keys(nJ).filter(j => GAMES[j]).sort((x, y) => nJ[y] - nJ[x]).slice(0, 5);
     const langues = Object.keys(nL).sort((x, y) => nL[y] - nL[x]).slice(0, 4);
     // Pokémon préférés (favs de revenus.js) : une image de carte à son effigie, seulement quand les cartes Pokémon sont chargées
@@ -989,7 +993,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (PKM && typeof CARDS !== 'undefined') { const f = load('favs', {}) || {};
       pk = tab(f.pkm).filter(x => x && x.t === 'dex').slice(0, 10).map(x => { const c = CARDS.find(y => String(y.dex) === String(x.v) && imgOrder(y, 'en').length); return { d: +x.v || 0, n: court(x.l, 40), i: c ? imgCarte(c) : '' }; }); }
     // Sets : ceux où il a le plus de cartes, pour le jeu ouvert ; ceux des autres jeux restent tels qu'écrits la dernière fois
-    const nS = new Map(); collection.forEach(it => { const c = BYKEY.get(it.key); if (c && c.set) nS.set(c.set, (nS.get(c.set) || 0) + 1); });
+    const nS = new Map(); colMoi().forEach(it => { const c = BYKEY.get(it.key); if (c && c.set) nS.set(c.set, (nS.get(c.set) || 0) + 1); });
     const sets = [...nS].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([s]) => ({ j: GAME, n: court(setName(s), 50), y: court(s.date, 4) }))
       .concat(tab(a.sets).filter(s => objet(s) && s.j !== GAME)).slice(0, 6);
     const arts = (load('follows', []) || []).filter(x => typeof x === 'string').slice(0, 10).map(x => court(x, 60));
@@ -1042,7 +1046,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function blocClasseurs(x, moi) {
     const l = (x.posts || []).filter(p => p.kind === 'classeur' && p.carte && PHOTO_URL(p.carte.photos[0])); if (!l.length) return '';
     return `<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes classeurs') : tr('Ses classeurs')}</h2><span class="so-sec-n">${l.length}</span></div>
-      <div class="so-cls">${l.map(p => `<a class="so-cl" href="#/salles/p/${p.id}"><span class="so-cl-c"><img src="${PHOTO_URL(p.carte.photos[0])}" alt="" loading="lazy"></span><b>${esc(court(p.carte.nom, 40) || tr('Classeur'))}</b><span class="small">${F(p.carte.photos.length > 1 ? '{0} photos' : '{0} photo', p.carte.photos.length)}</span></a>`).join('')}</div></section>`;
+      <div class="so-cls">${l.map(p => `<a class="so-cl" href="#/salles/p/${p.id}"><span class="so-cl-c"><img src="${PHOTO_URL(p.carte.photos[0])}" alt="" loading="lazy"></span><b data-noi18n>${esc(court(p.carte.nom, 40) || tr('Classeur'))}</b><span class="small">${F(p.carte.photos.length > 1 ? '{0} photos' : '{0} photo', p.carte.photos.length)}</span></a>`).join('')}</div></section>`;
   }
   // Ses préférées : la page de classeur qu'il a rangée sur son appareil, telle qu'il l'a publiée
   function blocPrefAutre(g) {
@@ -1059,9 +1063,57 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const BULLE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
   async function lireNonLus() {
     if (!me) return;
-    try { const c = await client(); const { count } = await c.from('sl_messages').select('id', { count: 'exact', head: true }).eq('a', me.id).is('lu', null);
-      if ((count || 0) !== MSG.nonLus) { MSG.nonLus = count || 0; if (isHere() && parts()[1] === 'u') dessiner(); } } catch (e) { /* sans le chiffre */ }
+    try { const c = await client(), bl = bloques().map(x => x.u); let q = c.from('sl_messages').select('id', { count: 'exact', head: true }).eq('a', me.id).is('lu', null); if (bl.length) q = q.not('de', 'in', `(${bl.join()})`); const { count } = await q;
+      if ((count || 0) !== MSG.nonLus) { MSG.nonLus = count || 0; pastilleNeuf(); if (isHere() && parts()[1] === 'u') dessiner(); } } catch (e) { /* sans le chiffre */ }
   }
+  /* Du nouveau pour moi (02/01/2027 : un message reçu ne se voyait qu'en ouvrant « Mon profil ») : messages non lus, et depuis ma dernière
+     visite sur mon profil, votes et commentaires sur mes publications, nouveaux abonnés. Un point rouge sur l'onglet Social, une petite
+     phrase à l'ouverture, et en haut du fil une ligne qui y mène. Lu une fois à la connexion, puis au retour dans l'appli. */
+  const NEUF = { v: 0, c: 0, a: 0, post: 0, lu: 0 };
+  const phraseNeuf = () => { const l = !me ? [] : [[MSG.nonLus, '{0} message', '{0} messages'], [NEUF.v, '{0} vote', '{0} votes'], [NEUF.c, '{0} commentaire', '{0} commentaires'], [NEUF.a, '{0} abonné', '{0} abonnés']]
+    .filter(x => x[0]).map(([n, un, des]) => F(n > 1 ? des : un, n)); return l.length ? F('Du nouveau : {0}', l.join(', ')) : ''; };
+  const pastilleNeuf = () => { const t = phraseNeuf(); document.querySelectorAll('.tabs a[href="#/salles"]').forEach(a => { a.classList.toggle('neuf', !!t); if (t) a.setAttribute('aria-label', tr('Social') + ' · ' + t); else a.removeAttribute('aria-label'); }); };
+  const ligneNeuf = () => { const t = phraseNeuf(); if (!t) return ''; const autres = NEUF.v + NEUF.c + NEUF.a;
+    return `<a class="col-alert" href="${!autres ? '#/salles/messages' : !MSG.nonLus && !NEUF.a && NEUF.post ? '#/salles/p/' + NEUF.post : '#/salles/moi'}"><span class="so-pt rouge" aria-hidden="true"></span><b>${esc(t)}</b><span class="col-go">${tr('Voir')}</span></a>`; };
+  function vuNeuf() { if (!me) return; save('slVu', { u: me.id, t: new Date().toISOString() }); Object.assign(NEUF, { v: 0, c: 0, a: 0, post: 0 }); pastilleNeuf(); }
+  async function lireNeuf() {
+    if (!me) return; NEUF.lu = Date.now(); const moi = me.id, vu = load('slVu', null);
+    try {
+      await lireBloques(); await lireNonLus(); // les messages d'un membre bloqué ne comptent pas
+      if (!vu || vu.u !== moi) vuNeuf(); // premier passage sur cet appareil : on part d'aujourd'hui
+      else {
+        const c = await client(), ps = ((await c.from('sl_posts').select('id').eq('user_id', moi).order('id', { ascending: false }).limit(100)).data || []).map(x => x.id);
+        const sur = t => ps.length ? c.from(t).select('post_id').in('post_id', ps).neq('user_id', moi).gt('cree', vu.t).limit(99) : { data: [] };
+        const [v, k, a] = await Promise.all([sur('sl_votes'), sur('sl_commentaires'), c.from('sl_abonnements').select('suiveur').eq('suivi', moi).gt('cree', vu.t).limit(99)]);
+        if (!me || me.id !== moi || (load('slVu', null) || {}).t !== vu.t) return; // profil ouvert entre-temps : déjà vu
+        const ids = [...tab(v.data), ...tab(k.data)].map(x => x.post_id);
+        Object.assign(NEUF, { v: tab(v.data).length, c: tab(k.data).length, a: tab(a.data).length, post: new Set(ids).size === 1 ? ids[0] : 0 }); pastilleNeuf();
+      }
+      if (isHere() && !parts()[1]) dessiner();
+      const n = MSG.nonLus + NEUF.v + NEUF.c + NEUF.a, j = new Date().toDateString(), d = load('slAlerte', null);
+      if (!n || isHere() || d && d.j === j && d.n >= n) return; // une fois par jour, et quand il y en a plus
+      save('slAlerte', { j, n }); setTimeout(() => { const t = phraseNeuf(); if (t && !isHere() && !document.querySelector('.toast, dialog[open]')) toast(t); }, 5000);
+    } catch (e) { /* sans le signe */ }
+  }
+  addEventListener('callit:connecte', () => setTimeout(lireNeuf, 1500));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me && Date.now() - NEUF.lu > 12e4) lireNeuf(); });
+  /* Membres bloqués : la ligne des Réglages (rgBloques, app/ecran-reglages.js). La base ne montre à chacun que ses propres blocages.
+     Gardés sur l'appareil pour que la ligne soit là dès l'ouverture de l'écran. */
+  const bloques = () => { const b = load('slBloques', null); return me && b && b.u === me.id ? tab(b.l) : []; };
+  const gardeBloques = l => { const avant = JSON.stringify(bloques()); save('slBloques', { u: me.id, l }); if (JSON.stringify(l) !== avant && /^#\/?reglages/.test(ADR.hash)) render(); };
+  async function lireBloques() {
+    try {
+      const c = await client(), { data, error } = await c.from('sl_blocages').select('bloque').limit(200); if (error || !me) return;
+      const ids = tab(data).map(x => x.bloque), pr = ids.length ? (await c.from('sl_profils').select('user_id,pseudo').in('user_id', ids)).data || [] : [], ps = new Map(pr.map(x => [x.user_id, x.pseudo]));
+      gardeBloques(ids.map(u => ({ u, p: ps.get(u) || '' })));
+    } catch (e) { /* la liste d'avant reste */ }
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-so-debloque]'); if (!b || !me) return; b.disabled = true;
+    try { const c = await client(), u = b.dataset.soDebloque, { error } = await c.from('sl_blocages').delete().eq('user_id', me.id).eq('bloque', u); if (error) throw error;
+      fil.cle = ''; cache.delete('u' + u); MSG.conv.delete(u); MSG.liste = null; lireNonLus(); toast(tr('Débloqué')); gardeBloques(bloques().filter(x => x.u !== u)); }
+    catch (er) { b.disabled = false; toast(tr('Envoi impossible. Réessaie plus tard.')); }
+  });
   const ligneMessages = () => `<a class="so-mc-l" href="#/salles/messages"><span class="so-mc-ic" style="--c:#0a7a44">${SVG('<path d="M4 5h16v11H9l-5 4z"/>')}</span><span class="grow"><b>${tr('Messages')}</b><span class="small">${MSG.nonLus ? esc(F(MSG.nonLus > 1 ? '{0} nouveaux messages' : '{0} nouveau message', MSG.nonLus)) : tr('Avec ceux qui te suivent aussi')}</span></span>${MSG.nonLus ? '<span class="so-pt" aria-hidden="true"></span>' : ''}<span class="so-mc-chev">${CHEV}</span></a>`;
   const sansCompteMsg = t => `<div class="so">${t}<div class="so-vide"><p>${hadSession() ? tr('Chargement…') : tr('Connecte-toi pour écrire aux collectionneurs que tu suis.')}</p><a${hadSession() ? ' hidden' : ''} class="btn primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
   function ecranMessages() {
@@ -1082,7 +1134,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       for (const m of data || []) { const u = m.de === me.id ? m.a : m.de; let v = par.get(u); if (!v) { v = { u, t: m.texte, cree: m.cree, moi: m.de === me.id, nl: 0 }; par.set(u, v); } if (m.a === me.id && !m.lu) v.nl++; }
       const ids = [...par.keys()], pr = ids.length ? (await c.from('sl_profils').select('user_id,pseudo').in('user_id', ids)).data || [] : [];
       const ps = new Map(pr.map(x => [x.user_id, x.pseudo]));
-      MSG.liste = [...par.values()].filter(v => ps.has(v.u)).map(v => Object.assign(v, { pseudo: ps.get(v.u) }));
+      MSG.liste = [...par.values()].filter(v => ps.has(v.u) && !bloques().some(x => x.u === v.u)).map(v => Object.assign(v, { pseudo: ps.get(v.u) }));
     } catch (e) { MSG.liste = []; toast(tr('Chargement impossible. Réessaie plus tard.')); }
     dessiner();
   }
@@ -1152,7 +1204,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (AV_OK(x.av_img)) AV.set(x.uid, { i: x.av_img, x: x.av_x, y: x.av_y, z: x.av_z }); return av(x.uid, x.pseudo, cl); };
   // Montrer une carte de sa collection (jeu ouvert) dans la conversation
   function choisirCarteMsg(uid) {
-    const items = collection.map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c);
+    const items = colMoi().map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c);
     if (!items.length) { toast(tr('Ajoute d’abord des cartes à ta collection.')); return; }
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${tr('Montrer une carte')}</b><button class="iconbtn" value="cancel" formnovalidate aria-label="${tr('Fermer')}">✕</button></div><input class="fld" name="q" placeholder="${tr('Chercher dans ma collection')}" autocomplete="off"><div class="so-m-choix"></div></form>`;
@@ -1280,7 +1332,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       if (pr.error && !pr.data) { cache.set(k, { err: true }); dessiner(); return; }
       const abo = (ab.data || [])[0] || { nb: 0 };
       cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, reseaux: pr.data && pr.data.reseaux, bq: (bq && bq.data) || null, bqMoi: (bqm && bqm.data) || null, posts, oeil: oeil.data, nb: abo.nb, suivi: !!abo.suivi, suitMoi: !!abo.suit_moi, salle: !!sa.data, rang });
-      if (me && me.id === uid) { publierGouts(); lireNonLus(); }
+      if (me && me.id === uid) { publierGouts(); lireNonLus(); vuNeuf(); }
     } catch (e) { cache.set(k, { err: true }); }
     dessiner();
   }
@@ -1306,6 +1358,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   }
   const trouve = id => fil.posts.find(x => x.id === +id) || ((cache.get('p' + id) || {}).post) || [...cache.values()].flatMap(v => v && v.posts || []).find(x => x.id === +id);
 
+  // Suivi ou plus suivi : sur toutes ses publications déjà lues, celle ouverte en grand comprise (02/01/2027 : son bouton « Suivre » y restait)
+  function marquerSuivi(uid, oui) { [fil, ...cache.values()].forEach(v => { if (!v) return; [v.post, ...(v.posts || [])].forEach(p => { if (p && p.user_id === uid) p.suivi = oui; }); }); }
+
   /* ---------- Visionneuse et vote « À grader ? » ---------- */
   // Les 4 coins sont découpés sur l'appareil dans la photo du recto (22 % de la largeur), rien de plus n'est envoyé
   function coins(url) {
@@ -1325,7 +1380,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const peutVoter = p.a_grader && !(me && p.user_id === me.id) && !(p.grade && p.grade.etat === 'recue');
     const d = document.createElement('dialog'); d.className = 'so-vue';
     const draw = () => {
-      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div>${lienOk(p.carte && p.carte.lien) ? `<a class="btn small so-vue-lien" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener">${tr('Voir l’analyse')}</a>` : ''}</div>
+      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b${p.kind === 'classeur' ? ' data-noi18n' : ''}>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div>${lienOk(p.carte && p.carte.lien) ? `<a class="btn small so-vue-lien" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener">${tr('Voir l’analyse')}</a>` : ''}</div>
       <div class="so-vue-big"><img src="${vues[cur].u}" alt="" draggable="false"><span class="so-vue-aide small">${matchMedia('(pointer: fine)').matches ? tr('Molette ou double clic pour zoomer') : tr('Deux doigts ou double toucher pour zoomer')}</span></div>
       <div class="so-strip">${vues.map((v, i) => `<button class="so-t${i === cur ? ' on' : ''}" data-v="t" data-i="${i}"><img src="${v.u}" alt="">${esc(v.l)}</button>`).join('')}</div>
       ${peutVoter ? `<div class="so-dock"><div class="row"><b class="grow">${tr('Ta note')}</b><span class="small">${tr('facultatif')}</span></div><div class="so-notes">${NOTES.map(n => `<button class="${note === n ? 'on' : ''}" data-v="n" data-n="${n}" aria-pressed="${note === n}">${n}</button>`).join('')}</div>
@@ -1361,7 +1416,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       if (k === 't') { cur = +b.dataset.i; return draw(); }
       if (k === 'n') { note = note === +b.dataset.n ? null : +b.dataset.n; return draw(); }
       if (k === 'o') { oui = b.dataset.o === '1'; return draw(); }
-      if (k === 'go') { if (oui == null || !(await pret({ k: 'vote', id: p.id, oui: oui ? '1' : '0' }))) return; b.disabled = true; if (await voter(p.id, oui, note)) d.close(); else b.disabled = false; }
+      if (k === 'go') { if (oui == null || !(await pret({ k: 'vote', id: p.id, oui: oui ? '1' : '0', n: note }))) return; b.disabled = true; if (await voter(p.id, oui, note)) d.close(); else b.disabled = false; }
     });
     d.addEventListener('close', () => d.remove());
     document.body.appendChild(d); draw(); d.showModal();
@@ -1394,10 +1449,19 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const p0 = trouve(id); if (p0) p0.mon_vote = { oui, note };
       if (oui == null || simple) { toast(tr(oui == null ? 'Merci pour ta note !' : 'Merci pour ton vote !')); rafraichir(id); return true; }
       const suiv = fil.posts.find(p => p.a_grader && !p.mon_vote && !(me && p.user_id === me.id) && String(p.id) !== String(id));
-      if (suiv) toastAction(tr('Merci pour ton vote !'), tr('Carte suivante'), () => { const el = document.querySelector(`[data-pid="${suiv.id}"]`); if (el && !parts()[1]) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.hash = '#/salles/p/' + suiv.id; });
+      if (suiv) toastAction(tr('Merci pour ton vote !'), tr('Carte suivante'), () => { const el = document.querySelector(`[data-pid="${suiv.id}"]`); if (el && !parts()[1]) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else ADR.hash = '#/salles/p/' + suiv.id; });
       else toast(tr('Merci pour ton vote !'));
       rafraichir(id); return true;
     } catch (e) { toast(tr('Vote impossible. Réessaie plus tard.')); return false; }
+  }
+
+  // Le choix et la note préparés sous une publication (BR). Sans compte, ils attendent avec l'action et partent une fois connecté (reprendre)
+  async function envoyerVote(id, q, o) {
+    let ok = false;
+    if (q === 'grader' && o.oui != null) ok = await voter(id, o.oui === 1, o.n == null ? null : o.n);
+    else if (q === 'prix' && o.oui != null) ok = await voter(id, o.oui === 1, null, true);
+    else if (q === 'etat' && o.n != null) ok = await voter(id, null, o.n);
+    if (ok) BR.delete(String(id));
   }
 
   /* ---------- Photos : redessinées (sans GPS ni autres données), JPEG de 600 Ko au plus, envoyées dans son dossier ---------- */
@@ -1444,7 +1508,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const aime = c => { if (!c) return false; const pr = prefs(), su = sujet(c), i = ill(c); return !!((su && pr.P.has(su)) || (i && pr.I.has(i)) || (c.set && pr.S.has(c.set.id))); };
   // « Mes classeurs » (classeurs.js, 12/12/2026) : publier un classeur, photos = images faites par l'appli (couverture, pages)
   async function publierClasseur(photos, nom) { if (await pret({ k: 'publier' })) feuillePublier({ kind: 'classeur', jeu: GAME, nom: String(nom || '').slice(0, 80) }, photos.slice(0, MAXPH).map(b => ({ b }))); }
-  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle, visage, enCommun }); // avOk/avStyle : photo de profil ailleurs (lives.js) ; photoErreur : essais
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle, visage, enCommun, neuf: phraseNeuf, bloques }); // avOk/avStyle : photo de profil ailleurs (lives.js) ; photoErreur : essais
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
     const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });
@@ -1492,8 +1556,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (me && GR.mes === null) chargerGroupes(); // pour proposer « Dans un groupe » dans la feuille suivante
     const salle = !g && window.CallItSalle && CallItSalle.dispo();
     feuilleActions(g ? F('Publier dans {0}', g.nom) : tr('Publier'), [['carte', 'carte', tr('Une carte')], ['classeur', 'classeur', tr('Un classeur')], !g && ['analyse', 'loupe', tr('Une analyse')], salle && ['salle', 'salle', tr('Ma salle 3D')]], k => {
-      if (k === 'analyse') location.hash = '#/analyse';
-      else if (k === 'salle') location.hash = '#/salle?publier=1';
+      if (k === 'analyse') ADR.hash = '#/analyse';
+      else if (k === 'salle') ADR.hash = '#/salle?publier=1';
       else feuillePublier({ kind: k, jeu: GAME, groupe: g ? g.id : null }, []);
     });
   }
@@ -1516,7 +1580,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     let question = info.kind === 'analyse' || info.kind === 'carte' ? 'grader' : 'montrer', pour = 'tous', coms = true, envoi = false;
     const qPossibles = QUESTIONS.filter(([k]) => info.kind !== 'classeur' || k === 'montrer' || k === 'histoire');
     const d = document.createElement('dialog'); d.className = 'sheet';
-    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : info.kind === 'classeur' && info.nom ? info.nom : tr(info.kind === 'classeur' ? 'Publier un classeur' : 'Publier une carte');
+    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : info.kind === 'classeur' && info.nom ? sansTr(info.nom) : tr(info.kind === 'classeur' ? 'Publier un classeur' : 'Publier une carte');
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(titre)}</b>
     ${info.note ? '<div>' : ''}${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr(info.ctr ? 'centrage seul, état pas analysé' : 'note maximale espérée')}</span></div>` : ''}
     ${info.ctr && typeof ctrIaRun === 'function' ? `<div class="row so-offert"><span class="small grow">${tr('Coins, bords et surface pas encore analysés : l’analyse est offerte pour le Social.')}</span><button type="button" class="btn" data-offert>${tr('Analyser l’état')}</button></div>` : ''}
@@ -1584,7 +1648,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         if (error && /question/.test(error.message || '')) { delete ligne.question; if (ligne.texte) ligne.texte = ligne.texte.slice(0, 500); ({ data, error } = await c.from('sl_posts').insert(ligne).select('id,a_valider').single()); }
         if (error) throw error;
         if (data.a_valider) setTimeout(() => toast(tr('Ta publication est en vérification : les autres la verront après un contrôle rapide.')), 400);
-        d.close(); fil.cle = ''; if (ligne.groupe_id) { cache.delete('g' + ligne.groupe_id); GR.t = 0; } location.hash = '#/salles/p/' + data.id;
+        save('slAccueilVu', true); // « Publie la tienne » : c'est fait, le bloc de bienvenue s'en va
+        d.close(); fil.cle = ''; if (ligne.groupe_id) { cache.delete('g' + ligne.groupe_id); GR.t = 0; } ADR.hash = '#/salles/p/' + data.id;
         const url = lienLangue('https://callitcards.com/#/salles/p/' + data.id);
         if (!data.a_valider) setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
       } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : /pas membre du groupe/.test(er && er.message) ? tr('Rejoins le groupe pour y publier.') : tr('Envoi impossible. Réessaie plus tard.')); }
@@ -1627,7 +1692,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const c = await client();
       const { data } = await c.from('sl_posts').select('id,carte,grade').eq('user_id', me.id).eq('a_grader', true).not('grade', 'is', null).limit(50);
       const p = (data || []).find(x => x.grade && x.grade.etat === 'envoyee' && Date.now() - new Date(x.grade.quand) > 56 * 864e5);
-      if (p && typeof toastAction === 'function') toastAction(F('Ta carte est revenue de chez {0} ?', p.grade.societe || 'PSA'), tr('Note reçue'), () => { location.hash = '#/salles/p/' + p.id; setTimeout(() => feuilleGrade(p.id, 'recue'), 600); });
+      if (p && typeof toastAction === 'function') toastAction(F('Ta carte est revenue de chez {0} ?', p.grade.societe || 'PSA'), tr('Note reçue'), () => { ADR.hash = '#/salles/p/' + p.id; setTimeout(() => feuilleGrade(p.id, 'recue'), 600); });
     } catch (e) { /* plus tard */ }
   }
 
@@ -1663,7 +1728,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
           const { error } = await c.from('sl_posts').delete().eq('id', p.id); if (error) throw error;
           const noms = tab(p.carte && p.carte.photos).filter(x => PHOTO_URL(x)); if (noms.length) await c.storage.from('social').remove(noms);
           if (p.kind === 'salle') { await c.from('sl_salles').delete().eq('user_id', me.id); }
-          fil.posts = fil.posts.filter(x => x.id !== p.id); toast(tr('Supprimé')); if (parts()[1] === 'p') location.hash = '#/salles'; else dessiner();
+          fil.posts = fil.posts.filter(x => x.id !== p.id); toast(tr('Supprimé')); if (parts()[1] === 'p') ADR.hash = '#/salles'; else dessiner();
         } catch (e) { toast(tr('Suppression impossible. Réessaie plus tard.')); }
       }
     });
@@ -1671,7 +1736,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   async function bloquer(uid, pseudo) {
     if (!(await pret()) || !confirm(F('Bloquer {0} ? Vous ne verrez plus vos publications, l’un comme l’autre.', pseudo || ''))) return;
     try { const c = await client(); await c.from('sl_abonnements').delete().eq('suiveur', me.id).eq('suivi', uid); const { error } = await c.from('sl_blocages').insert({ bloque: uid }); if (error && error.code !== '23505') throw error;
-      fil.posts = fil.posts.filter(x => x.user_id !== uid); toast(tr('Bloqué')); if (parts()[1] === 'u') location.hash = '#/salles'; else dessiner(); }
+      gardeBloques([...bloques().filter(x => x.u !== uid), { u: uid, p: pseudo || '' }]);
+      // La conversation se ferme : y écrire ne faisait rien, sans le dire (02/01/2027)
+      fil.posts = fil.posts.filter(x => x.user_id !== uid); MSG.conv.delete(uid); MSG.liste = null; lireNonLus(); toast(tr('Bloqué')); if (parts()[1] === 'm') location.replace('#/salles/messages'); else if (parts()[1] === 'u') ADR.hash = '#/salles'; else dessiner(); }
     catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
   }
 
@@ -1711,7 +1778,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     try {
       if (g.sujet === 'pokemon' && g.cle) { const f = load('favs', {}) || {}; if (tab(f[g.jeu || 'pkm']).some(x => x && x.t === 'dex' && 'd' + x.v === g.cle)) return tr('Dans tes préférés'); }
       if (g.sujet === 'illustrateur' && g.cle && typeof illKey === 'function') { if ((load('follows', []) || []).some(x => typeof x === 'string' && illKey(x) === illKey(g.cle))) return tr('Illustrateur que tu suis'); }
-      if (g.sujet === 'set' && g.cle) { let n = 0; collection.forEach(it => { const c = BYKEY.get(it.key); if (c && c.set && c.set.id === g.cle) n++; }); if (n) return F(n > 1 ? 'Tu as {0} cartes de ce set' : 'Tu as {0} carte de ce set', n); }
+      if (g.sujet === 'set' && g.cle) { let n = 0; colMoi().forEach(it => { const c = BYKEY.get(it.key); if (c && c.set && c.set.id === g.cle) n++; }); if (n) return F(n > 1 ? 'Tu as {0} cartes de ce set' : 'Tu as {0} carte de ce set', n); }
     } catch (e) { /* sans raison, le groupe garde sa place */ }
     return '';
   }
@@ -1853,7 +1920,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         if (r.error) throw r.error;
         d.close(); GR.t = 0; cache.delete('g' + r.data.id); chargerGroupes(true);
         if (edit) { toast(tr('Enregistré')); chargerGroupe(r.data.id); }
-        else { location.hash = '#/salles/g/' + r.data.id; setTimeout(() => toast(tr('Ton groupe est créé. Publie la première carte !')), 300); }
+        else { ADR.hash = '#/salles/g/' + r.data.id; setTimeout(() => toast(tr('Ton groupe est créé. Publie la première carte !')), 300); }
       } catch (er) {
         envoi = false; e.submitter.disabled = false;
         const m = String(er && (er.message || er.code) || '');
@@ -1892,7 +1959,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       else if (v === 'sig') { if (await pret()) signaler('groupe', g.id); }
       else if (v === 'fermer' && confirm(tr('Fermer ce groupe ? Les publications restent sur le profil de leurs auteurs.'))) {
         try { const c = await client(); const { error } = await c.from('sl_groupes').delete().eq('id', g.id); if (error) throw error;
-          cache.delete('g' + g.id); GR.t = 0; chargerGroupes(true); toast(tr('Groupe fermé')); location.hash = '#/salles'; }
+          cache.delete('g' + g.id); GR.t = 0; chargerGroupes(true); toast(tr('Groupe fermé')); ADR.hash = '#/salles'; }
         catch (er) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
       }
     });
@@ -1933,7 +2000,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'avatar') { if (me && await pret()) choisirAvatar(); return; }
     if (k === 'vend') { if (me && await pret()) feuilleVend(); return; }
     if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' && !FIL_SEUL ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
-    if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
+    if (k === 'sallepub') { ADR.hash = '#/salle?publier=1'; return; }
     if (k === 'pubcarte') { const c = BYKEY.get(b.dataset.k); if (await pret({ k: 'publier' })) feuillePublier({ kind: 'carte', jeu: GAME, nom: c ? cardName(c) : '' }, []); return; }
     if (k === 'monpseudo' && V.onglet === 'moi' && !parts()[1]) { if (me && await pret()) dessiner(); else if (!me) pret({ k: 'publier' }); return; }
     if (k === 'monpseudo') { if (me && await pret()) chargerProfil(me.id); return; }
@@ -1965,7 +2032,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'envoyee' || k === 'recue') { feuilleGrade(id, k); return; }
     if (k === 'photoerreur') { photoErreur(+b.dataset.e, b.dataset.j); return; }
     if (occupe.has(k + id + b.dataset.u)) return;
-    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui, p: b.dataset.p }))) return;
+    const aVoter = k === 'envoyer' && trouve(id);
+    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui, p: b.dataset.p, ...(aVoter ? { q: qDe(aVoter), br: br(id) } : {}) }))) return;
     occupe.add(k + id + b.dataset.u);
     try {
       const c = await client();
@@ -1982,17 +2050,12 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       } else if (k === 'vote') {
         await voter(id, b.dataset.oui === '1', null);
       } else if (k === 'envoyer') {
-        const p = trouve(id), o = br(id), q = p ? qDe(p) : '';
-        let ok = false;
-        if (q === 'grader' && o.oui != null) ok = await voter(id, o.oui === 1, o.n == null ? null : o.n);
-        else if (q === 'prix' && o.oui != null) ok = await voter(id, o.oui === 1, null, true);
-        else if (q === 'etat' && o.n != null) ok = await voter(id, null, o.n);
-        if (ok) BR.delete(String(id));
+        const p = trouve(id); await envoyerVote(id, p ? qDe(p) : '', br(id));
       } else if (k === 'suivre' || k === 'nesuisplus') {
         const uid = b.dataset.u;
         const r = k === 'suivre' ? await c.from('sl_abonnements').insert({ suivi: uid }) : await c.from('sl_abonnements').delete().eq('suiveur', me.id).eq('suivi', uid);
         if (r.error && r.error.code !== '23505') throw r.error;
-        fil.posts.forEach(p => { if (p.user_id === uid) p.suivi = k === 'suivre'; });
+        marquerSuivi(uid, k === 'suivre');
         const x = cache.get('u' + uid); if (x && x.pseudo) { x.suivi = k === 'suivre'; x.nb += k === 'suivre' ? 1 : -1; }
         dessiner();
       } else if (k === 'suppcom') {
@@ -2058,14 +2121,14 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
 
   window.CallItSalles = { quand, depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil, ecrireVend, aCoord, vend: () => profil ? profil.vend : undefined };
   // social.js arrive après le premier dessin de l'accueil : on y ajoute le bloc
-  if (/^#?\/?$/.test(location.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
+  if (/^#?\/?$/.test(ADR.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
   let derniere = '';
   const retours = new Map(); // { h, y, t } : on part du Social vers une fiche, un profil ou un post (retour au même endroit)
-  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-carte-l, a[href^="#/salles/u/"], a[href^="#/salles/p/"], a[href^="#/carte/"]'); if (l && isHere()) retours.set(location.hash, { h: location.hash, y: scrollY, t: Date.now() }); }, true);
+  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-carte-l, a[href^="#/salles/u/"], a[href^="#/salles/p/"], a[href^="#/carte/"]'); if (l && isHere()) retours.set(ADR.hash, { h: ADR.hash, y: scrollY, t: Date.now() }); }, true);
   ecran(function () {
     if (isHere()) {
       document.title = tr('Social') + ' · CallIt!';
-      const h = location.hash;
+      const h = ADR.hash;
       // « Mon profil » : redessiné à chaque fois, pour suivre la connexion (le compte peut arriver après l'ouverture)
       if (parts()[1] === 'moi') { derniere = h; dessiner(); return true; }
       // Retour depuis la fiche d'une carte (05/12/2026 : « pouvoir faire retour ») : même fil, même endroit, sans recharger

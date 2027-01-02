@@ -10,7 +10,7 @@
   'use strict';
   if (typeof render !== 'function' || typeof loadSealed !== 'function') return;
 
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const ici = () => route() === 'scanner-scelle';
   const V = { vue: 'cam', stream: null, err: '', occupe: false, res: null, photo: '', choix: 0, lang: '' };
   let root = null, CAT = null, catCharge = null, codes = null;
@@ -272,7 +272,7 @@
       <div class="ss-langs"><span class="sub">${tr('Ta boîte :')}</span>${vues.map(l => `<button class="chip${l === lang ? ' on' : ''}" data-ss="lang" data-v="${l}">${esc(tr(LANG[l].name))}</button>`).join('')}${vues.length < langs.length ? `<button class="chip" data-ss="langs" aria-label="${esc(tr('Autres langues'))}">…</button>` : ''}</div>
       <div class="row"><button class="btn primary" data-act="sadd" data-id="${x.id}" data-lang="${lang}">+ ${tr('Ajouter à ma collection')}</button></div>
       <div class="row ss-liens"><a class="btn small" href="#/scelle/${x.id}">${tr('Voir la fiche')}</a>${tire ? `<a class="btn small" href="#/scelle/${x.id}">${tr('Ce qu’on tire en moyenne')}</a>` : ''}<button class="btn small" data-ss="encore">${icon('camera', 16)} ${tr('Scanner une autre')}</button></div>
-      ${autres.length ? `<div class="ss-alt"><b>${tr('Ce n’est pas lui ?')}</b><div class="ss-alts">${autres.map(y => { const f = faceDe(y); return `<button data-ss="autre" data-v="${r.liste.indexOf(y)}">${f ? `<img src="${f}" alt="" loading="lazy">` : sealPic(y, 30)}<span>${esc(y.catFr)}</span><span class="ss-alt-nom">${esc(y.name)}</span></button>`; }).join('')}</div></div>` : ''}
+      ${autres.length ? `<div class="ss-alt"><b>${tr('Ce n’est pas lui ?')}</b><div class="ss-alts">${autres.map(y => { const f = faceDe(y); return `<button data-ss="autre" data-v="${r.liste.indexOf(y)}">${f ? `<img src="${f}" alt="" loading="lazy">` : sealPic(y, 30)}<span>${esc(y.catFr)}</span><span class="ss-alt-nom">${esc(typeof sealNom === 'function' ? sealNom(y) : y.name)}</span></button>`; }).join('')}</div></div>` : ''}
     </div></div>${tabs('')}`;
   }
 
@@ -321,7 +321,7 @@
   ecran(function () {
     if (DB && S.face && ici()) {
       document.title = tr('Scanner un scellé') + ' · CallIt!';
-      if (!PKM) { location.hash = '#/'; return true; } // le catalogue des scellés est celui de Pokémon
+      if (!PKM) { ADR.hash = '#/'; return true; } // le catalogue des scellés est celui de Pokémon
       if (root && app.contains(root)) { dessiner(); return true; }
       V.vue = 'cam'; V.res = null; V.err = '';
       monter();

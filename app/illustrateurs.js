@@ -94,7 +94,7 @@ function followBtn(name, small) {
 let ARTLINKS = null, artLinksP = null;
 const loadArtLinks = () => artLinksP || (artLinksP = fetch('data/artistes.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => {
   ARTLINKS = {}; for (const [k, v] of Object.entries(d)) if (k[0] !== '_') ARTLINKS[illKey(k)] = v;
-  if (location.hash.startsWith('#/illustrateur/')) render(); // arrivés après l'écran
+  if (ADR.hash.startsWith('#/illustrateur/')) render(); // arrivés après l'écran
 }));
 const ARTNET = [['instagram', 'Instagram'], ['x', 'X'], ['bluesky', 'Bluesky'], ['pixiv', 'pixiv'], ['site', 'Site officiel']];
 // Petits logos d'une seule couleur (celle du texte), à côté du nom du réseau
@@ -117,7 +117,7 @@ function viewArtist(name) {
   if (!a) return `<div class="top">${backBtn()}</div>${impasse('Illustrateur introuvable.', [['#/illustrateurs', 'Voir les illustrateurs']])}${tabs('')}`;
   loadArtLinks();
   const all = CARDS.filter(c => a.idx.has(c.i) && !isHidden(c));
-  const mine = new Set(collection.map(it => it.key));
+  const mine = new Set(colVue().map(it => it.key));
   const owned = all.filter(c => mine.has(c.key)).length;
   const genre = window.CallItStyle ? CallItStyle.artiste(a.name) : '';
   const best = all.filter(hasImg).sort((x, y) => (price(y) || 0) - (price(x) || 0)).slice(0, 6);
@@ -125,7 +125,7 @@ function viewArtist(name) {
   const SORT = { prix: (x, y) => (price(y) || 0) - (price(x) || 0), recent: (x, y) => (y.set.date || '').localeCompare(x.set.date || ''), ancien: (x, y) => (x.set.date || '9').localeCompare(y.set.date || '9') };
   const list = (artMissing ? all.filter(c => !mine.has(c.key)) : all).slice().sort(SORT[artSort]);
   const shownList = list.slice(0, artShown);
-  window.CallItListe = { page: location.hash, cles: () => list.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
+  window.CallItListe = { page: ADR.hash, cles: () => list.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
   return `<div class="top">${backBtn()}<h1 class="title">${esc(a.name)}</h1></div>
   <div class="artist-head pad">
     <div class="artist-id">
@@ -143,7 +143,7 @@ function viewArtist(name) {
 /* Accueil : les cartes récentes des artistes suivis, celles que je n'ai pas */
 function followedBlock() {
   if (!follows.length) return '';
-  const idx = artistIndex(), mine = new Set(collection.map(it => it.key)), set = new Set();
+  const idx = artistIndex(), mine = new Set(colVue().map(it => it.key)), set = new Set();
   for (const f of follows) { const a = idx.byKey.get(illKey(f)); if (a) a.idx.forEach(i => set.add(i)); }
   const cs = CARDS.filter(c => set.has(c.i) && !mine.has(c.key) && hasImg(c) && !isHidden(c)).sort((x, y) => (y.set.date || '').localeCompare(x.set.date || '')).slice(0, 12);
   if (!cs.length) return '';

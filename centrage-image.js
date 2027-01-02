@@ -61,10 +61,10 @@
       g.beginPath(); g.rect(X, Yc, w, h); g.rect(px(1), py(5), px(2) - px(1), py(6) - py(5)); g.clip('evenodd');
       g.fillStyle = 'rgba(31,163,92,.16)'; g.fillRect(X, Yc, w, h); g.strokeStyle = clair ? 'rgba(6,84,44,.6)' : 'rgba(110,235,165,.6)'; g.lineWidth = 1.5; g.beginPath();
       for (let d = -h; d < w; d += 11) { g.moveTo(X + d, Yc + h); g.lineTo(X + d + h, Yc); } g.stroke(); g.restore();
-      // Les 8 traits, fins et pleins, qui dépassent un peu comme sur un plan
-      const dep = 14; L.forEach((v, j) => { const bord = j % 4 === 0 || j % 4 === 3, p = j < 4 ? px(j) : py(j);
+      // Les 8 traits, fins et en pointillé comme dans l'appli (styles.css, .ctr-line), qui dépassent un peu comme sur un plan
+      const dep = 14; g.setLineDash([14, 8]); L.forEach((v, j) => { const bord = j % 4 === 0 || j % 4 === 3, p = j < 4 ? px(j) : py(j);
         const trace = () => { g.beginPath(); if (j < 4) { g.moveTo(p, Yc - dep); g.lineTo(p, Yc + h + dep); } else { g.moveTo(X - dep, p); g.lineTo(X + w + dep, p); } g.stroke(); };
-        g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; trace(); g.strokeStyle = bord ? '#fff' : '#3fe08a'; g.lineWidth = 2; trace(); });
+        g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; trace(); g.strokeStyle = bord ? '#fff' : '#3fe08a'; g.lineWidth = 2; trace(); }); g.setLineDash([]);
       // La largeur de chaque bordure, à côté d'elle
       const M = mm(L); g.fillStyle = '#fff'; g.font = `600 28px ${sans}`;
       g.fillText(n1(M.t), cx, Yc - 22); g.fillText(n1(M.b), cx, Yc + h + 40);
@@ -93,12 +93,14 @@
     } else { g.textAlign = 'center'; g.fillStyle = gris; g.font = `500 26px ${sans}`; g.fillText(T('L’avant n’est pas mesuré.'), W / 2, yn + hn / 2 + 9); }
 
     // En bas : l'adresse, et ce qu'il faut savoir de la mesure
-    const note = [sansBord && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', rr && !rv ? T('L’arrière n’est pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.')].filter(Boolean).join(' ');
+    // Trop de choses à dire pour une ligne : « L'arrière n'est pas mesuré » part en premier (l'image ne montre qu'une face), jamais une phrase coupée (02/01/2027)
+    const notes = [sansBord && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', T('Avis sur photo, à 1 ou 2 points près.')], dos = rr && !rv ? T('L’arrière n’est pas mesuré.') : '';
+    const note = max => { const tout = [notes[0], notes[1], dos, notes[2]].filter(Boolean).join(' '); return max == null || g.measureText(tout).width <= max ? tout : notes.filter(Boolean).join(' '); };
     const us = await usure;
     if (us.length) {
       const u = T(CallItUsure.phrase(us)) + '.'; g.textAlign = 'left'; g.font = `700 24px ${sans}`; const lu = g.measureText(u + ' ').width; g.font = `500 24px ${sans}`;
-      const s = tient(note, W - 2 * P - lu), x0 = (W - lu - g.measureText(s).width) / 2; g.fillStyle = gris; g.fillText(s, x0 + lu, H - 34); g.fillStyle = brique; g.font = `700 24px ${sans}`; g.fillText(u, x0, H - 34);
-    } else { g.textAlign = 'center'; g.fillStyle = gris; const bas = [bl0, lue ? '' : T('Coins, bords et surface pas vérifiés.'), bl0 ? '' : note].filter(Boolean).join(' '); let c = 24; do g.font = `500 ${c}px ${sans}`; while (g.measureText(bas).width > W - 2 * P && --c >= 20); g.fillText(tient(bas, W - 2 * P), W / 2, H - 34); }
+      const s = tient(note(W - 2 * P - lu), W - 2 * P - lu), x0 = (W - lu - g.measureText(s).width) / 2; g.fillStyle = gris; g.fillText(s, x0 + lu, H - 34); g.fillStyle = brique; g.font = `700 24px ${sans}`; g.fillText(u, x0, H - 34);
+    } else { g.textAlign = 'center'; g.fillStyle = gris; const tete = [bl0, lue ? '' : T('Coins, bords et surface pas vérifiés.')].filter(Boolean).join(' '); g.font = `500 19px ${sans}`; const bas = [tete, bl0 ? '' : note(W - 2 * P - g.measureText(tete + ' ').width)].filter(Boolean).join(' '); let c = 24; do g.font = `500 ${c}px ${sans}`; while (g.measureText(bas).width > W - 2 * P && --c >= 19); g.fillText(tient(bas, W - 2 * P), W / 2, H - 34); }
     return await new Promise(ok => cv.toBlob(ok, type || 'image/jpeg', .92));
   };
 

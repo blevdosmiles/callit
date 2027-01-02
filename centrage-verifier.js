@@ -304,13 +304,13 @@
     const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
     const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}"><span class="vc-etoile">✦</span> ${F('Lancer l’analyse')}</button>`;
     // La carte scannée : un accès à sa fiche (cote, offres), et le rappel qu'elle est dans la collection quand elle y est
-    const cf = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), dans = cf && typeof collection !== 'undefined' && collection.some(it => it.key === cf.key);
+    const cf = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), dans = cf && typeof collection !== 'undefined' && colDe(quiVu()).some(it => it.key === cf.key);
     // Pas encore dans la collection : l'ajouter d'ici, en un toucher, avec ce centrage (17/12/2026, critique : le parcours
     // du nouveau venu se terminait sans ce bouton et sa collection restait vide)
     // Déjà dans la collection AVEC un centrage, et ce scan n'est pas parti de cet exemplaire : il garde le sien (revue du
     // 23/12/2026, le double d'un ami remplaçait la mesure de sa propre carte). On propose d'en ajouter une, ou de le remplacer.
     const garde = dans && CTR.itemId && collection.some(it => it.id === CTR.itemId && it.key === cf.key);
-    const ajout = cf && !dans ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('Ajouter à ma collection')}</button><span class="small">${F('Avec ce centrage.')}</span></div>`
+    const ajout = cf && !dans ? `<div class="vc-l"><button class="btn" data-vc="ajout">${esc(motAjouter())}</button><span class="small">${F('Avec ce centrage.')}</span></div>`
       : cf && !garde ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('Ajouter un double')}</button><span class="small">${F('Ta carte garde son centrage.')} <button type="button" class="linkbtn vc-remplace" data-vc="remplace">${F('Le remplacer')}</button></span></div>` : '';
     const fiche = cf ? `<div class="vc-l"><a class="btn" href="#/carte/${encodeURIComponent(cf.key)}">${F('Voir la fiche')}</a><span class="small">${F(garde ? 'Elle est dans ta collection, avec ce centrage.' : 'Sa cote, sa courbe de prix et les offres.')}</span></div>` : '';
     // Mesurée avant que la carte soit connue (26/12/2026) : elle se choisit d'ici, puis on revient avec la même mesure
@@ -345,7 +345,7 @@
      photo et les traits du lien. « Envoyer » rapporte les traits à la page, qui les ajoute aux avis (lien-avis.js, retourAppli) :
      rien n'est rangé dans l'appli du visiteur. */
   let lienLu = '';
-  addEventListener('hashchange', () => { if (!/^#\/centrage/.test(location.hash)) lienLu = ''; }); // quitté : le même centrage se rouvre
+  addEventListener('hashchange', () => { if (!/^#\/centrage/.test(ADR.hash)) lienLu = ''; }); // quitté : le même centrage se rouvre
   const lienTraits = v => { const t = String(v || '').split('_').map(Number); return t.length === 8 && t.every(x => x >= -4 && x <= 104) ? t : null; };
   async function lienOuvre(q) {
     const code = q.get('lien'), M = q.get('m') === '4' ? 4 : 0, face = q.get('face') === 'verso' ? 'verso' : 'recto', page = lienPage(code), T = {}, ph = {};
@@ -391,9 +391,9 @@
   /* ---------- « Ajuster le centrage » d'une analyse (31/12/2026) ---------- */
   /* « Faut toujours passer sur l'écran du scanner » : la page de l'Analyse ouvre cet écran à son adresse, #/centrage/traits. En partir
      remet les traits et le type d'avant, gardés dans CTR.retouche ; « C'est bon » y met d'abord les nouveaux. */
-  const TRAITS = '#/centrage/traits', surTraits = () => location.hash.split('?')[0] === TRAITS;
+  const TRAITS = '#/centrage/traits', surTraits = () => ADR.hash.split('?')[0] === TRAITS;
   let typeVoulu = ''; // type choisi sous l'analyse (« Autre photo ») : posé une fois cet écran là
-  const ajuster = v => { typeVoulu = v || ''; location.hash = TRAITS + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
+  const ajuster = v => { typeVoulu = v || ''; ADR.hash = TRAITS + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
   const oublieGestes = () => { if (window.CallItRedresse && CallItRedresse.neuf) CallItRedresse.neuf(); }; // ↶ ne remonte pas avant cet écran
   function gardeAvant(mode) {
     CTR.retouche = { mode, type: [CTR._t, CTR.tm, CTR.prob], side: [CTR.side, ...FACES].find(ctrLue), faces: presentes().map(f => ({ f, img: imgOf(f), L: LOf(f).slice(), ok: okF(f) })) };
@@ -431,7 +431,7 @@
   function vue(params) { // rien : cet écran-là est dans app/centrage.js (viewCentrage)
     const li = params.get('lien');
     if (li && !(CTR.lien && CTR.lien.code === li)) {
-      if (lienLu !== location.hash) { lienLu = location.hash; lienOuvre(params); }
+      if (lienLu !== ADR.hash) { lienLu = ADR.hash; lienOuvre(params); }
       return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Centrage')}</h1></div><div class="pad small">${F('Chargement…')}</div>${tabs('')}`;
     }
     if (!actif() || !CTR.img || !CTR.L) return '';
@@ -450,7 +450,7 @@
   ecran(function () {
     if (surTraits()) { // rouvert par « Suivant » du navigateur : on repart de l'analyse du moment ; plus d'analyse (page rechargée) : l'adresse simple
       if (!CTR.retouche && ctrLue(CTR.side)) { typeOuvert = !!typeVoulu; gardeAvant(CTR.mode); }
-      if (CTR.retouche) CTR.mode = 'retouche'; else history.replaceState(null, '', location.hash.replace(TRAITS, '#/centrage'));
+      if (CTR.retouche) CTR.mode = 'retouche'; else history.replaceState(null, '', ADR.hash.replace(TRAITS, '#/centrage'));
     } else if (CTR.retouche) remetAvant();
     if (CTR.lien && parseHash().q.get('lien') !== CTR.lien.code) { ctrRepart(); CTR.scan = false; lienLu = ''; } // parti ailleurs dans l'appli : la photo du lien n'y reste pas
     return () => { // une fois l'écran dessiné
@@ -529,7 +529,7 @@
     if (a === 'choisir') CallItScanner.choisirCarte();
     else if (a === 'type') { typeOuvert = true; render(); }
     else if (a === 'ajout') { if (CTR.key && typeof quickAdd === 'function') { quickAdd(CTR.key); const n = collection[collection.length - 1]; if (n && n.key === CTR.key) CTR.itemId = n.id; if (typeof ctrGarde === 'function') ctrGarde(); render(); } }
-    else if (a === 'remplace') { const it = [...collection].reverse().find(x => x.key === CTR.key); if (it && typeof ctrGarde === 'function') { CTR.itemId = it.id; CTR.gardeVu = false; ctrGarde(); render(); } }
+    else if (a === 'remplace') { const it = [...colDe(quiVu())].reverse().find(x => x.key === CTR.key); if (it && typeof ctrGarde === 'function') { CTR.itemId = it.id; CTR.gardeVu = false; ctrGarde(); render(); } }
     else if (a === 'modif') { const f = b.dataset.v; ctrFace(f); CTR.okd.delete(CTR.img); render(); window.scrollTo(0, 0); }
   });
   document.addEventListener('callit-ctr-repart', () => { typeOuvert = false; }); // nouvelle carte : choix du type refermé

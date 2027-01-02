@@ -80,6 +80,8 @@
     // Ajouter + : il devient ✓
     plus: ['<path d="M12 5v14"/><path d="M5 12h14"/>', () => { const s = CASE.g; T('1,2', ['r90 s0', 's0 r90', 's0 r90'], { d: 900 }); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5'); p.setAttribute('pathLength', 1); s.append(p); joue(p, [{ strokeDasharray: '1 1', strokeDashoffset: 1, opacity: 0 }, { strokeDasharray: '1 1', strokeDashoffset: 1, opacity: 1, offset: .2 }, { strokeDasharray: '1 1', strokeDashoffset: 0, opacity: 1, offset: .5 }, { strokeDasharray: '1 1', strokeDashoffset: 0, opacity: 1, offset: .8 }, { strokeDasharray: '1 1', strokeDashoffset: 0, opacity: 0 }], { duration: 900, fill: 'both' }).finished.then(() => p.remove(), () => p.remove()); }],
     // Partager : elle prend son élan
+    // Liste de cadeaux : le couvercle se soulève
+    cadeau: ['<path d="M3 7.5h18V11H3zM12 7.5C10 7.5 7 6.5 7.5 4.4 8 2.5 11 3 12 7.5zM12 7.5c2 0 5-1 4.5-3.1C16 2.5 13 3 12 7.5z"/><path d="M4.5 11v8.5A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5V11M12 11v10"/>', () => T('1', ['y-4', 'y-4', 'y0'], { d: 500 })],
     share: ['<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>', () => { T('1', ['y3', 'y-4', 'y0'], { d: 450 }); T('2', ['sy.85'], { d: 300, o: '50% 100%' }); }],
     // Mesurer : elle se redresse
     ruler: ['<path d="M3 17L17 3l4 4L7 21z"/><path d="M7.5 12.5l2 2"/><path d="M10.5 9.5l1.5 1.5"/><path d="M13.5 6.5l2 2"/>', () => T('', ['r45', 'r45'], { d: 600 })],

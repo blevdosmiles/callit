@@ -344,15 +344,17 @@ const enchereDe = i => {
 
 // L'enchère qui se termine le plus tôt (demande du 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
-async function lireEnchere(env, ctx, part, q, marche, cat, aspect) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-enchere5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}${cat === CAT_SCELLE ? "&s=3" : ""}`);
+// vieux : carte d'avant 2021, sans les enchères de ses rééditions (« Celebrations 25th »), comme pour les prix fixes (02/01/2027) ; on en lit
+// donc 50, pour qu'il en reste 3.
+async function lireEnchere(env, ctx, part, q, marche, cat, aspect, vieux) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-enchere6?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}${vieux ? '&v=1' : ''}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
   if (!(await part.prendre())) return null;
   let d;
   try {
-    const p = new URLSearchParams({ q, category_ids: cat, limit: '10', filter: filtreScelle(cat, 'AUCTION'), sort: 'endingSoonest' });
+    const p = new URLSearchParams({ q, category_ids: cat, limit: '50', filter: filtreScelle(cat, 'AUCTION'), sort: 'endingSoonest' });
     if (aspect) p.set('aspect_filter', aspect);
     const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
       headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche },
@@ -364,7 +366,7 @@ async function lireEnchere(env, ctx, part, q, marche, cat, aspect) {
   }
   const voulu = cat === CAT_SCELLE ? null : horsCopies(q);
   // Les 3 enchères qui finissent le plus tôt (demande du 05/12 : temps restant visible sur chacune)
-  const liste = (d.itemSummaries || []).filter(x => enCours(x) && !(voulu && voulu.test(x.title || '')) && !(cat === CAT_SCELLE && VIDE.test(x.title || ''))).slice(0, 3).map(enchereDe);
+  const liste = (d.itemSummaries || []).filter(x => enCours(x) && !(voulu && voulu.test(x.title || '')) && !(vieux && REIMP_RE.test(x.title || '')) && !(cat === CAT_SCELLE && VIDE.test(x.title || ''))).slice(0, 3).map(enchereDe);
   const res = liste.length ? { ...liste[0], liste, total: d.total || 0 } : { total: d.total || 0 };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
   return res;
@@ -391,7 +393,7 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   if (!ici) { part.fin(); return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part); }
   // Enchère : même langue que les annonces (même caractéristique eBay), sur l'eBay du pays seulement
   const lv = langue && (ici.langues || []).find(x => x.code === langue);
-  const enchere = (langue && !lv) || url.searchParams.get('ench') === '0' ? null : await lireEnchere(env, ctx, part, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
+  const enchere = (langue && !lv) || url.searchParams.get('ench') === '0' ? null : await lireEnchere(env, ctx, part, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null, vieux);
   part.fin();
   const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image, vendeur: r.exemple.vendeur } : null).filter(Boolean);
   return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);

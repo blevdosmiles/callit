@@ -21,7 +21,7 @@
      de la carte (--aa-h1, la même que la nébuleuse), cadre fin intérieur. Les infos en lignes « nom à gauche, valeur à
      droite » séparées par de fins traits, sans étiquette en majuscules, chiffres en taille normale. */
   function dos(c) {
-    const pr = ficheCote(c).pr, dl = ficheDelta(c), owned = collection.filter(it => it.key === c.key);
+    const pr = ficheCote(c).pr, dl = ficheDelta(c), owned = colVue().filter(it => it.key === c.key);
     const n = owned.reduce((s, it) => s + (it.qty || 1), 0);
     const pd = priceDate(), date = pd ? new Date(pd.slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) : '';
     const src = PKM ? (date ? F('Cardmarket, {0}', date) : 'Cardmarket') : esc(SRCc(c));
@@ -94,8 +94,8 @@
   // Une ligne du dos touchée : aller à sa partie de la fiche
   function aller(go, c) {
     const lisse = reduit() ? 'auto' : 'smooth';
-    if (go === 'ill') location.hash = artistHref(ill(c));
-    else if (go === 'set') location.hash = '#/recherche?set=' + c.s;
+    if (go === 'ill') ADR.hash = artistHref(ill(c));
+    else if (go === 'set') ADR.hash = '#/recherche?set=' + c.s;
     else if (go === 'ajout') openItemSheet(c.key);
     else if (go === 'col' || go === 'prix') { const v = go === 'col' ? 'infos' : 'prix', t = document.querySelector(`.fc-tabs [data-v="${v}"]`); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); const b = document.querySelector('.fc-tabs'); if (b) b.scrollIntoView({ behavior: lisse, block: 'start' }); }
   }
@@ -163,7 +163,7 @@
         // Arrivée depuis une liste : la carte reste exactement à plat tant qu'elle vole (même pose que l'image qui vole), puis prend
         // sa pose de 3/4 avec un départ et une fin en douceur (14/12/2026 : plus de saut à l'arrivée dans la nébuleuse)
         if (me.pose) { const H = document.documentElement;
-          if (H.classList.contains('vt-fiche')) { me.ang = 0; me.tilt = 0; me.pose.t = 0; me.t0 = now; }
+          if (H.classList.contains('vt-fiche') || el.classList.contains('f3d-passe')) { me.ang = 0; me.tilt = 0; me.pose.t = 0; me.t0 = now; }
           else { if (!me.pose.t) me.pose.t = now; const q = Math.min(1, (now - me.pose.t) / 1100), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
             me.ang = -14 * e; me.tilt = 5 * e; me.t0 = now; if (q >= 1) me.pose = null; }
           // reflets et éclat de lumière qui arrivent avec la pose, au lieu d'un voile blanc sur la carte qui vient de se poser (14/12/2026)
@@ -210,7 +210,10 @@
 
   /* D'une carte à la suivante (carte-suivante.js, 25/12/2026) : la carte d'avant et celle d'après dépassent sur les bords, à plat et un peu
      dans l'ombre. Au geste, tout le rang avance d'une place : la voisine vient au centre, la carte du centre prend sa place sur le côté.
-     Rien ne passe par le noir, aucune image en transparence. me.vois : -1 à gauche, 1 à droite. */
+     Rien ne passe par le noir, aucune image en transparence. me.vois : -1 à gauche, 1 à droite.
+     Le rang part d'un seul bloc dans part(), avant que la page se redessine (02/01/2027, « toujours un petit à-coup » : la voisine attendait
+     la nouvelle page pour partir, un dixième de seconde après la carte du centre). me.vol : la voisine en route vers le centre ; la carte 3D se
+     pose dessus en vol (entrer), et tout ce qui est lourd (foil, pose de 3/4) attend la fin du glissement (classe f3d-passe). */
   const ECART = 224, PETIT = .82, DUREE = 400, COURBE = 'cubic-bezier(.3,.7,.25,1)';
   const place = (x, z = PETIT) => `translate3d(${x.toFixed(1)}px,0,0) scale(${z})`, large = me => me.el.clientWidth / 2 + 170;
   const ou = e => { const t = getComputedStyle(e).transform; return t && t !== 'none' ? t : 'none'; };
@@ -235,12 +238,27 @@
       if (!reduit()) e.animate([{ transform: place(s * (ECART + large(me))) }, { transform: place(s * ECART) }], { duration: DUREE, easing: COURBE });
     }
   }
+  // La voisine quitte le bord et vient au centre, en sortant de l'ombre
+  function avancer(me, v) {
+    me.vol = v; delete v.dataset.s; if (reduit()) { v.style.transform = 'none'; return; }
+    const o = { duration: DUREE, easing: COURBE, fill: 'forwards' };
+    v._vol = v.animate([{ transform: ou(v) }, { transform: 'none' }], o); v.animate([{ opacity: 1 }, { opacity: 0 }], { ...o, pseudoElement: '::after' });
+  }
   function part(sens) {
     const me = K; if (!me || !me.el.isConnected) return;
-    const cw = me.cw, vieille = me.vois[-sens]; me.passe = sens; me.cw = me.fx = me.pose = me.drag = me.to = null; me.el.classList.remove('f3d-zoom'); me.el.style.setProperty('--f3d-lum', '1');
+    const cw = me.cw, vieille = me.vois[-sens], v = me.vois[sens], vol = me.vol, n = me.np = (me.np || 0) + 1; me.passe = sens; me.vol = null;
+    me.el.classList.add('f3d-passe'); setTimeout(() => { if (me.np === n) me.el.classList.remove('f3d-passe'); }, reduit() ? 0 : DUREE + 40); me.cw = me.fx = me.pose = me.drag = me.to = null; me.el.classList.remove('f3d-zoom'); me.el.style.setProperty('--f3d-lum', '1');
     me.el.querySelectorAll('.f3d-rev, .f3d-hint').forEach(x => x.remove());
     if (vieille) { sortir(vieille, -sens, me); me.vois[-sens] = null; }
-    if (!cw) return;
+    if (v) { // elle part maintenant, et celle d'après entre du bord dans le même mouvement
+      const s = CallItSuite.image(sens, 2), e = me.vois[sens] = s ? voisine(me, sens, s.key, s.html) : null; avancer(me, v);
+      if (e && !reduit()) e.animate([{ transform: place(sens * (ECART + large(me))) }, { transform: place(sens * ECART) }], { duration: DUREE, easing: COURBE });
+    }
+    if (vol && cw) vol.remove();
+    if (!cw) { // geste très rapide : la carte 3D n'était pas encore posée, c'est son image qui repart sur le côté
+      if (!vol) return; me.vois[-sens] = vol; vol.dataset.s = -sens; const de = ou(vol); vol.getAnimations({ subtree: true }).forEach(x => x.cancel()); vol.style.transform = place(-sens * ECART);
+      if (!reduit()) vol.animate([{ transform: de }, { transform: place(-sens * ECART) }], { duration: DUREE, easing: COURBE }); return;
+    }
     const e = me.vois[-sens] = voisine(me, -sens, me.key, `<div class="cimg"><img src="${esc(me.src)}" alt=""></div>`);
     if (reduit()) { cw.remove(); return; }
     // La carte se remet à plat, de face, et prend la place de côté ; son image à plat la remplace au même endroit
@@ -251,15 +269,20 @@
     cw.animate([{ transform: ou(cw) }, { transform: place(-sens * ECART) }], o).onfinish = () => { e.style.visibility = ''; requestAnimationFrame(() => requestAnimationFrame(() => cw.remove())); };
   }
   function entrer(me, c, src) {
-    const sens = me.passe, v = me.vois[sens], bonne = !!v && v.dataset.k === c.key, depart = bonne ? ou(v) : place(sens * (ECART + large(me)));
-    me.passe = null; me.vois[sens] = null; me.monter(c, src);
+    const sens = me.passe, v = me.vol, bonne = !!v && v.dataset.k === c.key, va = bonne && v._vol, depart = va ? va.effect.getKeyframes()[0].transform : bonne ? 'none' : place(sens * (ECART + large(me)));
+    me.passe = null; if (!bonne) me.vol = null; me.monter(c, src);
     me.ang = me.tilt = 0; me.to = null; me.flip = false; me.t0 = performance.now(); me.pose = reduit() ? null : { t: 0 }; if (reduit()) { me.ang = -14; me.tilt = 5; }
     me.el.querySelector('.f3d-f.v').innerHTML = dos(c); ajuster(me); habiller(me); caler(me);
-    if (v) { if (bonne) setTimeout(() => v.remove(), 60); else sortir(v, sens, me); }
+    if (v && !bonne) sortir(v, sens, me);
+    if (bonne) { // l'image à plat reste dessous jusqu'à ce que celle de la carte 3D soit prête, au même endroit
+      const fin = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (me.vol === v) { me.vol = null; v.remove(); } }));
+      if (reduit()) { me.vol = null; v.remove(); } else me.cw.querySelector('.f3d-f img').decode().then(fin, fin);
+    }
     if (!reduit()) {
-      me.cw.animate([{ transform: depart }, { transform: 'none' }], { duration: DUREE, easing: COURBE });
+      const cale = a => { if (va) { a.currentTime = va.currentTime || 0; va.ready.then(() => { a.startTime = va.startTime; }, () => {}); } return a; }; // en route en même temps que son image
+      cale(me.cw.animate([{ transform: depart }, { transform: 'none' }], { duration: DUREE, easing: COURBE }));
       const om = document.createElement('div'); om.className = 'f3d-ombre'; me.cw.querySelector('.f3d-f:not(.v)').append(om);
-      om.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUREE, easing: COURBE, fill: 'forwards' }).onfinish = () => om.remove();
+      cale(om.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUREE, easing: COURBE, fill: 'forwards' })).onfinish = () => om.remove();
     }
     entourer(me);
     const vivant = () => K === me && me.key === c.key && me.el.isConnected;
@@ -302,7 +325,7 @@
     h.dataset.f3d = '1';
     if (K && K.passe && document.documentElement.classList.contains('vt-fiche')) K = null; // passage resté en route, fiche rouverte depuis une liste
     if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
-    const m = location.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
+    const m = ADR.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
     const img = h.querySelector(':scope > .cimg img'); if (!img) { if (K && K.passe) K = null; return; } // pas d'image : la fiche garde son cadre « image indisponible »
     // La même carte, écran redessiné (langue, état, tri, cœur, données qui arrivent) : sa scène revient tout de suite. Avant, on attendait
     // que l'image recréée soit chargée : le petit cadre plat passait 0,2 s, et toute la page remontait de 61 px puis redescendait (25/12/2026).

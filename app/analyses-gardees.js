@@ -44,7 +44,7 @@ function ctrGarde() {
   const lue = k => { const f = face(k), r = f && (CTR.iaAll || {})[f.img]; if (!r || !r.j || r.err || r.j.visible === false) return null; const { img, ...reste } = r; return reste; };
   const ia = { recto: lue('recto'), verso: lue('verso') };
   const rec = { type: CTR.type, recto: face('recto'), verso: face('verso'), ...(ia.recto || ia.verso ? { ia } : {}) };
-  ctrDbPut(it.id, rec).then(() => { if (/^#\/carte\//.test(location.hash)) render(); }).catch(() => {});
+  ctrDbPut(it.id, rec).then(() => { if (/^#\/carte\//.test(ADR.hash)) render(); }).catch(() => {});
   if (rec.recto) colExtra('photoCarte', it.id, rec.recto.img, [rec.recto.L[0], rec.recto.L[3], rec.recto.L[4], rec.recto.L[7]]);
   if (!CTR.gardeVu) { CTR.gardeVu = true; toast(F('Centrage enregistré avec ta carte')); }
 }
@@ -64,8 +64,8 @@ function ctrRestaure(rec, key, id, voir) {
   // Analyse gardée avec l'exemplaire : « Voir l'analyse » ouvre son résultat, tel qu'il était
   const ia = voir && rec.ia && (rec.ia.recto || rec.ia.verso) ? rec.ia : null, q = key ? '?carte=' + encodeURIComponent(key) : ''; CTR.iaAll = CTR.iaAll || {};
   if (ia) for (const k of [first, other]) { const r = ia[k], f = rec[k]; if (!r || !f) continue; CTR.iaAll[f.img] = { img: f.img, ...r }; if (k === first) CTR.ia = { img: f.img, ...r }; else CTR.faces[k].ia = { img: f.img, ...r }; }
-  if (ia) { ctrNoteGarde(); CTR.mode = 'analyser'; location.hash = '#/analyse' + q; return; }
-  location.hash = '#/centrage' + q;
+  if (ia) { ctrNoteGarde(); CTR.mode = 'analyser'; ADR.hash = '#/analyse' + q; return; }
+  ADR.hash = '#/centrage' + q;
 }
 /* Sauvegarder son analyse (31/12/2026 : « donner la possibilité aux gens de la sauvegarder, et que pour ça ils doivent
    créer un compte ») : photos, traits, lecture et corrections partent dans le compte (cloudflare/comptes.js), sans lien public, et
@@ -103,12 +103,12 @@ const sauvePut = (sid, corps, jeton) => fetch(`${SHARE_API}/api/compte/sauvegard
 async function ctrSauver() {
   const rec = sauveRec(); if (!rec || sauveBusy) return;
   const sid = sauveSid(rec), sig = sauveSig(rec), p = sauvePhotos(rec), c = rec.key && BYKEY.get(rec.key), sc = !c && window.CallItSport ? CallItSport.agInfo(rec.key) : null;
-  const seul = recSeul(rec), face = agFace('recto') || agFace('verso'), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, def = nbDefauts(), l = lienPour();
+  const seul = recSeul(rec), face = agFace('recto') || agFace('verso'), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, def = nbDefauts(), vols = [...(CTR.liensVol || new Map()).values()];
   const usure = seul && window.CallItUsure ? CallItUsure.de(rec).then(CallItUsure.lettres).catch(() => null) : null; // usure vue sur les bordures : dite dans la liste
-  const corps = Promise.all([sauveMini(rec.recto || rec.verso), usure]).then(([mini, us]) => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, def, cen: seul && face ? [face.lr, face.tb] : null, mesure: mesaCotes(agFace('recto'), agFace('verso')), usure: us, code: l ? l.code : '', mini, rec }));
+  const corps = Promise.all([sauveMini(rec.recto || rec.verso), usure, ...vols]).then(([mini, us]) => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, def, cen: seul && face ? [face.lr, face.tb] : null, mesure: mesaCotes(agFace('recto'), agFace('verso')), usure: us, code: (lienDe(p.filter(Boolean), true) || {}).code || '', mini, rec }));
   const sansCompte = () => sauveSansCompte(sid, corps, () => { CTR.sauve = { sid, sig, p }; render(); }, seul);
   if (!me && !hadSession()) { sansCompte(); return; }
-  sauveBusy = true; render();
+  sauveBusy = true; render(); let vol; CTR.sauveVol = new Promise(ok => { vol = ok; });
   try {
     if (!me) await supa().catch(() => null);
     const jeton = await jetonCompte();
@@ -116,7 +116,7 @@ async function ctrSauver() {
     if (!jeton) { await sansCompte(); return; }
     if (!await sauvePut(sid, await corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
     CTR.sauve = { sid, sig, p }; mesaPerime(); mesaCharger(); toast(sauveDit(seul)); // relue tout de suite : « Mes analyses » s'ouvre avec
-  } catch (e) { toast(F('Envoi impossible, réessaie.')); } finally { sauveBusy = false; render(); }
+  } catch (e) { toast(F('Envoi impossible, réessaie.')); } finally { sauveBusy = false; CTR.sauveVol = null; vol(); render(); }
 }
 // Sans compte : la feuille du compte s'ouvre tout de suite, l'analyse attend sur l'appareil et part dès que le compte est ouvert.
 // faite : la suite une fois sauvegardée, sur la même page
@@ -144,7 +144,7 @@ async function lienPrendre(code) {
     if (!jeton) { if (me) toast(F('Envoi impossible, réessaie.')); else { save('lienAttente', code); await sauveSansCompte(sid, corps, null, recSeul(rec)); } return; }
     if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
     mesaPerime(); toast(sauveDit(recSeul(rec))); return true;
-  } catch (e) { rate(); } finally { lienPris = ''; if (location.hash.startsWith('#/analyses')) render(); }
+  } catch (e) { rate(); } finally { lienPris = ''; if (ADR.hash.startsWith('#/analyses')) render(); }
 }
 /* Page Facebook ouverte dans Facebook, e-mail ouvert dans un autre navigateur : l'analyse en attente n'y est pas. Le code du lien
    suit donc la création du compte (sendMagicLink), et l'analyse est reprise une fois connecté. */
@@ -157,7 +157,7 @@ async function lienSuit() {
 // Analyses gardées en attendant le compte : envoyées une fois connecté, retirées de l'attente seulement quand c'est fait
 async function sauveAttente() {
   if (sauveEnvoi || !me || !load('sauveAttente', 0)) return; sauveEnvoi = true;
-  const page = () => { if (location.hash.startsWith('#/analyses')) render(); };
+  const page = () => { if (ADR.hash.startsWith('#/analyses')) render(); };
   page(); let reste = 0, faites = 0, seuls = 0;
   try {
     const jeton = await jetonCompte(), cles = ((await ctrDbDo('readonly', st => st.getAllKeys())) || []).filter(k => /^_sauve:/.test(k));

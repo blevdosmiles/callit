@@ -36,5 +36,37 @@
     etape('parcours/depart-ferme');
     save('departFerme', true); const s = b.closest('.dp'); if (s) { s.classList.add('dp-sort'); setTimeout(() => s.remove(), 200); }
   });
-  window.CallItDepart = { bloc, marque };
+  /* « Profil complété à … % » (02/01/2027, son idée : bien remplir son profil, ajouter ses envies, découvrir les fonctions).
+     Une ligne dans Mon profil, jamais sur l'accueil ; elle prend la suite de « Pour bien commencer », jamais les deux à la fois.
+     Cinq pochettes de classeur, chacune se remplit avec une vraie carte de la personne. Ne comptent que des choses faites pour soi :
+     ni pseudo, ni photo, ni publication, ni salle visible. À 100 %, la ligne le dit, puis ne revient plus à l'ouverture suivante. */
+  let finiIci = false; // arrivé à 100 % pendant cette ouverture : la ligne reste jusqu'à la prochaine
+  function cases() {
+    const vues = new Set(), carte = (...l) => { const c = l.flat().map(k => BYKEY.get(k)).find(c => c && !vues.has(c.key) && hasImg(c)); if (c) vues.add(c.key); return c; };
+    const notes = Object.entries(load('style', {}) || {}), dex = ((load('favs', {}) || {}).pkm || []).filter(f => f && f.t === 'dex').map(f => String(f.v));
+    const cles = collection.map(it => it.key), mes = collection.filter(it => it.ctr && (it.ctr.r || it.ctr.v)).map(it => it.key);
+    return [
+      ['carte', 'carte', tr('Ajouter ma première carte'), tr('Ensuite : ta première carte'), PKM ? '#/scan' : '#/scanner', collection.length > 0, () => carte(cles)],
+      ['mesure', 'loupe', tr('Analyser une carte'), tr('Ensuite : ta première analyse'), '#/scanner', mesuree(), () => carte(mes, cles)],
+      PKM && ['prefs', 'etoile', tr('Choisir mes Pokémon'), tr('Ensuite : tes Pokémon'), '#/preferes', favs(), () => carte(CARDS.filter(c => dex.includes(String(c.dex))).sort((a, b) => (price(b) || 0) - (price(a) || 0)).slice(0, 12).map(c => c.key))],
+      ['envies', 'cadeau', tr('Faire ma liste de cadeaux'), tr('Ensuite : ta liste de cadeaux'), '#/envies', wish.items.length > 0, () => carte(wish.items.map(x => x.key))],
+      PKM && ['style', 'palette', tr('Découvrir mon style'), tr('Ensuite : ton style'), '#/style/test', notes.length >= 15, () => carte(notes.sort((a, b) => b[1] - a[1]).map(x => x[0]))]
+    ].filter(Boolean);
+  }
+  const reste = () => cases().filter(x => !x[5]);
+  function profil() {
+    const l = cases(), r = l.filter(x => !x[5]), e = etat();
+    if (!r.length) { if (e.profil && !finiIci) return ''; if (!e.profilVu) { e.profil = Date.now(); save(K, e); return ''; } if (!e.profil) { e.profil = Date.now(); save(K, e); etape('parcours/profil-complet'); } finiIci = true; }
+    else if (e.profil && !finiIci) return ''; // déjà complété un jour : une carte vendue ou une envie retirée ne le rouvre pas
+    else if (!e.profilVu) { e.profilVu = Date.now(); save(K, e); }
+    const poches = l.map(x => { const c = x[5] && x[6](); return `<span class="pf-p${x[5] ? ' ok' : ''}">${c ? cimg(c) : x[5] ? icon('check', 12) : ''}</span>`; }).join('');
+    const txt = `<span class="grow"><b>${r.length === l.length ? tr('Compléter mon profil') : F('Profil complété à {0} %', Math.round((l.length - r.length) / l.length * 100))}</b>${r.length ? `<span class="small">${r[0][3]}</span>` : ''}</span><span class="pf-l" aria-hidden="true">${poches}</span>${r.length ? `<span class="so-mc-chev">${rgChev}</span>` : ''}`;
+    return r.length ? `<button type="button" class="so-blk row pf" data-act="profilsuite">${txt}</button>` : `<div class="so-blk row pf">${txt}</div>`;
+  }
+  document.addEventListener('click', e => {
+    if (!(e.target.closest && e.target.closest('[data-act="profilsuite"]'))) return;
+    const r = reste(), va = k => { const x = r.find(y => y[0] === k); if (x) { etape('parcours/profil-touche-' + k); ADR.hash = x[4]; } };
+    if (r.length === 1) va(r[0][0]); else if (r.length) feuilleActions(tr('Compléter mon profil'), r.map(x => [x[0], x[1], x[2]]), va);
+  });
+  window.CallItDepart = { bloc, marque, profil };
 })();

@@ -9,10 +9,12 @@ let vtRetour = null; // 13/12/2026 : la carte touchée (vignette + prix) qui gra
 // Le navigateur remettait la position de la liste sur la fiche encore affichée au moment du retour (la fiche sautait
 // avant de partir, 14/12/2026) : entre une carte ouverte depuis une liste et son retour, c'est l'appli qui place la liste
 const vtDefile = m => { try { history.scrollRestoration = m; } catch (x) {} };
+// La rangée qui défile sur le côté et qui contient cette carte (les cartes d'un set sur la fiche d'un scellé), s'il y en a une
+const vtRangee = el => { for (let e = el.parentElement; e && e.id !== 'app'; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return e; return null; };
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('a[href^="#/carte/"]');
   const im = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null;
-  vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price'), href: t.getAttribute('href'), y: window.scrollY } : null;
+  vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price'), href: t.getAttribute('href'), y: window.scrollY, x: (vtRangee(im) || {}).scrollLeft || 0 } : null;
   if (im) vtDefile('manual'); // posé sur la page de la liste, avant de la quitter : le navigateur ne la replacera pas au retour
 }, true);
 // Dès que le doigt se pose sur une carte d'une liste, la grande image de sa fiche commence à charger : la carte peut s'envoler
@@ -126,7 +128,7 @@ function pageEnter() { app.classList.remove('enter'); if (window.ogSansFondu) { 
    dans le mauvais sens, et la flèche ← finissait par sortir de CallIt! (retour sur Facebook). La place dans l'historique est donnée par
    le navigateur ; les plus anciens ne la donnent pas, on compare alors avec la page d'avant. */
 const navPlace = () => { const x = window.navigation && window.navigation.currentEntry; return x ? x.index : -1; };
-let navIci = Math.max(0, navPlace()), navBase = navIci, navPile = [location.hash || '#/'];
+let navIci = Math.max(0, navPlace()), navBase = navIci, navPile = [ADR.hash || '#/'];
 function navSuivre(ici, avant) { // vrai : c'est un retour en arrière
   let recule = goingBack, p = navPlace(); goingBack = false;
   if (p < 0) {
@@ -151,11 +153,11 @@ function autreSujet(ici, avant, retour) {
 }
 window.addEventListener('hashchange', e => {
   // D'une carte à la suivante (carte-suivante.js) : la page est remplacée, l'écran ne glisse pas, « Retour » vise la nouvelle carte
-  const remplace = () => { lastRoute = location.hash.split('?')[0]; navPile[navPile.length - 1] = location.hash; render(); };
+  const remplace = () => { lastRoute = ADR.hash.split('?')[0]; navPile[navPile.length - 1] = ADR.hash; render(); };
   const suite = window.CallItSuite && CallItSuite.suivre(remplace) || window.CallItScelleSuivant && CallItScelleSuivant.suivre(remplace); // d'un scellé au suivant : scelle-suivant.js
-  if (suite) { vtFrom = null; if (vtRetour) { vtRetour.href = location.hash; vtRetour.suite = true; } if (suite.page.startsWith('#/recherche') && suite.rang > shown) shown = Math.ceil(suite.rang / 60) * 60; return; }
-  pageAvant = '#' + (String(e.oldURL || '').split('#')[1] || '/');
-  const r = location.hash.split('?')[0], ici = location.hash || '#/', retour = navSuivre(ici, pageAvant), glisse = dejaGlisse, arriere = retour || versArriere; dejaGlisse = versArriere = false;
+  if (suite) { vtFrom = null; if (vtRetour) { vtRetour.href = ADR.hash; vtRetour.suite = true; } if (suite.page.startsWith('#/recherche') && suite.rang > shown) shown = Math.ceil(suite.rang / 60) * 60; return; }
+  pageAvant = '#' + (ADR.fr(e.oldURL || '').split('#')[1] || '/');
+  const r = ADR.hash.split('?')[0], ici = ADR.hash || '#/', retour = navSuivre(ici, pageAvant), glisse = dejaGlisse, arriere = retour || versArriere; dejaGlisse = versArriere = false;
   if (!retour) navHaut.set(pageAvant, window.scrollY);
   if (r === '#/centrage' && r !== lastRoute) CTR.mode = 'mesurer'; // « Mesurer le centrage » ; #/analyse pose 'analyser' dans render()
   const changed = r !== lastRoute; if (changed && r === '#/illustrateurs') suivisVus = follows.slice();
@@ -173,7 +175,7 @@ window.addEventListener('hashchange', e => {
   const ficheProte = () => new Promise(res => { const t0 = performance.now(); const t = () => { if (document.querySelector('.fiche-img.f3d-on') || performance.now() - t0 > 300 || !document.querySelector('.fiche-img')) res(); else setTimeout(t, 16); }; t(); });
   // La carte ne revient à sa place que si cette place est entièrement visible (ni sous la barre du bas, ni sous l'en-tête) :
   // sinon elle part avec la fiche, au lieu de filer vers le bas de l'écran (14/12/2026)
-  const visible = el => { if (!el) return false; const b = el.getBoundingClientRect(), bas = document.querySelector('.tabs'), lim = bas && bas.offsetParent ? bas.getBoundingClientRect().top : innerHeight; return b.width > 0 && b.top >= 48 && b.bottom <= lim - 4; };
+  const visible = el => { if (!el) return false; const b = el.getBoundingClientRect(), bas = document.querySelector('.tabs'), lim = bas && bas.offsetParent ? bas.getBoundingClientRect().top : innerHeight; return b.width > 0 && b.top >= 48 && b.bottom <= lim - 4 && b.left + b.width / 2 > 0 && b.left + b.width / 2 < innerWidth; };
   // Image de la carte posée à plat à la place de la carte 3D (une vraie image décodée, nette) : c'est elle qui vole
   const aPlat = f => { const im3 = f && f.classList.contains('f3d-cible') && document.querySelector('.fiche-img .f3d-f img'); if (!im3) return null;
     const plat = im3.cloneNode(); Object.assign(plat.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px', display: 'block' }); f.appendChild(plat); return plat; };
@@ -194,21 +196,24 @@ window.addEventListener('hashchange', e => {
     // On retire le nom des éléments qui l'ont reçu : si la carte 3D arrive après, ficheEls() ne rend plus les mêmes, et un nom oublié
     // sur l'image simple faisait refuser l'animation du retour (24/12/2026)
     vtSuivre(vt, () => { noms.forEach(el => nomme(el, '')); if (plat) plat.remove(); }, VT_CLASSES);
-    vtRetour = { href: from.href, liste: lastRoute, y: yListe }; vtDefile('manual');
+    vtRetour = { href: from.href, liste: lastRoute, y: yListe, x: from.x }; vtDefile('manual');
   } else if (peut && vtRetour && r === vtRetour.liste && document.querySelector('.fiche-img .cimg')) {
     // Retour : la grande image redescend à sa place dans la liste, si la ligne est à l'écran
-    const back = vtRetour; vtRetour = null; vtDefile('auto'); const [f, v] = ficheEls();
+    const back = vtRetour; vtRetour = null; vtDefile('auto'); const [f] = ficheEls(); // la carte seule : le prix ne vole plus avec elle (02/01/2027, « de trop »)
     // Carte 3D : on pose son image à plat à la même place (une vraie image déjà décodée), c'est elle qui redescend dans la liste
     const plat = aPlat(f);
     const lancer = () => {
-      if (location.hash.split('?')[0] !== r) { if (plat) plat.remove(); return; } // déjà reparti ailleurs pendant le décodage
-      nomme(f, 'carte'); nomme(v, 'cote'); vtClasse('vt-fiche', 'g');
+      if (ADR.hash.split('?')[0] !== r) { if (plat) plat.remove(); return; } // déjà reparti ailleurs pendant le décodage
+      nomme(f, 'carte'); vtClasse('vt-fiche', 'g');
       let cible = [];
       const vt = document.startViewTransition(() => {
-        nomme(f, ''); nomme(v, ''); go(); if (back.y) window.scrollTo(0, back.y); // la liste revient où on l'avait laissée
+        nomme(f, ''); go(); if (back.y) window.scrollTo(0, back.y); // la liste revient où on l'avait laissée
         const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
+        // Rangée qui défile sur le côté : elle revient où elle était, et jusqu'à la carte si elle n'y est pas. Redessinée, elle repartait du
+        // début et la carte s'envolait hors de l'écran (Pomdorochi, 02/01/2027)
+        const rang = im && vtRangee(im); if (rang) { rang.scrollLeft = back.x || 0; const b = im.getBoundingClientRect(), r = rang.getBoundingClientRect(); if (b.left < r.left || b.right > r.right) rang.scrollLeft += b.left + b.width / 2 - r.left - r.width / 2; }
         if (back.suite && im && !visible(im)) a.scrollIntoView({ block: 'center' }); // une autre carte que celle touchée : la liste se place sur elle
-        if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price'), 'cote')]; } else document.documentElement.classList.add('vt-seul');
+        if (visible(im)) { cible = [nomme(im, 'carte')]; } else document.documentElement.classList.add('vt-seul');
       });
       // L'image à plat est retirée de la carte 3D : celle-ci est gardée (fiche-3d.js) et resservait l'image à la prochaine ouverture
       // de la même carte, posée sous la carte 3D qui tourne (Pyroli, 14/12/2026)
@@ -228,10 +233,10 @@ window.addEventListener('hashchange', e => {
       vtFondu(() => Promise.resolve(attends(300)).then(() => { menu.classList.remove('open'); document.body.classList.remove('dw-lock'); go(); if (r.startsWith('#/carte/')) return ficheProte(); }), true);
     } else if (peut && onglet) {
       vtClasse('vt-onglet', ''); if (cartesScelles) document.documentElement.classList.add('vt-type');
-      vtSuivre(document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { if ((location.hash || '#/') !== ici) return; go(); glisseBarre(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); })), null, VT_CLASSES);
+      vtSuivre(document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { if ((ADR.hash || '#/') !== ici) return; go(); glisseBarre(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); })), null, VT_CLASSES);
     } else if (peut && anime && point) {
       vtOuvre(arriere ? 'g' : 'd', point, () => Promise.resolve(attends(300)).then(() => { go(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); }));
-    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && !vole && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
+    } else { const suite = () => { if ((ADR.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && !vole && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
   }
 });
 const ONGLETS_BAS = ['#/', '#/recherche', '#/salles', '#/collection', '#/salles/moi'];

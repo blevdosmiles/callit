@@ -11,7 +11,7 @@ function mesaCharger() {
   return jetonCompte().then(j => j ? fetch(SHARE_API + '/api/compte/analyses', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
     .then(r => r && r.ok ? r.json() : Promise.reject(r ? r.status : 0))
     .then(o => { if (v !== mesaV) return; MESA = o; mesaT = Date.now(); mesaErr = false; mesaNombre(); }).catch(() => { mesaErr = true; })
-    .finally(() => { mesaBusy = false; if (location.hash.startsWith('#/analyses')) render(); else { const e = document.querySelector('.so-mc-l[href="#/analyses"] .small'); if (e) e.textContent = mesaNombre(); } });
+    .finally(() => { mesaBusy = false; if (ADR.hash.startsWith('#/analyses')) render(); else { const e = document.querySelector('.so-mc-l[href="#/analyses"] .small'); if (e) e.textContent = mesaNombre(); } });
 }
 /* Rangement (31/12/2026 : « dans le profil comment tout ça est rangé ») : une seule liste, puisqu'un centrage devient une analyse
    sur la même ligne. Le profil dit combien il y a de chaque ; la liste les sépare dès qu'il y a des deux. */
@@ -53,7 +53,7 @@ let MESP = null, mespT = 0;
 function mespCharger() {
   if (!me || (MESP && Date.now() - mespT < 60e3)) return; mespT = Date.now();
   jetonCompte().then(j => j ? fetch(SHARE_API + '/api/points/moi', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
-    .then(r => r && r.ok ? r.json() : null).then(o => { if (o) { MESP = o; if (location.hash.startsWith('#/analyses')) render(); } }).catch(() => {});
+    .then(r => r && r.ok ? r.json() : null).then(o => { if (o) { MESP = o; if (ADR.hash.startsWith('#/analyses')) render(); } }).catch(() => {});
 }
 function mesOeil() {
   if (!me) return ''; mespCharger(); const P = MESP; if (!P) return '';
@@ -82,7 +82,7 @@ function avisAlerte() {
   if (!me) return;
   mesaCharger().then(() => {
     const n = avisNouveaux(), j = new Date().toDateString();
-    if (!n || load('avisAlerteJour', '') === j || location.hash.startsWith('#/analyses')) return;
+    if (!n || load('avisAlerteJour', '') === j || ADR.hash.startsWith('#/analyses')) return;
     save('avisAlerteJour', j); toast(n > 1 ? F('{0} nouveaux avis sur tes analyses · Menu ☰, Mes analyses', n) : F('Un nouvel avis sur tes analyses · Menu ☰, Mes analyses'));
   });
 }
@@ -121,7 +121,7 @@ async function mesaUsure() {
     for (const x of l) { await new Promise(r => setTimeout(r, 400)); const r = await fetch(`${SHARE_API}/api/compte/sauvegardes/${x.sid}`, { headers: h }), o = r.ok ? await r.json() : null; if (o && o.rec) vues[x.sid] = x.usure = CallItUsure.lettres(await CallItUsure.de(o.rec)); }
     if (Object.keys(vues).length) await fetch(SHARE_API + '/api/compte/usure', { method: 'PUT', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ vues }) });
   } catch (e) { /* à la prochaine ouverture */ } finally { mesaUs = false; }
-  if (Object.values(vues).some(Boolean) && location.hash.startsWith('#/analyses')) render();
+  if (Object.values(vues).some(Boolean) && ADR.hash.startsWith('#/analyses')) render();
 }
 function viewMesAnalyses() {
   if (me) { mesaCharger(); mesaUsure(); }
@@ -140,7 +140,7 @@ function viewMesAnalyses() {
     <div class="small">${signe && x.seul ? `<${la[0]} class="mesa-df mesa-vu" ${la[1]}${la[2]}>${signe}</${la[0]}><span class="mesa-vs"> · </span>` : ''}${[x.seul ? cen : signe && `<span class="mesa-df">${signe}</span>`, mesaDate(x.cree), !me && x.exp ? `<span class="mesa-cen">${F('jusqu’au {0}', mesaDate(x.exp))}</span>` : ''].filter(Boolean).join(' · ')}</div>
     ${origs.has(x.code) ? `<button type="button" class="linkbtn small mesa-orig" data-act="mesorig" data-c="${x.code}">${F('Retirer la photo originale')}</button>` : ''}
     ${x.sid && x.code ? `<a class="linkbtn small mesa-orig" ${lienVers(x)}>${F('Voir le lien')}</a>` : ''}
-    ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${x.dernier ? ` · ${mesaDate(x.dernier)}` : ''}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>
+    ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${x.dernier ? ` · ${mesaDate(x.dernier)}` : ''}${nv ? ` <span class="ctr-avn on">${F(nv > 1 ? '{0} nouveaux' : '{0} nouveau', nv)}</span>` : ''}</button>` : ''}</div>
     <div class="mesa-ac"><${ouvre[0]} class="btn small" ${ouvre[1]}>${F('Ouvrir')}</${ouvre[0]}>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code || ''}" data-s="${esc(x.sid || '')}">${F('Effacer')}</button>` : ''}</div></div>`; };
   const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
   // La limite se dit quand elle approche, pas dès la première ligne

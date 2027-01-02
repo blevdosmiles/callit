@@ -439,7 +439,7 @@
     if (CTR.side !== 'recto') return;
     delete CTR.faces.verso; delete RDF.verso;
     // Sans carte dans l'adresse, l'ancienne carte (son nom, sa cote) ne suit pas la nouvelle photo
-    if (!/[?&]carte=/.test(location.hash)) CTR.key = '';
+    if (!/[?&]carte=/.test(ADR.hash)) CTR.key = '';
     try { idbDo('readwrite', st => st.delete('work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
   }
   window.ctrLoad = function (file) { // appelée par app/, annonce-photos.js, reponse-express.js et les applis des stores
@@ -1533,7 +1533,7 @@
   }
   /* ---------- Branchement dans le rendu de #/centrage ---------- */
   // #/analyse et #/analysis sont l'écran du centrage (app.js réécrit l'adresse, mais on ne dépend pas de l'ordre)
-  const route = () => { const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]; return r === 'analyse' || r === 'analysis' ? 'centrage' : r; };
+  const route = () => { const r = ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0]; return r === 'analyse' || r === 'analysis' ? 'centrage' : r; };
   ecran(function () {
     if (DB && route() === 'centrage' && RD.open && RD.src) {
       // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme

@@ -30,7 +30,7 @@ const SYNCHRO = lire('app/synchro.js').replace('catch (e) { if (!discret)', 'cat
 const NETTOYER = bout(REG, 'const SAFE_ID', 'const LANGS');
 function appareil(srv, uid = 'u1', garde = {}) {
   const ls = new Map(Object.entries(garde)), dits = [];
-  const ctx = { Date: FDate, console, JSON, Math, setTimeout: () => 0, clearTimeout: () => {}, dispatchEvent: () => {}, Event: class {}, location: { hash: '#/' }, document: { addEventListener() {}, hidden: false },
+  const ctx = { Date: FDate, console, JSON, Math, setTimeout: () => 0, clearTimeout: () => {}, dispatchEvent: () => {}, Event: class {}, ADR: { hash: '#/' }, document: { addEventListener() {}, hidden: false },
     localStorage: { getItem: k => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => { if (ctx.plein && String(v).length > ctx.plein) throw new Error('quota'); ls.set(k, String(v)); }, removeItem: k => ls.delete(k) },
     toast: x => dits.push(x), sb: { from: k => srv.from(ctx.uid)(k) }, uid };
   ctx.window = ctx; vm.createContext(ctx);
@@ -39,6 +39,8 @@ function appareil(srv, uid = 'u1', garde = {}) {
     const GAMES={pkm:{},mtg:{}}; let GAME='pkm'; const S=load('settings',{}); ${NETTOYER}
     let collection=load('collection',[]), sealedCol=load('sealed',[]), myDecks=load('decks',[]), wish=load('wish',{folders:[{id:'f0',name:'Mes envies'}],items:[]}), follows=load('follows',[]), anyLang=new Set(load('anyLang',[]));
     let me={id:uid}, syncing=false, syncT=null, lastSync=null, deletedIds=load('deletedIds',[]); const markDeleted=(id,kind)=>{deletedIds.push({id,kind,t:Date.now()});save('deletedIds',deletedIds)};
+    let prochesN=0, wishFolder='', lastFolder='f0'; ${lire('app/proches.js').replace("'use strict';", '').replace('function voirProche(id) {', 'function voirProche(id) { return;')}
+    const sansTr=t=>t, saveCol=()=>save('collection',collection), saveSealed=()=>save('sealed',sealedCol), saveWish=()=>save('wish',wish), procheRetirer0=id=>{globalThis.ask=(q,o,f)=>f();procheRetirer(id)};
     const knownKey=k=>!/^inconnu/.test(k), illKey=x=>x.toLowerCase(), render=()=>{}, pl=(n,a,b)=>n+' '+(n>1?b:a), F=(s)=>s;
     window.CallItDessin={suivi:{lire:g=>JSON.parse(localStorage.getItem('dessins-'+g)||'{}'),garder(g,id,d){const o=this.lire(g);if(d)o[id]=d;else delete o[id];try{localStorage.setItem('dessins-'+g,JSON.stringify(o));return true}catch(e){return false}}}};`);
   faire(SYNCHRO);
@@ -80,10 +82,10 @@ const noms = a => a.classeurs().map(x => x.nom).sort().join();
 }
 { // Salle 3D ouverte : elle réécrit sa copie
   const [a, b] = deux(); a.classeur('m1', 'Un'); a.classeur('m2', 'Deux'); await a.sync(); await b.sync();
-  a.ctx.location.hash = '#/salle'; a.faire("salleOuverte('pkm')"); b.classeur('m3', 'Trois'); await b.sync(false); await a.sync();
+  a.ctx.ADR.hash = '#/salle'; a.faire("salleOuverte('pkm')"); b.classeur('m3', 'Trois'); await b.sync(false); await a.sync();
   t('salle ouverte : ses classeurs ne bougent pas', noms(a) === 'Deux,Un', noms(a));
   a.ls.set('callit-salle-3d-appli', JSON.stringify({ mesClasseurs: a.classeurs().filter(x => x.id !== 'm1'), mur: 'vert' })); passe();
-  a.ctx.location.hash = '#/'; a.faire('salleFermee()'); await a.sync(false); await b.sync();
+  a.ctx.ADR.hash = '#/'; a.faire('salleFermee()'); await a.sync(false); await b.sync();
   t('en sortant : le supprimé part partout, celui de l’autre appareil arrive', noms(a) === 'Deux,Trois' && noms(b) === 'Deux,Trois', [noms(a), noms(b)]);
   t('la décoration de la salle n’est pas touchée', JSON.parse(a.ls.get('callit-salle-3d-appli')).mur === 'vert');
 }
@@ -145,5 +147,15 @@ const noms = a => a.classeurs().map(x => x.nom).sort().join();
   b.classeur('m2', 'Deux'); b.poser('favs', { pkm: [{ t: 'dex', v: 2 }] }); const k = b.faire(`restaurerSuivie(${JSON.stringify(f)})`); t('restauré à côté de ce qui était là', k === 2 && noms(b) === 'Deux,Un' && b.doc('sold').length === 1 && b.doc('favs').pkm.length === 2, [k, noms(b)]);
   passe(); a.faire(`{clEcrire('pkm',[]);markDeleted('c:pkm:m1','suivi')}`); await a.sync(false); passe(); a.faire(`restaurerSuivie(${JSON.stringify(f)})`); await a.sync(false); await b.sync(); await a.sync(); t('un classeur supprimé puis restauré reste', noms(a) === 'Deux,Un' && noms(b) === 'Deux,Un', [noms(a), noms(b)]);
   t('un fichier abîmé ne casse rien', b.faire(`restaurerSuivie([null,['c:pkm:../x',{}],['p:favs',[1]],['zz',1],['v:q',{price:'a'}]])`) === 0);
+}
+{ // Les proches (app/proches.js)
+  const [a, b] = deux(); a.faire(`prochesGarder([{id:'qleo',nom:'Léo'}])`); a.carte({ id: 'x1', key: 'k1', pour: 'qleo' }); a.carte({ id: 'x2', key: 'k2' });
+  a.faire(`{const l=[{id:'m1',nom:'Mien',couleur:'#1b1c20',format:'3x3',cartes:['x2']},{id:'m2',nom:'De Léo',couleur:'#1b1c20',format:'3x3',cartes:['x1'],pour:'qleo'}];clEcrire('pkm',l)}`); await a.sync(); await b.sync();
+  t('proche, carte et classeur arrivent à la bonne personne', b.faire('nomProche("qleo")') === 'Léo' && b.faire('colDe("qleo").length') === 1 && b.faire('colMoi().length') === 1 && b.classeurs().find(x => x.id === 'm2').pour === 'qleo' && !b.classeurs().find(x => x.id === 'm1').pour, b.classeurs());
+  t('le classeur d’un proche reste hors de la salle 3D', JSON.parse(b.ls.get('callit-salle-3d-appli')).mesClasseurs.map(x => x.id).join() === 'm1');
+  passe(); a.faire(`wish.items.push({id:'w1',key:'k9',folder:'f0'});save('wish',wish)`); b.faire(`wish.items.push({id:'w2',key:'k9',folder:'f0',pour:'qleo'});save('wish',wish)`); await a.sync(); await b.sync(); await a.sync();
+  t('la même envie pour deux personnes : les deux restent', a.faire('wish.items.length') === 2 && b.faire('wish.items.length') === 2);
+  passe(); b.faire(`prochesGarder([...PROCHES,{id:'qcam',nom:'Camille'}])`); a.faire(`procheRetirer0('qleo')`); await a.sync(); await b.sync(); await a.sync();
+  t('retiré d’un côté, un autre ajouté de l’autre : chacun sa place, les cartes reviennent', [a, b].every(x => x.faire('[...procheIds].join()') === 'qcam' && x.faire('colMoi().length') === 2 && x.classeurs().every(c => !c.pour)), [a.doc('proches'), b.doc('proches'), b.classeurs()]);
 }
 console.log(rates ? `\n${rates} raté(s) sur ${n}` : `\n${n} essais, tout va bien`); process.exit(rates ? 1 : 0);

@@ -36,42 +36,44 @@
   /* ---------- Le propriétaire : panneau « Partager » de Mes envies ---------- */
   const liens = () => load('listes', {}) || {}; // { 'pkm:f1' : { code, cle, h } }, sur cet appareil
   const choix = () => Object.assign({ non: [], figurines: false, peluches: false }, load('listeChoix', {}));
-  const preferes = () => { const f = load('favs', {}); return PKM && Array.isArray(f.pkm) ? f.pkm.filter(x => x && x.t === 'dex').map(x => String(x.v)).slice(0, 12) : []; };
-  const artistes = () => follows.slice(0, 12);
+  // À qui sont ces envies (app/proches.js) : un proche a sa liste et son lien, sans mes Pokémon ni mes artistes préférés, et son prénom n'y est que si je l'écris
+  const deListe = f => (f && f.id !== 'f0' ? deQui(f) : quiVu()), cleNom = qui => 'listeNom' + (qui ? '.' + qui : '');
+  const preferes = qui => { if (qui) return []; const f = load('favs', {}); return PKM && Array.isArray(f.pkm) ? f.pkm.filter(x => x && x.t === 'dex').map(x => String(x.v)).slice(0, 12) : []; };
+  const artistes = qui => (qui ? [] : follows.slice(0, 12));
   let ouvert = false;
   const dossierOuvert = () => wish.folders.find(f => f.id === wishFolder) || null;
-  const cleLien = (f, g = GAME) => g + ':' + (f ? f.id : '');
+  const cleLien = (f, g = GAME, qui = deListe(f)) => g + ':' + (f ? f.id : '') + (qui ? '@' + qui : '');
   const nomme = f => (f && f.id !== 'f0' ? f.name : '');
-  function cases() { // [id, texte, coché] ; au-delà de deux, les Pokémon ou les artistes tiennent dans une seule case
-    const c = choix(), oui = id => !c.non.includes(id), p = preferes(), a = artistes(), l = [];
+  function cases(qui = deListe(dossierOuvert())) { // [id, texte, coché] ; au-delà de deux, les Pokémon ou les artistes tiennent dans une seule case
+    const c = choix(), oui = id => !c.non.includes(id), p = preferes(qui), a = artistes(qui), l = [];
     if (p.length > 2) l.push(['pkm', F('Mes {0} Pokémon', p.length), oui('pkm')]); else p.forEach(d => l.push(['pkm:' + d, speciesName(d), oui('pkm:' + d)]));
     if (a.length > 2) l.push(['art', F('Mes {0} artistes', a.length), oui('art')]); else a.forEach(n => l.push(['art:' + n, n, oui('art:' + n)]));
     if (p.length) l.push(['figurines', F('Figurines'), c.figurines], ['peluches', F('Peluches'), c.peluches]);
     l.push(['protections', F('Protections et rangement'), oui('protections')]);
     return l;
   }
-  function envoi(f, jeu = GAME) { // ce qui part : jamais le reste de la collection
-    const c = choix(), oui = id => !c.non.includes(id), pris = (t, tous) => { const l = tous(); return l.length > 2 ? (oui(t) ? l : []) : l.filter(x => oui(t + ':' + x)); };
-    const pkm = pris('pkm', preferes), art = pris('art', artistes), have = new Set(collection.map(x => x.key)), eues = new Set();
+  function envoi(f, jeu = GAME, qui = deListe(f)) { // ce qui part : jamais le reste de la collection
+    const c = choix(), oui = id => !c.non.includes(id), mes = colDe(qui), pris = (t, tous) => { const l = tous(qui); return l.length > 2 ? (oui(t) ? l : []) : l.filter(x => oui(t + ':' + x)); };
+    const pkm = pris('pkm', preferes), art = pris('art', artistes), have = new Set(mes.map(x => x.key)), eues = new Set();
     for (const d of pkm) for (const x of CallItCompteur.compte(d, have).all) if (have.has(x.c.key)) eues.add(x.c.key);
     for (const n of art) for (const x of cartesArtiste(n)) if (have.has(x.key)) eues.add(x.key);
-    return { nom: load('listeNom', '') || '', dossier: nomme(f), jeu, lang: UI, cartes: S.nameLang || COUNTRY_LANG[S.country] || UI, langues: [...new Set(collection.map(x => x.lang).filter(Boolean))],
-      envies: wish.items.filter(x => (!f || x.folder === f.id) && gameOf(x.key) === jeu).map(x => ({ k: x.key, l: x.lang || '' })), pkm, art, eues: [...eues],
+    return { nom: load(cleNom(qui), '') || '', dossier: nomme(f), jeu, lang: UI, cartes: S.nameLang || COUNTRY_LANG[S.country] || UI, langues: [...new Set(mes.map(x => x.lang).filter(Boolean))],
+      envies: enviesDe(qui).filter(x => (!f || x.folder === f.id) && gameOf(x.key) === jeu).map(x => ({ k: x.key, l: x.lang || '' })), pkm, art, eues: [...eues],
       plus: { figurines: !!c.figurines && pkm.length > 0, peluches: !!c.peluches && pkm.length > 0, protections: oui('protections') } };
   }
   const cartesArtiste = n => { const a = artistIndex().byKey.get(illKey(n)); return a ? CARDS.filter(c => a.idx.has(c.i)) : []; };
-  const bouton = () => (wish.items.some(x => gameOf(x.key) === GAME) ? `<button type="button" class="btn small soft lk-part" data-lk="part" aria-expanded="${ouvert}"${ouvert ? ' style="visibility:hidden"' : ''}>${icon('share', 16)} ${esc(F('Partager'))}</button>` : '');
+  const bouton = () => (enviesVues().some(x => gameOf(x.key) === GAME) ? `<button type="button" class="btn small lk-part" data-lk="part" aria-expanded="${ouvert}"${ouvert ? ' style="visibility:hidden"' : ''}>${icon('share', 16)} ${esc(F('Partager'))}</button>` : '');
   function panneau() {
     if (!ouvert) return '';
-    const f = dossierOuvert(), nom = nomme(f), lien = liens()[cleLien(f)];
-    return `<div class="pad lk-pli"><div class="panel lk-pan"><div class="lk-th"><h2>${esc(nom ? F('Partager « {0} » et aussi…', nom) : F('Partager mes envies et aussi…'))}</h2><button type="button" class="lk-x" data-lk="part" aria-label="${esc(F('Fermer'))}">${CROIX}</button></div>
+    const f = dossierOuvert(), qui = deListe(f), nom = nomme(f), lien = liens()[cleLien(f)];
+    return `<div class="pad lk-pli"><div class="panel lk-pan"><div class="lk-th"><h2>${esc(nom ? F('Partager « {0} » et aussi…', nom) : F(qui ? 'Partager ses envies et aussi…' : 'Partager mes envies et aussi…'))}</h2><button type="button" class="lk-x" data-lk="part" aria-label="${esc(F('Fermer'))}">${CROIX}</button></div>
       <div class="lk-cases">${cases().map(([id, t, on]) => `<button type="button" data-lk="case" data-v="${esc(id)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? COCHE : ''}${esc(t)}</button>`).join('')}</div>
-      <div class="lk-env">${lien ? '' : `<input class="lk-nom" maxlength="24" autocomplete="given-name" value="${esc(load('listeNom', '') || '')}" placeholder="${esc(F('Ton prénom'))}" aria-label="${esc(F('Ton prénom'))}">`}<button type="button" class="btn primary" data-lk="copier">${esc(F('Copier le lien'))}</button><button type="button" class="btn soft" data-lk="envoyer"${lien ? '' : ` aria-label="${esc(F('Envoyer'))}"`}>${icon('share', 16)}${lien ? ' ' + esc(F('Envoyer')) : ''}</button>${lien ? `<button type="button" class="lk-stop" data-lk="stop">${esc(F('Arrêter'))}</button>` : ''}</div></div></div>`;
+      <div class="lk-env">${lien ? '' : `<input class="lk-nom" maxlength="24" autocomplete="given-name" value="${esc(load(cleNom(qui), '') || '')}" placeholder="${esc(F(qui ? 'Prénom' : 'Ton prénom'))}" aria-label="${esc(F(qui ? 'Prénom' : 'Ton prénom'))}">`}<button type="button" class="btn primary" data-lk="copier">${esc(F('Copier le lien'))}</button><button type="button" class="btn soft" data-lk="envoyer"${lien ? '' : ` aria-label="${esc(F('Envoyer'))}"`}>${icon('share', 16)}${lien ? ' ' + esc(F('Envoyer')) : ''}</button>${lien ? `<button type="button" class="lk-stop" data-lk="stop">${esc(F('Arrêter'))}</button>` : ''}</div></div></div>`;
   }
   // Le même lien pour un dossier, mis à jour à chaque envoi
-  async function publier(f, jeu = GAME) {
+  async function publier(f, jeu = GAME, qui = deListe(f)) {
     if (PKM && !CAMEOS) await loadCameos();
-    const k = cleLien(f, jeu), l = liens(), d = envoi(f, jeu), h = JSON.stringify(d);
+    const k = cleLien(f, jeu, qui), l = liens(), d = envoi(f, jeu, qui), h = JSON.stringify(d);
     const appel = (m, u) => fetch(u, { method: m, headers: { 'content-type': 'application/json' }, body: h });
     if (l[k]) {
       if (l[k].h === empreinte(h)) return l[k];
@@ -90,11 +92,12 @@
     clearTimeout(suiteT);
     if (Object.keys(liens()).length) suiteT = setTimeout(async () => {
       for (const k of Object.keys(liens())) {
-        const i = k.indexOf(':'), jeu = k.slice(0, i), id = k.slice(i + 1), f = id ? wish.folders.find(x => x.id === id) : null;
+        const i = k.indexOf(':'), jeu = k.slice(0, i), [id, de = ''] = k.slice(i + 1).split('@'), f = id ? wish.folders.find(x => x.id === id) : null;
         if (jeu !== GAME || !DB) continue; // un autre jeu : ses cartes ne sont pas chargées, ce sera à sa prochaine ouverture
-        if (id && !f) { const l = liens()[k]; fetch(`${API}/${l.code}?cle=${l.cle}`, { method: 'DELETE' }).then(r => { if (r.ok) noter(k, null); }).catch(() => {}); continue; } // dossier supprimé : son lien aussi
-        const d = envoi(f, jeu); if (!d.envies.length && !d.pkm.length && !d.art.length) continue;
-        await publier(f, jeu).catch(() => {});
+        const qui = de && procheIds.has(de) ? de : '', perdu = (id && !f) || qui !== de || (id && id !== 'f0' && deQui(f) !== qui); // dossier supprimé, proche retiré : leur lien aussi
+        if (perdu) { const l = liens()[k]; fetch(`${API}/${l.code}?cle=${l.cle}`, { method: 'DELETE' }).then(r => { if (r.ok) noter(k, null); }).catch(() => {}); continue; }
+        const d = envoi(f, jeu, qui); if (!d.envies.length && !d.pkm.length && !d.art.length) continue;
+        await publier(f, jeu, qui).catch(() => {});
       }
     }, 4000);
   }
@@ -108,7 +111,7 @@
       b.setAttribute('aria-pressed', on); b.className = on ? 'on' : ''; b.innerHTML = (on ? COCHE : '') + esc(t); if (!calmMotion()) b.animate([{ width: l0 + 'px' }, { width: b.offsetWidth + 'px' }], { duration: 200, easing: 'ease-out' });
       return suivre();
     }
-    const f = dossierOuvert(), champ = app.querySelector('.lk-nom'); if (champ) save('listeNom', champ.value.trim().slice(0, 24));
+    const f = dossierOuvert(), champ = app.querySelector('.lk-nom'); if (champ) save(cleNom(deListe(f)), champ.value.trim().slice(0, 24));
     if (quoi === 'stop') return ask(F('Arrêter de partager cette liste ? Le lien ne marchera plus.'), F('Arrêter'), async () => {
       const k = cleLien(f), l = liens()[k]; if (!l) return;
       const r = await fetch(`${API}/${l.code}?cle=${l.cle}`, { method: 'DELETE' }).catch(() => null);
@@ -123,7 +126,7 @@
         catch (e) { const u = await url; try { await navigator.clipboard.writeText(u); } catch (er) { prompt('', u); } }
         await url; copieFaite(b); setTimeout(relire, 2100);
       } else {
-        const u = await url, titre = load('listeNom', '') ? F('La liste de {0}', load('listeNom', '')) : F('Ma liste de cadeaux');
+        const u = await url, de = load(cleNom(deListe(f)), ''), titre = de ? F('La liste de {0}', de) : F(deListe(f) ? 'Sa liste de cadeaux' : 'Ma liste de cadeaux');
         if (navigator.share) await navigator.share({ title: titre, text: titre, url: u }).catch(e => { if (e.name !== 'AbortError') throw e; });
         else { await navigator.clipboard.writeText(u); toast(F('Lien copié')); }
         relire();
@@ -149,13 +152,13 @@
   function arrivees() {
     const neuves = collection.filter(x => !connus.has(x.id)); connus = new Set(collection.map(x => x.id));
     if (!neuves.length || neuves.length > 60) return; // une collection entière importée ou synchronisée : on ne touche à rien
-    const k = new Set(neuves.map(x => x.key)), parties = wish.items.filter(x => k.has(x.key)); if (!parties.length) return;
-    wish.items = wish.items.filter(x => !k.has(x.key)); parties.forEach(x => markDeleted(x.id, 'wish')); save('wish', wish);
+    const cle = x => x.key + '|' + deQui(x), k = new Set(neuves.map(cle)), parties = wish.items.filter(x => k.has(cle(x))); // l'envie de la même personne if (!parties.length) return;
+    wish.items = wish.items.filter(x => !k.has(cle(x))); parties.forEach(x => markDeleted(x.id, 'wish')); save('wish', wish);
     setTimeout(() => toastAction(F(parties.length > 1 ? 'Ajoutées, et retirées de tes envies' : 'Ajoutée, et retirée de tes envies'), F('Rétablir'), () => {
       const ids = new Set(parties.map(x => x.id)); deletedIds = deletedIds.filter(x => !ids.has(x.id)); save('deletedIds', deletedIds);
-      wish.items.push(...parties.filter(x => !wished(x.key))); saveWish(); render(true);
+      wish.items.push(...parties.filter(x => !wished(x.key, deQui(x)))); saveWish(); render(true);
     }, 5000), 60);
-    if (/^#\/envies/.test(location.hash)) render(true);
+    if (/^#\/envies/.test(ADR.hash)) render(true);
   }
 
   /* ---------- La page des proches ---------- */
@@ -279,30 +282,59 @@
     let r = null; try { const p = new URLSearchParams({ p: pays() }); lire.forEach(o => p.append('a', o.m[1] + ':' + o.m[2])); const f = await fetch(SHARE_API + '/api/ebay/livraison?' + p); r = f.ok ? (await f.json()).livraison : null; } catch (e) { /* pas de réseau */ }
     lire.forEach((o, i) => { const a = vraies[i], v = r && r[o.m[2]]; if (a && v) { a.tri = a.port || 0; Object.assign(a, v); } }); if (P.code === code && ici()) bouge(dessiner);
   }
+  // État écrit par le vendeur : lu pour les annonces montrées d'une carte ouverte (un appel à eBay chacune, gardé 6 h par le serveur)
+  async function lireEtats(k, l) {
+    if (!BYKEY.get(k)) return;
+    const code = P.code, brutes = (P.prix.get(clePrix(k)) || { annonces: [] }).annonces, par = {};
+    l.forEach(x => { const m = /^https:\/\/www\.ebay\.([a-z.]{2,6})\/itm\/(\d{9,15})/.exec(x.url), a = m && brutes.find(a => a.url === x.url); if (a && !a.etatLu) { a.etatLu = 1; (par[m[1]] = par[m[1]] || {})[m[2]] = a; } });
+    const lus = await Promise.all(Object.entries(par).map(async ([site, as]) => { // pas de réseau : l'état reste inconnu, la cote reste celle d'une belle carte
+      try { const f = await fetch(SHARE_API + '/api/ebay/etats?' + new URLSearchParams({ ids: Object.keys(as).join(','), m: site })), e = f.ok ? (await f.json()).etats : {}; return Object.keys(as).filter(id => e[id] && OWN_COND_K[e[id]] && (as[id].etat = e[id])).length; } catch (e) { return 0; } }));
+    if (lus.some(n => n) && P.code === code && ici()) bouge(dessiner);
+  }
+  const nomEtat = e => (CONDS.find(x => x[0] === e) || [])[1] || '';
   function detail(k) {
     const v = vendeurs(k), t = v.filter(aTemps), l = (t.length ? t : v).slice(0, 3), r = P.prix.get(clePrix(k)), o = objet(k), moi = P.offres[k] === 'moi', lgs = languesDe(k), d = demande(k, langDe(k)), am = amazon(k);
-    setTimeout(() => lireLivraison(k, l), 0);
+    setTimeout(() => { lireLivraison(k, l); lireEtats(k, l); }, 0);
     const noms = z => (LANG[z] ? tr(LANG[z].name) : z === 'zh' ? tr('Chinois') : z), deja = k => { const m = vendeurs(...k)[0]; return m ? ' ' + prixEn(m.p, m.d) : ''; };
     const lg = lgs.length > 1 ? `<div class="lk-lgs">${lgs.map(z => `<button type="button" class="${z === langDe(k) ? 'on' : ''}" data-lk="lang" data-k="${esc(k)}" data-v="${z}">${esc(noms(z))}<span class="num">${esc(deja([k, z]))}</span></button>`).join('')}</div>` : '';
     const toutes = d ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(d.q)}&LH_BIN=1`) : null;
     return `<div class="lk-det">${o && VENTE[o[1]] ? `<p>${esc(F(VENTE[o[1]]))}</p>` : ''}${lg}<div class="lk-eb"><span>${EBAY_LOGO}</span><b>${esc(F('Achat immédiat'))}</b><span class="small">${esc(F('Sans compte sous {0}', siteEbay() === 'co.uk' ? '£1,000' : prixEn(1000, 'EUR')))}</span></div>
-      ${l.map(x => { const u = ebayLink(x.url); return `<a class="lk-an" href="${esc(u.url)}" ${ebayRel(u)} data-lk="vendeur" data-k="${esc(k)}" data-u="${esc(x.u)}"><span><b>${esc(x.u)}</b><span>${esc([ebayAvis(x.av), x.port ? F('port {0}', prixEn(x.port, x.d)) : x.port === 0 ? F('port offert') : x.non ? F('ne livre pas ce pays') : x.lue ? F('port à voir sur eBay') : ''].filter(Boolean).join(' · '))}</span>${x.a2 ? camion(entreDates(x), x.a1 && dateC(x.a1) !== dateC(x.a2) ? F('Chez toi : {0} au {1}', dateC(x.a1), dateC(x.a2)) : F('Chez toi le {0} au plus tard', dateC(x.a2))) : enJours(x)}${x.of ? `<span class="lk-of">${esc(F('Offre possible'))}</span>` : ''}</span><b class="num">${esc(prixEn(x.p, x.d))}</b><span class="lk-go${moi ? ' v' : ''}">${esc(F(moi ? 'Acheter' : 'Voir'))} ↗</span></a>`; }).join('') || `<div class="lk-rien">${esc(F(P.prix.has(clePrix(k)) ? (r ? 'Aucun vendeur bien noté en ce moment.' : 'Les annonces ne se chargent pas. Réessaie dans une minute.') : 'Recherche des annonces…'))}</div>`}
+      ${l.map(x => { const u = ebayLink(x.url); return `<a class="lk-an" href="${esc(u.url)}" ${ebayRel(u)} data-lk="vendeur" data-k="${esc(k)}" data-u="${esc(x.u)}"><span><b>${esc(x.u)}</b><span>${esc([ebayAvis(x.av), x.port ? F('port {0}', prixEn(x.port, x.d)) : x.port === 0 ? F('port offert') : x.non ? F('ne livre pas ce pays') : x.lue ? F('port à voir sur eBay') : ''].filter(Boolean).join(' · '))}</span>${x.a2 ? camion(entreDates(x), x.a1 && dateC(x.a1) !== dateC(x.a2) ? F('Chez toi : {0} au {1}', dateC(x.a1), dateC(x.a2)) : F('Chez toi le {0} au plus tard', dateC(x.a2))) : enJours(x)}${x.etat || x.of ? `<span class="lk-of">${esc([nomEtat(x.etat), x.of ? F('Offre possible') : ''].filter(Boolean).join(' · '))}</span>` : ''}</span><b class="num">${esc(prixEn(x.p, x.d))}</b><span class="lk-go${moi ? ' v' : ''}">${esc(F(moi ? 'Acheter' : 'Voir'))} ↗</span></a>`; }).join('') || `<div class="lk-rien">${esc(F(P.prix.has(clePrix(k)) ? (r ? 'Aucun vendeur bien noté en ce moment.' : 'Les annonces ne se chargent pas. Réessaie dans une minute.') : 'Recherche des annonces…'))}</div>`}
       ${l.some(x => x.of) ? `<p class="lk-sec">${esc(F('Faire une offre demande un compte eBay.'))}</p>` : ''}<div class="lk-tt">${toutes ? `<a href="${esc(toutes.url)}" ${ebayRel(toutes)}>${esc(F('Toutes les annonces'))} ↗</a>` : ''}${am ? `<a href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>` : ''}</div></div>`;
   }
   // La cote (toutes langues ; celle de la version japonaise si on la regarde), pour juger le prix du vendeur
-  const cote = k => { const c = BYKEY.get(k), x = scelle(k), v = c ? price((langDe(k) === 'ja' && versionJa(c)) || c) : x ? sPrice(x) : null; return v ? eur(v) : ''; };
+  const carteDe = k => { const c = BYKEY.get(k); return c ? (langDe(k) === 'ja' && versionJa(c)) || c : null; };
+  const coteDeK = k => { const c = carteDe(k), x = c ? null : scelle(k); return (c ? price(c) : x ? sPrice(x) : null) || 0; };
+  // Une carte moins belle vaut moins : la cote suit l'état de l'annonce la moins chère, dès qu'il est lu (même règle que Ma collection)
+  const etatMoins = k => { const m = carteDe(k) && meilleur(k); return m && m.etat && OWN_COND_K[m.etat] < 1 ? m.etat : ''; };
+  const coteEtat = k => coteDeK(k) * (OWN_COND_K[etatMoins(k)] || 1);
+  const cote = k => { const v = coteEtat(k); return v ? eur(v) : ''; };
+  // Prévenir un proche qui ne connaît pas les prix (02/01/2027, son idée) : « Cher » quand l'annonce la moins chère, port compris, demande au moins
+  // le double de la cote et 20 € de plus ; sinon « En hausse » quand la cote a pris 30 % en un mois et que l'annonce n'est pas en dessous. Rien si la cote est peu sûre.
+  function alerte(k) {
+    const c = carteDe(k), v = coteEtat(k), m = v && meilleur(k); if (!m || P.offres[k] || (c && PKM && (quote(c) || {}).conf === 0)) return null;
+    const u = toUser(v), h = c ? evolSur(c) : null;
+    if (m.e >= 2 * u && m.e - u >= 20) return { cher: 1, t: F('Cher'), d: F('{0} % plus cher', Math.round((m.e / u - 1) * 100)) };
+    return h >= .3 && v >= 10 && m.e >= u ? { t: F('En hausse'), d: F('{0} sur 30 jours', `+${Math.round(h * 100)} %`) } : null;
+  }
   function ligne(k, cam) {
-    const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = k === 'objet:etb', m = !o && limite() && meilleur(k);
+    const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = k === 'objet:etb', m = !o && limite() && meilleur(k), al = (on || !c) && alerte(k), et = on && etatMoins(k), co = (on || al) && cote(k) ? F('Cote {0}', cote(k)) : '';
     const etq = pris || o ? `<span class="lk-ok">${icon('check', 16)}${esc(pris ? par(k) : F(o === 'achete' ? 'Acheté' : 'Tu l’offres'))}</span>` : prixTxt(k);
-    return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}${on && cote(k) ? ' · ' + esc(F('Cote {0}', cote(k))) : ''}</span>${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
+    return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}${co && !al && !et ? ' · ' + esc(co) : ''}</span>${et ? `<span class="lk-sb">${esc(nomEtat(et) + ' · ' + co)}</span>` : ''}${al ? `<span class="lk-sb${al.cher ? ' lk-al' : ''}">${et ? '' : esc(co) + ' · '}${esc(al.d)}</span>` : ''}${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
+  }
+  // Une carte à offrir, en image : la même vignette dans « Choisi par Lucas » et « Lucas collectionne » ; touchée, elle s'ouvre sur toute la largeur.
+  // gd : les cartes gardées, avec leur cœur (« Lucas collectionne » seulement)
+  function tuile(x, gd) {
+    const k = x.c.key, o = P.offres[k], al = alerte(k);
+    return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<div class="lk-tu${o === 'pris' ? ' pris' : ''}" data-b="${esc(k)}"><button type="button" class="lk-tb" ${o === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${al ? `<span class="lk-cam lk-alc${al.cher ? ' ko' : ''}">${esc(al.t)}</span>` : x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${o ? `<span class="lk-ok">${esc(o === 'pris' ? par(k) : F('Tu l’offres'))}</span>` : prixTuile(k)}</span></button>${o || !gd ? '' : `<button type="button" class="lk-gd" data-lk="garder" data-k="${esc(k)}" aria-pressed="${gd.has(k)}" aria-label="${esc(F('Garder cette carte'))}">${icon('heart', 16)}</button>`}</div>`;
   }
   const PLIS = [['cher', 'Au-dessus de ton budget'], ['tard', ''], ['rien', 'Pas d’annonce en ce moment']];
   const ENVIES = () => P.d.envies.map(x => x.k).filter(k => BYKEY.has(k) || scelle(k)), OBJETS = () => (P.d.plus.protections && PKM ? ['objet:etb', 'objet:boite', 'objet:coffre'] : []);
   function blocEnvies() {
     const tous = [...ENVIES(), ...OBJETS()], par = { cher: [], tard: [], rien: [] }, vus = []; for (const k of tous) { const p = place(k); if (p) par[p].push(k); else vus.push(k); }
-    const partis = Object.keys(P.offres).filter(k => P.offres[k] !== 'pris' && BYKEY.has(k) && P.d.eues.includes(k));
+    const cartes = vus.filter(k => BYKEY.has(k)), partis = Object.keys(P.offres).filter(k => P.offres[k] !== 'pris' && BYKEY.has(k) && P.d.eues.includes(k));
     const plis = PLIS.filter(([p]) => par[p].length).map(([p, t]) => `<button type="button" class="lk-pl" data-b="pli:${p}" data-lk="pli" data-v="${p}" aria-expanded="${P.plis.has(p)}"><span>${esc(p === 'tard' ? (limite() ? F('Arrive après le {0}', dateC(P.date + 'T12:00')) : F('Arrivent trop tard')) : F(t))}</span><span class="num">${par[p].length}</span>${CHEVRON}</button>${P.plis.has(p) ? par[p].map(k => ligne(k)).join('') : ''}`).join('');
-    return vus.length || plis ? `<div class="panel lk-pan2" data-b="envies"><h2>${esc(nomDe() ? F('Choisi par {0}', nomDe()) : F('Ses envies'))}</h2>${partis.map(k => `<div class="lk-it lk-deja" data-b="deja:${esc(k)}">${esc(F('{0} : déjà dans sa collection', titre(k)))}</div>`).join('')}${vus.map(k => ligne(k)).join('')}${plis}</div>` : '';
+    return vus.length || plis ? `<div class="panel lk-pan2" data-b="envies"><h2>${esc(nomDe() ? sansTr(F('Choisi par {0}', nomDe())) : F('Ses envies'))}</h2>${partis.map(k => `<div class="lk-it lk-deja" data-b="deja:${esc(k)}">${esc(F('{0} : déjà dans sa collection', titre(k)))}</div>`).join('')}${cartes.length ? `<div class="lk-gr">${cartes.map(k => tuile({ c: BYKEY.get(k) })).join('')}</div>` : ''}${vus.filter(k => !BYKEY.has(k)).map(k => ligne(k)).join('')}${plis}</div>` : '';
   }
 
   // « Lucas collectionne » : les cartes qui manquent d'un Pokémon préféré ou d'un artiste suivi, les plus proches du budget d'abord
@@ -385,12 +417,11 @@
     // Une carte déjà montrée garde sa place : seules les autres se retournent
     const avant = P.places.slice(0, vues.length), reste = vues.filter(x => !avant.includes(x.c.key));
     const rangees = vues.map((_, i) => vues.find(x => x.c.key === avant[i]) || reste.shift()); vues.splice(0, vues.length, ...rangees); P.places = vues.map(x => x.c.key);
-    const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), tuile = (x, i) => { const k = x.c.key;
-      return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<div class="lk-tu${P.offres[k] === 'pris' ? ' pris' : ''}" data-b="${esc(k)}"><button type="button" class="lk-tb" ${P.offres[k] === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${P.offres[k] ? `<span class="lk-ok">${esc(P.offres[k] === 'pris' ? par(k) : F('Tu l’offres'))}</span>` : prixTuile(k)}</span></button>${P.offres[k] ? '' : `<button type="button" class="lk-gd" data-lk="garder" data-k="${esc(k)}" aria-pressed="${gd.has(k)}" aria-label="${esc(F('Garder cette carte'))}">${icon('heart', 16)}</button>`}</div>`; }, gd = new Set(gardees());
+    const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), gd = new Set(gardees()), uneTuile = x => tuile(x, gd);
     const objs = t.d ? [P.d.plus.figurines && 'objet:funko:' + t.d, P.d.plus.peluches && 'objet:peluche:' + t.d].filter(Boolean) : []; lirePrix(objs.map(k => [k, '']));
-    return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? F('{0} collectionne', nomDe()) : F('Aussi dans sa collection'))}</h2><span>${esc(F('Des idées selon ton budget'))}</span></span></div>
+    return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? sansTr(F('{0} collectionne', nomDe())) : F('Aussi dans sa collection'))}</h2></span></div>
       ${T.length > 1 ? `<div class="lk-cho">${T.map((x, i) => `<button type="button" data-lk="theme" data-v="${i}" class="${x === t ? 'on' : ''}" aria-pressed="${x === t}">${esc(x.nom)}</button>`).join('')}</div>` : `<div class="lk-cho"><b>${esc(t.nom)}</b></div>`}
-      <div class="lk-gr">${vues.map(tuile).join('')}</div>${restent ? `<div class="lk-suite"><button type="button" class="btn small soft" data-lk="autres">${RECHARGER}${esc(F('D’autres cartes'))}</button><button type="button" class="lk-plus" data-lk="plus">${esc(F('Voir plus'))}</button></div>` : ''}
+      <div class="lk-gr">${vues.map(uneTuile).join('')}</div>${restent ? `<div class="lk-suite"><button type="button" class="btn small soft" data-lk="autres">${RECHARGER}${esc(F('D’autres cartes'))}</button><button type="button" class="lk-plus" data-lk="plus">${esc(F('Voir plus'))}</button></div>` : ''}
       ${objs.filter(k => !place(k)).map(k => ligne(k)).join('')}${blocLots(t)}</div>`;
   }
 
@@ -416,7 +447,7 @@
     if (ici()) bouge(dessiner);
   }
 
-  const reglages = () => `<div class="panel lk-qq" data-b="reglages"><b class="t">${esc(F('C’est pour quand ?'))}</b><div class="lk-ch">${[['jour', F('Aujourd’hui')], ['demain', F('Demain')], ['date', P.quand === 'date' && P.date ? dateC(P.date + 'T12:00') : F('Une date')], ['calme', F('Pas pressé')]].map(([v, t]) => `<button type="button" data-lk="quand" data-v="${v}" class="${P.quand === v ? 'on' : ''}" aria-pressed="${P.quand === v}">${esc(t)}</button>`).join('')}<input type="date" class="lk-date" tabindex="-1" aria-label="${esc(F('Une date'))}" min="${jour(Date.now() + 864e5)}" value="${esc(P.date)}"></div>
+  const reglages = () => `<div class="panel lk-qq" data-b="reglages"><div class="lk-ch" role="group" aria-label="${esc(F('C’est pour quand ?'))}">${[['jour', F('Aujourd’hui')], ['demain', F('Demain')], ['date', P.quand === 'date' && P.date ? dateC(P.date + 'T12:00') : F('Une date')], ['calme', F('Pas pressé')]].map(([v, t]) => `<button type="button" data-lk="quand" data-v="${v}" class="${P.quand === v ? 'on' : ''}" aria-pressed="${P.quand === v}">${esc(t)}</button>`).join('')}<input type="date" class="lk-date" tabindex="-1" aria-label="${esc(F('Une date'))}" min="${jour(Date.now() + 864e5)}" value="${esc(P.date)}"></div>
     <label class="lk-bu"><span>${esc(F('Mon budget'))}</span><input type="range" min="0" max="${PALIERS.length - 1}" step="0.01" value="${P.budget}" aria-valuetext="${esc(budgetTxt())}" style="--v:${P.budget / (PALIERS.length - 1) * 100}%"><b class="num">${esc(budgetTxt())}</b></label></div>`;
   const budgetTxt = () => (budget() === Infinity ? F('Sans limite') : prixEn(budget(), userCur()));
 
@@ -424,11 +455,10 @@
     if (P.etat === 'perdue' || !P.code) return `<div class="lk-haut">${logo(22)}</div>${videRiche({ titre: esc(F('Cette liste n’est plus partagée')), texte: esc(F('Demande un nouveau lien à la personne qui te l’a envoyé.')), actions: [['#/', esc(F('Découvrir CallIt!')), true]] })}`;
     if (P.etat === 'panne') return `<div class="lk-haut">${logo(22)}</div><div class="loading"><div class="sub">${esc(F('La liste ne se charge pas. Vérifie ta connexion.'))}</div><button class="btn" data-act="reload">${esc(F('Recharger'))}</button></div>`;
     if (!P.d) return `<div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px"></span></div><div class="sub">${esc(F('Chargement de la liste…'))}</div></div>`;
-    const n = ENVIES().length + OBJETS().length;
     lirePrix(P.quand === 'jour' ? [] : (P.quand === 'demain' ? [] : [...ENVIES(), ...OBJETS()]).map(k => [k, langDe(k)]));
     if (P.ouv) lirePrix(languesDe(P.ouv).map(l => [P.ouv, l]));
     const mag = blocMagasin(), env = blocEnvies(), col = blocCollection(), avant = P.quand !== 'date';
-    return `<div class="lk-page"><div class="lk-haut">${logo(22)}</div><div class="lk-tit" data-b="titre"><h1 class="title">${esc(nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux'))}</h1><div class="sub">${esc([P.d.dossier, n ? F(n > 1 ? '{0} idées' : '{0} idée', n) : ''].filter(Boolean).join(' · '))}</div></div>
+    return `<div class="lk-page"><div class="lk-haut">${logo(22)}</div><div class="lk-tit" data-b="titre"><h1 class="title">${esc(nomDe() ? sansTr(F('La liste de {0}', nomDe())) : F('Liste de cadeaux'))}</h1>${P.d.dossier ? `<div class="sub" data-noi18n>${esc(P.d.dossier)}</div>` : ''}</div>
       ${P.d.sienne ? `<div class="lk-sienne" data-b="sienne">${esc(F('C’est ta liste, vue par tes proches. Ce qui est réservé ne s’affiche pas chez toi.'))}</div>` : ''}${reglages()}${avant ? mag + env + col : env + mag + col}
       <div class="lk-pied">${esc(F('eBay et Amazon : liens partenaires. Port en plus.'))} ${esc(F('Cote d’après Cardmarket.'))} ${F('En tant que Partenaire Amazon, {0} réalise un bénéfice sur les achats remplissant les conditions requises.', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}${col && P.d.pkm.length ? ` ${esc(F('Caméos :'))} <a href="${esc((CAMEOS && CAMEOS.url) || 'https://docs.google.com/spreadsheets/d/18nIkOgqQrHZTz0TrH_gL1e1nL1RcHiCmPF5finAjToY/htmlview')}" target="_blank" rel="noopener">RotomAmiti ↗</a>` : ''}</div></div>`;
   }
@@ -491,8 +521,8 @@
   let tourFin = Promise.resolve(), tourN = 0;
   function tourner(a, b, vu) {
     const run = ++tourN, finis = [];
-    const grille = app.querySelector('.lk-tu') && app.querySelector('.lk-tu').parentElement; if (!grille) return; if (getComputedStyle(grille).position === 'static') grille.style.position = 'relative';
-    const tuiles = m => [...m].filter(([, x]) => x.el.matches('.lk-tu')), vieilles = tuiles(a);
+    const grille = app.querySelector('.lk-cc .lk-gr'); if (!grille) return; if (getComputedStyle(grille).position === 'static') grille.style.position = 'relative';
+    const tuiles = m => [...m].filter(([, x]) => x.el.matches('.lk-tu') && x.pere === 'collection'), vieilles = tuiles(a);
     tuiles(b).forEach(([k, n], i) => {
       const v = vieilles[i]; if (a.has(k) || !v || b.has(v[0]) || !vu(n.r)) return;
       const g = v[1].el, im = n.el.querySelector('img'), T = 210;
@@ -586,7 +616,7 @@
   let budgetT = 0, budgetR = 0;
   const budgetPose = () => { clearTimeout(budgetT); if (!P.glisse) return; P.glisse = false; P.montre = 6; P.pas = {}; if (ici()) bouge(dessiner); };
   document.addEventListener('input', e => {
-    const i = e.target; if (!i.matches) return; if (i.matches('.lk-nom')) return save('listeNom', i.value.trim().slice(0, 24)); // gardé au fil de la frappe : la page peut se redessiner
+    const i = e.target; if (!i.matches) return; if (i.matches('.lk-nom')) return save(cleNom(deListe(dossierOuvert())), i.value.trim().slice(0, 24)); // gardé au fil de la frappe : la page peut se redessiner
     if (!ici()) return;
     if (i.matches('.lk-bu input')) {
       const b = Math.round(i.value); i.style.setProperty('--v', i.value / (PALIERS.length - 1) * 100 + '%');
@@ -611,6 +641,6 @@
   // 29/12/2026 : ce nom-là, pas « CallItListe » : Mes cartes, la recherche et quatre autres écrans y rangent déjà leur liste de cartes
   // (carte-suivante.js). L'un effaçait l'autre, et « Mes envies » ne s'ouvrait plus en venant de « Mes cartes » (LC.bouton is not a function).
   window.CallItListeEnvies = { bouton, panneau, arrivees, suivre }; // les deux derniers : syncSoon (app/compte.js)
-  if (DB && (ici() || /^#\/envies/.test(location.hash))) render();
+  if (DB && (ici() || /^#\/envies/.test(ADR.hash))) render();
   setTimeout(suivre, 8000);
 })();

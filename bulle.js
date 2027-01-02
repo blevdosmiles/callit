@@ -14,7 +14,7 @@
   const saveB = () => save('bulle', B), pctB = () => CallItMax.pct(); // le même pourcentage que partout (mon-max.js)
   const st = { q: '', key: null, lang: null, results: [], cfg: false, promo: false };
   window.addEventListener('callit:jeu', () => { Object.assign(st, { q: '', key: null, lang: null, results: [] }); }); // changement de jeu
-  const isBulle = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'bulle';
+  const isBulle = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'bulle';
   const nat = (f, ...a) => { try { if (N && typeof N[f] === 'function') N[f](...a); } catch (e) {} };
   // Appli Android 0.9 et plus : la bulle peut prendre une image de l'écran (partage d'écran accordé par l'utilisateur)
   const peutCapturer = () => { try { return !!(N && typeof N.capturer === 'function' && N.peutCapturer()); } catch (e) { return false; } };
@@ -177,15 +177,20 @@
       win.requestAnimationFrame(tic);
     }));
   }
-  // Prix par état (non gradée) : annonces eBay quand il y en a 3 au moins, sinon notre estimation
+  /* Prix par état (non gradée) : une seule source pour toute la rangée (02/01/2027). « NM 84 € » venait des annonces eBay, « EX ≈27 € » de la
+     cote : ensemble, ils ne voulaient rien dire. Tout vient de la cote ; les annonces eBay (3 au moins par état) seulement si la carte n'en a pas. */
   function prixEtats(c, l, d) {
-    const A = API(), cur = d && d.devise;
-    return LV_CONDS.map(k => {
+    const A = API(), cur = d && d.devise, cote = LV_CONDS.map(k => { const x = A.estimer(c, { cond: k, lang: l }); return { k, v: x ? x.mid : null, est: true }; });
+    return cote.some(x => x.v != null) ? cote : LV_CONDS.map(k => {
       const e = d && d.etats && d.etats[k], v = e && e.n >= 3 && cur ? enEur(e.med, cur) : null;
       if (v != null) return { k, v, n: e.n };
-      const x = A.estimer(c, { cond: k, lang: l });
-      return { k, v: x ? x.mid : null, est: true };
+      return { k, v: null, est: true };
     });
+  }
+  // Sous les prix : combien d'annonces eBay et, non gradée, le prix du milieu (un prix demandé, pas une vente)
+  function srcEbay(d0, d, soc) {
+    const b = d && !soc && d.brutes, nb = d ? (soc ? Object.values((d.notes || {})[soc] || {}).reduce((a, x) => a + x.n, 0) : (b || {}).n || 0) : null, v = b && b.n >= 3 && b.med && d.devise ? enEur(b.med, d.devise) : null;
+    return `<span class="bl-src-t">${d0 === 'attente' ? esc(tr('Annonces eBay…')) : !nb ? esc(tr('Pas d’annonce eBay : notre estimation')) : v ? F('{0} annonces eBay, vers {1}', nb, `<b class="num">${eur(v)}</b>`) : F(nb > 1 ? '{0} annonces eBay' : '{0} annonce eBay', nb)}</span>`;
   }
   function prixNotes(d, soc) {
     soc = soc || lv.soc;
@@ -226,13 +231,12 @@
       : lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>`
       : lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : '';
     const langBtn = `<button type="button" class="bl-pill" data-b="langp">${FLAG[l] || ''} ${esc(nomL(l).length > 11 ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
-    const nb = d ? (lv.grad ? Object.values((d.notes || {})[lv.soc] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
-    const src = `<span class="bl-src-t">${d0 === 'attente' ? tr('Annonces eBay…') : nb ? F(nb > 1 ? '{0} annonces eBay' : '{0} annonce eBay', nb) : tr('Pas d’annonce eBay : notre estimation')}</span>`;
+    const src = srcEbay(d0, d, lv.grad ? lv.soc : '');
     const segB = (on, v, t) => `<button type="button" class="${on ? 'on' : ''}" data-b="grad" data-v="${v}" data-t="${tr(t)}">${tr(t)}</button>`;
     const seg = `<span class="bl-seg">${segB(!lv.grad, 0, 'Non gradée')}${segB(lv.grad, 1, 'Gradée')}</span>`;
     const cells = lv.grad
       ? prixNotes(d).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${p.n0 === lv.note ? ' vu' : ''}" data-b="note" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F(p.n > 1 ? '{0} ann.' : '{0} ann.', p.n) : tr('aucune')}</span></button>`).join('')
-      : prixEtats(c, l, d).map(p => `<span class="bl-lv-p${p.est ? ' est' : ''}"><i class="bl-cnd" style="--c:${COND_COL[p.k]};--t:${COND_TXT[p.k] || '#fff'}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? tr('estimé') : F('{0} ann.', p.n)}</span></span>`).join('');
+      : prixEtats(c, l, d).map(p => `<span class="bl-lv-p${p.est ? ' est' : ''}"><i class="bl-cnd" style="--c:${COND_COL[p.k]};--t:${COND_TXT[p.k] || '#fff'}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b>${p.est ? '' : `<span class="n">${F('{0} ann.', p.n)}</span>`}</span>`).join('');
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (lv.grad ? ' ' + lv.soc + ' ' + lv.note : ''))}&LH_BIN=1`);
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, [l], 'NM') : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
     const liens = boutonsAchat(eb, cm, lv.grad ? '' : filtreH(l, 'NM'), true);
@@ -262,7 +266,7 @@
   }
   // Partagé avec le Mode Live (live.js) : mêmes prix eBay par état, même courbe, mêmes boutons, même feu d'artifice
   window.CallItPrix = {
-    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS,
+    annonces: annoncesEbay, prixEtats, srcEbay, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS,
     quandPret(f) { EBW.add(f); },
   };
   function ajouterCollection() {
@@ -270,7 +274,7 @@
     const l = langDe(c), inp = app.querySelector('#blpaye'), p = inp && inp.value !== '' ? +inp.value : null;
     const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: l, cond: lv.grad ? 'NM' : (lv.euCond || 'NM'), rev: false,
       grader: lv.grad ? lv.soc : '', grade: lv.grad ? String(lv.note) : '', val: null, qty: 1, paid: p != null && p >= 0 ? p : null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' };
-    collection.push(rec); saveCol(); if (typeof recordHistory === 'function') recordHistory();
+    collection.push(aQui(rec)); saveCol(); if (typeof recordHistory === 'function') recordHistory();
     return true;
   }
   // Feu d'artifice (1,4 s, couleurs CallIt! et des états) ; rien si l'appareil demande moins d'animations
@@ -471,7 +475,7 @@
     else if (a === 'note' || a === 'eunote') { lv.note = +v; draw(); }
     else if (a === 'eucond') { lv.euCond = v; draw(); }
     else if (a === 'lvstop') liveOn(false);
-    else if (a === 'fiche' && (lv.etat !== 'off' ? lv.key : st.key)) { const h = '#/carte/' + encodeURIComponent(lv.etat !== 'off' ? lv.key : st.key); if (N) nat('ouvrirAppli', h); else location.hash = h; }
+    else if (a === 'fiche' && (lv.etat !== 'off' ? lv.key : st.key)) { const h = '#/carte/' + encodeURIComponent(lv.etat !== 'off' ? lv.key : st.key); if (N) nat('ouvrirAppli', h); else ADR.hash = h; }
   });
   // Appelé par l'appli quand on rouvre la bulle : le curseur revient dans la recherche, texte sélectionné
   window.CallItBulle = {

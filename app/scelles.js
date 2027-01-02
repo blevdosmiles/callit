@@ -7,14 +7,14 @@ let sealedCol = cleanList(load('sealed', []), 'sealed'); // [{id, pid, lang, qty
 const saveSealed = () => { save('sealed', sealedCol); syncSoon(); };
 // Tous les produits scellés de la base sont Pokémon : ils ne comptent que dans cette collection
 // (avant le 24/12/2026, une collection One Piece sans aucune carte valait le prix des scellés Pokémon)
-const mesScelles = () => (PKM ? sealedCol : []);
+const mesScelles = () => (PKM ? scellesVus() : []);
 const CAT_FR = { 'Pokémon Booster': 'Boosters', 'Pokémon Display': 'Displays', 'Pokémon Elite Trainer Boxes': 'ETB', 'Pokémon Box Set': 'Coffrets', 'Pokémon Tins': 'Tins', 'Pokémon Blisters': 'Blisters', 'Pokémon Theme Decks': 'Decks', 'Pokémon Trainer Kits': 'Kits dresseur', 'Pokémon Lot': 'Lots', 'PCG Set': 'Sets complets' };
 const SEAL_ASIA = /\b(japanese|jp|chinese|korean|thai|indonesian|simplified|traditional)\b|^(cs|csv|cbb)\d|^cs[a-z\d.]*c\b|^gem pack\b/i;
 /* Coffrets et boîtes vendus avec une figurine (25/12/2026). Cardmarket les range dans les coffrets, sous un nom anglais qui ne le dit
    pas toujours : ces sept-là sont des « Figure Collection » chez l'éditeur (catalogue anglais relu le 25/12/2026). */
 const SEAL_FIG_IDS = new Set([296837, 311201, 311202, 361535, 393967, 393987, 899777]), estFigurine = (id, name) => SEAL_FIG_IDS.has(id) || /\bfigures?\b/i.test(name);
 const MOT_FIG = /^(figur\w*|statuin\w*|statuett\w*)$/; // le mot tapé, dans les cinq langues
-const pageScelles = (h = location.hash) => /^#\/(recherche\?(.*&)?t=scelles|scelle\/)/.test(h);
+const pageScelles = (h = ADR.hash) => /^#\/(recherche\?(.*&)?t=scelles|scelle\/)/.test(h);
 const scellesPrets = () => !!(SEALED && BOITES);
 function loadSealed() {
   if (window.CallItScellesHaut) CallItScellesHaut.charge(); // le bloc du haut arrive avec les produits, pas après
@@ -27,7 +27,7 @@ function loadSealed() {
         hay: norm(name + ' ' + (CAT_FR[cat] || '')) };
     });
     // vente : ce qu'on propose. Jamais un booster à l'unité (25/12/2026 : on peut le peser avant de le vendre) ; items les garde pour ceux qui en possèdent
-    SEALED = { generated: (pp && pp.guide) || j.generated, items, vente: items.filter(x => x.catFr !== 'Boosters'), byId: new Map(items.map(x => [x.id, x])) }; if (pageScelles() ? BOITES : !/^#\/(recherche|live)\b/.test(location.hash)) render(); // avec leurs photos (sinon loadBoites le fera) ; préparés d'avance sur l'écran des cartes ou dans le Live : rien à redessiner
+    SEALED = { generated: (pp && pp.guide) || j.generated, items, vente: items.filter(x => x.catFr !== 'Boosters'), byId: new Map(items.map(x => [x.id, x])) }; if (pageScelles() ? BOITES : !/^#\/(recherche|live)\b/.test(ADR.hash)) render(); // avec leurs photos (sinon loadBoites le fera) ; préparés d'avance sur l'écran des cartes ou dans le Live : rien à redessiner
   }).catch(() => { sealedLoading = null; toast('Impossible de charger les produits scellés'); });
   return sealedLoading;
 }
@@ -226,7 +226,7 @@ function sealedResults(params, type = '') {
     list = `<div class="list">${res.slice(0, sealedShown).map(x => sealedRow(x)).join('')}</div>
   ${res.length > sealedShown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="smore">${voirPlus(res.length - sealedShown, res.length)}</button></div>` : ''}`;
   }
-  window.CallItListeScelles = { page: location.hash, ids: () => ordre().map(x => x.id) };
+  window.CallItListeScelles = { page: ADR.hash, ids: () => ordre().map(x => x.id) };
   // Mosaïque (idée du 11/12/2026) : quand on arrive sur les Scellés, toutes les ETB qui ont une vraie photo, de la plus récente à la
   // plus ancienne, sur deux rangées qui défilent. Toucher une boîte ouvre sa fiche. Un type choisi montre ses propres photos (25/12/2026) :
   // la mosaïque disparaissait et la liste montait de 211 px. Trop peu de photos (sets complets, lots) : les ETB restent.
@@ -262,7 +262,7 @@ function viewSealed(id) {
   if (!SEALED || !BOITES) { loadSealed(); loadBoites(); return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">Chargement…</div></div>${tabs('')}`; }
   const x = SEALED.byId.get(+id);
   if (!x) return `<div class="top">${backBtn()}</div>${impasse('Ce produit n’existe plus dans le catalogue.', [['#/recherche?t=scelles', 'Voir les scellés']])}${tabs('')}`;
-  const mine = sealedCol.filter(it => it.pid === x.id), possibles = sealedLangs(x), vis = possibles.filter(l => !excluded().has(l));
+  const mine = scellesVus().filter(it => it.pid === x.id), possibles = sealedLangs(x), vis = possibles.filter(l => !excluded().has(l));
   // Ma langue d'office, puis l'anglais (le japonais pour un produit asiatique), puis les autres : cet ordre ne bouge pas quand on en touche une
   const dabord = possibles.includes(S.nameLang) ? S.nameLang : sealedLangDite(x) || vis[0] || possibles[0];
   const langs = [...new Set([dabord, x.asia ? 'ja' : 'en', ...possibles])].filter(l => possibles.includes(l)), lang = sealedLang.id === x.id && langs.includes(sealedLang.l) ? sealedLang.l : dabord;
@@ -280,7 +280,7 @@ function viewSealed(id) {
   <div class="pad"><div class="panel stack" style="gap:6px" id="hist" data-cm="${x.id}" data-key=""><div class="small">Chargement de l’historique…</div></div></div>
   ${OA ? `<div class="sect"><h2 class="h2 oa-titre">Où l’acheter</h2></div>
   <div class="pad">${OA.bloc(x, lang, langs)}</div>` : ''}
-  ${mine.length ? `<div class="sect"><h2 class="h2">Dans ma collection</h2></div><div class="list">${mine.map(it => `<div class="line"><span class="mid"><b>${esc(LANG[it.lang] ? LANG[it.lang].name : it.lang)} · ${it.qty || 1} ×</b><span>payé ${it.paid != null ? money(it.paid, it.cur) : '—'}${it.date ? ' · ' + esc(it.date) : ''}</span></span><button class="btn small" data-act="sdel" data-id="${it.id}">Retirer</button></div>`).join('')}</div>` : ''}
+  ${mine.length ? `<div class="sect"><h2 class="h2">Dans ma collection</h2></div><div class="list">${mine.map(it => `<div class="line"><span class="mid"><b>${esc(LANG[it.lang] ? LANG[it.lang].name : it.lang)} · ${it.qty || 1} ×</b><span>payé ${it.paid != null ? money(it.paid, it.cur) : '—'}${it.date ? ' · ' + esc(fmtDate(it.date)) : ''}</span></span><button class="btn small" data-act="sdel" data-id="${it.id}">Retirer</button></div>`).join('')}</div>` : ''}
   ${pese ? CallItOuAcheter.peses(x) : ''}
   <div style="height:20px"></div>${tabs('')}`;
 }
@@ -294,7 +294,7 @@ function openSealedSheet(pid, lang) {
   <div class="btns"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Ajouter</button></div></form>`;
   document.body.appendChild(d); const f = d.querySelector('form');
   d.addEventListener('close', () => {
-    if (d.returnValue === 'ok') { const paid = parseFloat(String(f.paid.value).replace(/\s/g, '').replace(',', '.')); sealedCol.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), pid: x.id, lang: f.lang.value, qty: Math.max(1, parseInt(f.qty.value, 10) || 1), paid: isNaN(paid) ? null : paid, cur: userCur(), date: f.date.value }); saveSealed(); toast('Ajouté à ta collection'); render(); }
+    if (d.returnValue === 'ok') { const paid = parseFloat(String(f.paid.value).replace(/\s/g, '').replace(',', '.')); sealedCol.push(aQui({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), pid: x.id, lang: f.lang.value, qty: Math.max(1, parseInt(f.qty.value, 10) || 1), paid: isNaN(paid) ? null : paid, cur: userCur(), date: f.date.value })); saveSealed(); toast('Ajouté à ta collection'); render(); }
     d.remove();
   });
   d.showModal();
@@ -303,6 +303,6 @@ function sealedValue() { if (!SEALED) return 0; return mesScelles().reduce((s, i
 function mySealedBlock() {
   if (!mesScelles().length) return '';
   if (!SEALED) { loadSealed(); return ''; }
-  const rows = sealedCol.map(it => [it, SEALED.byId.get(it.pid)]).filter(r => r[1]);
-  return `<div class="sect between"><h2 class="h2">Mes scellés</h2><span class="sub">${money(sealedValue())}</span></div><div class="list">${rows.map(([it, x]) => sealedRow(x, (x.asia ? '' : langueH(it.lang) + ' · ') + (it.qty || 1) + ' ×')).join('')}</div>`;
+  const rows = mesScelles().map(it => [it, SEALED.byId.get(it.pid)]).filter(r => r[1]);
+  return `<div class="sect between"><h2 class="h2">${F(chezProche() ? 'Scellés' : 'Mes scellés')}</h2><span class="sub">${money(sealedValue())}</span></div><div class="list">${rows.map(([it, x]) => sealedRow(x, (x.asia ? '' : langueH(it.lang) + ' · ') + (it.qty || 1) + ' ×')).join('')}</div>`;
 }

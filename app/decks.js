@@ -99,7 +99,7 @@ const deckText = d => deckParts().map(([t, , l]) => { const xs = (d.list || []).
 // Exemplaires possédés d'une carte : toutes versions qui portent le même nom anglais
 function ownedByName(key) {
   const c = BYKEY.get(key); if (!c) return 0; const en = (c.n.en || cardName(c)).toLowerCase();
-  return collection.reduce((s, it) => { const x = BYKEY.get(it.key); return s + (x && (x.n.en || cardName(x)).toLowerCase() === en ? (it.qty || 1) : 0); }, 0);
+  return colMoi().reduce((s, it) => { const x = BYKEY.get(it.key); return s + (x && (x.n.en || cardName(x)).toLowerCase() === en ? (it.qty || 1) : 0); }, 0);
 }
 function deckNeeds(d) {
   let miss = 0, cost = 0, have = 0, total = 0, noPrice = 0;
@@ -133,7 +133,7 @@ function viewMyDeck(id) {
     const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${c ? '' : esc(`${set || ''} ${num || ''}`.trim()) + ' · '}${need ? `<i class="st-i loss">${F('il en manque {0}', need)}</i>` : `<i class="st-i gain">${F('complet')}</i>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? prixEn(need * prixAff(p)) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };
   const editing = deckEditId === d.id;
-  return `<div class="top">${backBtn()}<h1 class="title">${esc(d.name)}</h1></div>
+  return `<div class="top">${backBtn()}<h1 class="title" data-noi18n>${esc(d.name)}</h1></div>
   <div class="pad"><p class="sub" style="margin:0">${F('{0} cartes · tu en as {1}', k.total, k.have)}</p>
   <div class="num" style="font-weight:700;font-size:var(--t-prix);margin-top:12px">${k.miss ? prixEn(k.cost) : '✓'}</div><div class="small">${k.miss ? F(k.miss > 1 ? 'pour les {0} cartes qui te manquent' : 'pour la carte qui te manque', k.miss) + (k.noPrice ? ' · ' + F('{0} sans cote, non comptées', k.noPrice) : '') : F('Tu as toutes les cartes de ce deck.')}</div>
   ${PKM && k.total !== 60 && k.total ? `<p class="small" style="margin-top:8px">${F('Attention : la liste compte {0} cartes au lieu de 60.', k.total)}</p>` : ''}
@@ -144,7 +144,7 @@ function viewMyDeck(id) {
 }
 let deckEditId = '';
 function myDecksBlock(sansTitre) {
-  const items = gameDecks().map(d => { const k = deckNeeds(d); const c = deckCard(d); return `<a class="line" href="#/mondeck/${encodeURIComponent(d.id)}"><span class="thumb">${c ? cimg(c) : ''}</span><span class="mid"><b>${esc(d.name)}</b><span>${k.total ? (k.miss ? F('il te manque {0} cartes', k.miss) : F('complet')) : F('liste vide')}</span></span><span class="px"><b class="num">${k.miss ? prixEn(k.cost) : ''}</b><span>${k.miss ? F('à acheter') : ''}</span></span></a>`; }).join('');
+  const items = gameDecks().map(d => { const k = deckNeeds(d); const c = deckCard(d); return `<a class="line" href="#/mondeck/${encodeURIComponent(d.id)}"><span class="thumb">${c ? cimg(c) : ''}</span><span class="mid"><b data-noi18n>${esc(d.name)}</b><span>${k.total ? (k.miss ? F('il te manque {0} cartes', k.miss) : F('complet')) : F('liste vide')}</span></span><span class="px"><b class="num">${k.miss ? prixEn(k.cost) : ''}</b><span>${k.miss ? F('à acheter') : ''}</span></span></a>`; }).join('');
   if (sansTitre && !items) return ''; // le lien passe à côté de « Les decks les plus joués »
   return `<div class="sect between">${sansTitre ? '<span></span>' : `<h2 class="h2" style="font-family:var(--sans)">${F('Mes decks')}</h2>`}<a class="sub" href="#/mondeck/nouveau">${F('+ Nouveau deck')}</a></div>
   ${items ? `<div class="list">${items}</div>` : ''}`;
@@ -152,7 +152,7 @@ function myDecksBlock(sansTitre) {
 function copyMetaDeck(id) {
   const d = META && META.decks.find(x => x.id === id); if (!d) return;
   const nd = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: d.name, list: (d.list || []).map(x => x.slice(0, 6)), created: new Date().toISOString().slice(0, 10), from: d.id, game: GAME };
-  myDecks.unshift(nd); saveDecks(); toast(F('Deck copié dans « Mes decks »')); location.hash = '#/mondeck/' + nd.id;
+  myDecks.unshift(nd); saveDecks(); toast(F('Deck copié dans « Mes decks »')); ADR.hash = '#/mondeck/' + nd.id;
 }
 // Grille ou liste dans la recherche (11/12/2026), au choix de chacun
 function vueSw() {
@@ -175,13 +175,13 @@ function decksDuMoment() {
   return body;
 }
 // Mes decks, dans Ma collection
-function viewDecks() { return `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colHaut()}${colTabs('decks')}${colLigne(myDecks.map(d => [d.game || 'pkm', 1]))}${myDecksBlock(true)}${decksDuMoment()}${tabs('collection')}`; }
+function viewDecks() { return `<div class="top top-col">${colTitre()}</div>${colHaut()}${colTabs('decks')}${colLigne(myDecks.map(d => [d.game || 'pkm', 1]))}${myDecksBlock(true)}${decksDuMoment()}${tabs('collection')}`; }
 function viewDeck(id) {
   if (!META) { loadMeta(); return `<div class="top">${backBtn()}</div><div class="pad small">Chargement…</div>${tabs('')}`; }
   const d = (META.decks || []).find(x => x.id === id);
   if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.')}${tabs('')}`;
   const k = deckCost(d), parts = deckParts();
-  const row = ([n, name, set, num, key]) => { const c = key && BYKEY.get(key); const p = c && price(c); const own = c && collection.filter(it => it.key === key).reduce((a, it) => a + (it.qty || 1), 0);
+  const row = ([n, name, set, num, key]) => { const c = key && BYKEY.get(key); const p = c && price(c); const own = c && colMoi().filter(it => it.key === key).reduce((a, it) => a + (it.qty || 1), 0);
     // Sous le nom : ce qu'on en a. Le code de la série et le numéro (« bw9 111 ») ne se lisent que sur une carte non reconnue, la seule qu'on ne peut pas ouvrir (29/12/2026)
     const sous = [c ? '' : esc(`${set || ''} ${num || ''}`.trim()), own ? F('tu en as {0}', own) : ''].filter(Boolean).join(' · ');
     const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b>${sous ? `<span>${sous}</span>` : ''}</span><span class="px"><b class="num">${p ? eur(n * p) : '—'}</b><span>${p ? eur(p) + ' pièce' : 'pas de cote'}</span></span>`;
@@ -263,15 +263,15 @@ function deckHow(d) {
 }
 function myDeckWish(id) {
   const d = myDecks.find(x => x.id === id); if (!d) return;
-  let f = wish.folders.find(x => x.name === d.name); if (!f) { f = { id: 'f' + Date.now().toString(36), name: d.name }; wish.folders.push(f); }
+  let f = dossiersDe(quiVu()).find(x => x.name === d.name); if (!f) { f = aQui({ id: 'f' + Date.now().toString(36), name: d.name }); wish.folders.push(f); }
   let n = 0;
-  for (const r of deckNeeds(d).rows) if (r.need && r.c && !wished(r.c.key)) { wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key: r.c.key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) }); n++; }
-  saveWish(); toast(n ? F(n > 1 ? '{0} cartes ajoutées au dossier « {1} »' : '{0} carte ajoutée au dossier « {1} »', n, d.name) : 'Déjà dans tes envies');
+  for (const r of deckNeeds(d).rows) if (r.need && r.c && !wished(r.c.key)) { wish.items.push(aQui({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key: r.c.key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) })); n++; }
+  saveWish(); toast(n ? sansTr(F(n > 1 ? '{0} cartes ajoutées au dossier « {1} »' : '{0} carte ajoutée au dossier « {1} »', n, d.name)) : 'Déjà dans tes envies');
 }
 function deckWish(id) {
   const d = META && META.decks.find(x => x.id === id); if (!d) return;
-  let f = wish.folders.find(x => x.name === d.name); if (!f) { f = { id: 'f' + Date.now().toString(36), name: d.name }; wish.folders.push(f); }
+  let f = dossiersDe(quiVu()).find(x => x.name === d.name); if (!f) { f = aQui({ id: 'f' + Date.now().toString(36), name: d.name }); wish.folders.push(f); }
   let n = 0;
-  for (const [, , , , key] of d.list || []) if (key && BYKEY.get(key) && !wished(key)) { wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) }); n++; }
-  saveWish(); toast(n ? F(n > 1 ? '{0} cartes ajoutées au dossier « {1} »' : '{0} carte ajoutée au dossier « {1} »', n, d.name) : 'Déjà dans tes envies');
+  for (const [, , , , key] of d.list || []) if (key && BYKEY.get(key) && !wished(key)) { wish.items.push(aQui({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) })); n++; }
+  saveWish(); toast(n ? sansTr(F(n > 1 ? '{0} cartes ajoutées au dossier « {1} »' : '{0} carte ajoutée au dossier « {1} »', n, d.name)) : 'Déjà dans tes envies');
 }

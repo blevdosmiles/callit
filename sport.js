@@ -33,7 +33,7 @@
   const s = (v, n = 80) => (v == null ? '' : String(v)).slice(0, n);
   const yes = v => v === true;
   const isSport = it => !!it && typeof it.key === 'string' && it.key.startsWith(PFX);
-  const mine = () => collection.filter(isSport);
+  const mine = () => colVue().filter(isSport);
   const byId = id => collection.find(it => isSport(it) && it.id === id);
   const idOfKey = k => (typeof k === 'string' && k.startsWith(PFX) ? k.slice(PFX.length) : null);
   const route = () => parseHash();
@@ -105,7 +105,7 @@
     if (!PH.ok) return;
     PH.pret = phOpen().then(db => new Promise((ok, ko) => { const t = db.transaction('t'), o = t.objectStore('t'), k = o.getAllKeys(), v = o.getAll(); t.oncomplete = () => ok([k.result, v.result]); t.onerror = t.onabort = () => ko(t.error); }))
       .then(([keys, vals]) => {
-        const have = new Set(mine().map(it => it.id)), gone = [];
+        const have = new Set(collection.filter(isSport).map(it => it.id)), gone = [];
         // Une carte retirée emporte ses photos (sauf si la collection n'a pas pu être lue : on ne touche à rien)
         keys.forEach((k, i) => { const id = String(k).split(':')[0]; if (collection.length && !have.has(id)) gone.push(k); else PH.urls.set(k, URL.createObjectURL(vals[i])); });
         if (gone.length) phDel(gone).catch(() => {});
@@ -212,7 +212,7 @@
   function viewHome(asCol) {
     const all = mine(), list = sortCards(all.filter(it => !st.sport || it.sp === st.sport)), t = totals(all);
     const head = asCol
-      ? `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]))}` // la rangée des jeux : sans elle, on ne revenait pas à ses autres cartes (24/12/2026)
+      ? `<div class="top top-col">${colTitre()}</div>${colLigne(colVue().map(it => [gameOf(it.key), it.qty || 1]))}` // la rangée des jeux : sans elle, on ne revenait pas à ses autres cartes (24/12/2026)
       : `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a>${champAccueil()}<div class="row" style="gap:8px"><a class="iconbtn" href="#/reglages" aria-label="${esc(F('Mon profil et réglages'))}">${icon('user')}</a></div></div>${(() => { const g = myGames(); return g.length > 1 ? `<div class="pad" style="padding-top:10px"><div class="face home-games" role="group" aria-label="Mes jeux">${g.map(k => `<button data-act="gamechip" data-v="${k}" aria-pressed="${k === GAME}">${esc(GAMES[k].name)}</button>`).join('')}</div></div>` : ''; })()}</div>`; // les jeux choisis seulement, comme sur les autres accueils (17/12/2026 : la grille des 10 jeux prenait 4 lignes)
     const intro = asCol ? '' : `<div class="pad stack" style="gap:6px;margin-top:14px"><h1 class="h1">${F('Cartes de sport')}</h1><div class="sub">${F('Foot, F1, basket, tennis et les autres : ajoute tes cartes, mesure leur centrage et suis leur valeur.')}</div></div>`;
     const actions = `<div class="pad row sp-actions" style="gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn primary" href="#/sport/ajout">${F('Ajouter une carte')}</a><a class="btn" href="#/centrage">${icon('ruler', 18)} ${F('Mesurer le centrage')}</a></div>`;
@@ -353,14 +353,14 @@
     const rec = Object.assign(old || { id, key: PFX + id, added: new Date().toISOString() }, r, { cur: (old && old.cur) || userCur() });
     if (!r.grader) { delete rec.grader; delete rec.grade; }
     if (!r.cs) delete rec.cs;
-    if (!old) collection.push(rec);
+    if (!old) collection.push(aQui(rec));
     save('sportLast', r.sp); saveCol();
     const dr = PH.draft;
     for (const side of ['r', 'v']) if (dr[side] && dr[side].made) { try { await phPut(id, side, dr[side].made); } catch (e) { toast(F('La photo n’a pas pu être gardée sur cet appareil')); } }
     for (const side of ['r', 'v']) if (dr[side] && dr[side].url) URL.revokeObjectURL(dr[side].url);
     PH.draft = { for: null, id: null, r: null, v: null }; st.sugg = null;
     toast(F(old ? 'Modifié' : 'Ajoutée à ta collection'));
-    location.hash = '#/sport/carte/' + encodeURIComponent(id);
+    ADR.hash = '#/sport/carte/' + encodeURIComponent(id);
     if (old) render();
   }
   async function takePhoto(side, file) {
@@ -443,7 +443,7 @@
       EBPH.set(c.id, a);
     }
     const box = document.getElementById('spbimg'), cap = document.getElementById('spebph');
-    if (!a || !box || !cap || location.hash !== '#/sport/base/' + encodeURIComponent(c.id)) return;
+    if (!a || !box || !cap || ADR.hash !== '#/sport/base/' + encodeURIComponent(c.id)) return;
     box.insertAdjacentHTML('afterbegin', `<img src="${esc(a.image)}" alt="${esc(c.nom)}" referrerpolicy="no-referrer">`);
     const ph = box.querySelector('.ph'); if (ph) ph.remove();
     cap.innerHTML = `<a href="${esc(a.url)}" target="_blank" rel="sponsored noopener">${F('Photo d’une annonce eBay')}</a> · ${F('lien partenaire')}`;
@@ -565,7 +565,7 @@
     if (faces.r) { CTR.img = faces.r.img; CTR.L = faces.r.L; CTR.asp = faces.r.asp; CTR.sel = 0; if (faces.v) CTR.faces.verso = { img: faces.v.img, L: faces.v.L, sel: 0 }; }
     else if (faces.v) { CTR.side = 'verso'; CTR.img = faces.v.img; CTR.L = faces.v.L; CTR.asp = faces.v.asp; CTR.sel = 0; }
     else { CTR.img = null; CTR.L = null; }
-    location.hash = '#/centrage';
+    ADR.hash = '#/centrage';
   }
   // Pour app/ : la carte de sport choisie pour le centrage et « À grader ? »
   function agInfo(key) {
@@ -583,7 +583,7 @@
   // Dans l'appli téléphone, la salle vient du site : les photos partent en images (data:), 400 au plus, les plus chères d'abord.
   async function salle(o = {}) {
     phOnce(); try { await PH.pret; } catch (e) { /* sans photos */ }
-    const l = mine().map(it => ({ it, nom: title(it), ligne: line(it), sport: SPORT[it.sp] && it.sp !== 'autre' ? tr(SPORT[it.sp]) : '', v: (value(it) || {}).v || 0, photo: PH.urls.get(it.id + ':r') || '' }));
+    const l = colMoi().filter(isSport).map(it => ({ it, nom: title(it), ligne: line(it), sport: SPORT[it.sp] && it.sp !== 'autre' ? tr(SPORT[it.sp]) : '', v: (value(it) || {}).v || 0, photo: PH.urls.get(it.id + ':r') || '' }));
     if (!o.dataUrl) return l;
     const lire = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result || '')); r.onerror = () => ok(''); r.readAsDataURL(b); });
     const tri = l.slice().sort((a, b) => b.v - a.v), garde = new Set(tri.slice(0, 400));
@@ -606,7 +606,7 @@
     else if (a === 'ctr') startCentrage(b.dataset.v);
     else if (a === 'ocr') readPhoto();
     else if (a === 'find') findCards();
-    else if (a === 'addbase') { const c = SEEN.get(b.dataset.v); if (c) { st.prefill = c; st.find = null; location.hash = '#/sport/ajout'; } }
+    else if (a === 'addbase') { const c = SEEN.get(b.dataset.v); if (c) { st.prefill = c; st.find = null; ADR.hash = '#/sport/ajout'; } }
     else if (a === 'pick') pickCard(st.find && st.find.list && st.find.list[+b.dataset.v]);
     else if (a === 'fill' || a === 'fillall') {
       const f = document.querySelector('form[data-sp-form="card"]'); if (!f) return;
@@ -618,7 +618,7 @@
       const it = byId(b.dataset.v); if (!it) return;
       ask(F('Retirer cette carte de ta collection ?'), F('Retirer'), () => {
         collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); saveCol(); phDel([it.id + ':r', it.id + ':v']).catch(() => {});
-        toast(F('Retirée de ta collection')); location.hash = '#/collection';
+        toast(F('Retirée de ta collection')); ADR.hash = '#/collection';
       });
     }
     else if (a === 'zoom') { const u = b.getAttribute('src'); if (u) window.open(u, '_blank'); }
@@ -650,7 +650,7 @@
       if (v == null || Number.isNaN(v) || v <= 0) { toast(F('Ta valeur doit être un nombre, par exemple 40.')); return; }
       it.val = v; if (!it.cur) it.cur = userCur(); st.editVal = false; saveCol(); toast(F('Valeur enregistrée')); render();
     }
-    else if (f.dataset.spForm === 'base') { const q = (f.elements.q || document.getElementById('spq') || {}).value || ''; if (route().parts[0] !== 'recherche') { st.q = q; location.hash = '#/recherche'; setTimeout(() => baseSearch(q), 0); } else baseSearch(q); }
+    else if (f.dataset.spForm === 'base') { const q = (f.elements.q || document.getElementById('spq') || {}).value || ''; if (route().parts[0] !== 'recherche') { st.q = q; ADR.hash = '#/recherche'; setTimeout(() => baseSearch(q), 0); } else baseSearch(q); }
     else if (f.dataset.spForm === 'ebay') { const q = String(f.elements.q.value || '').trim(); if (!q) return; window.open(ebayLink(q, f.elements.sold.checked).url, '_blank', 'noopener'); }
   });
 

@@ -56,7 +56,12 @@ function rgCompte() {
     <div class="rg-btns"><button class="btn small" data-act="syncnow">Synchroniser</button><button class="btn small" data-act="logout">Se déconnecter</button></div>
     <div class="small rg-liens"><a href="#/confidentialite">Données personnelles</a><a href="#" data-act="delacct">Supprimer mon compte</a></div>
     ${statsAdmin ? '<div class="small rg-liens"><a href="#/stats">Statistiques</a><a href="#/messages">Messages reçus</a><a href="#/salles/moderation">Signalements</a></div>' : ''}`)
-    + (window.CallItCredits ? CallItCredits.bloc() : ''));
+    + (window.CallItCredits ? CallItCredits.bloc() : '') + rgBloques());
+}
+// Membres bloqués (02/01/2027 : bloquer était définitif) : la ligne n'existe que s'il y en a ; la liste est lue par social.js
+function rgBloques() {
+  const l = window.CallItSocial && CallItSocial.bloques ? CallItSocial.bloques() : []; if (!l.length) return '';
+  return rgPli('bloques', PICTOS_ACTIONS.bloquer, '#5c5c56', 'Membres bloqués', String(l.length), l.map(x => `<div class="rg-sw"><span data-noi18n>${esc(x.p || '?')}</span><button type="button" class="btn small" data-so-debloque="${esc(x.u)}" aria-label="${esc(F('Débloquer {0}', x.p || ''))}">Débloquer</button></div>`).join(''));
 }
 const tauxLong = cur => (rate(cur) ? rate(cur).toLocaleString(LOCALE, { maximumFractionDigits: 4 }) : '?') + ' ' + cur;
 function viewSettings() {
@@ -77,7 +82,7 @@ function viewSettings() {
     + rgRow(RG.dl, '#3a6ea5', 'Sauvegarder', '', 'button', ' data-act="export"')
     + (window.CallItPartageScans && PKM ? rgRow(RG.up, '#0a7a44', 'Partager mes scans', `<div class="face" role="group">${[['non', 'Non'], ['oui', 'Oui']].map(([k, l]) => `<button type="button" data-partage="${k}" aria-pressed="${(CallItPartageScans.choix() || 'non') === k}">${l}</button>`).join('')}</div>`) : '')
     + rgRow(RG.bin, '#b4232a', '<span class="rg-red">Tout effacer</span>', '', 'button', ' data-act="wipe"');
-  const infos = `<div class="small">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket. ${tr('Erreurs et caméos : Bulbapedia, Poképédia et RotomAmiti.')}` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : `<span> ${esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fmtDate(RATES.date)))}</span>`}</div>`;
+  const infos = `<div class="small">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket. <span>${tr('Erreurs et caméos : Bulbapedia, Poképédia et RotomAmiti.')}</span>` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : `<span> ${esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fmtDate(RATES.date)))}</span>`}</div>`;
   return `<div class="top top-start">${backBtn('#/salles/moi')}<h1 class="title">Réglages</h1></div>
   <div class="rg">
   ${me ? rgCompte() : accountPanel()}

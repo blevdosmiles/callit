@@ -19,6 +19,7 @@ const ICONS = {
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   social: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.6 3.5-5.5 6.5-5.5s5.5 1.9 6.5 5.5"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.8 3 2.5 3.5 5.2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  cadeau: '<path d="M3 7.5h18V11H3zM12 7.5C10 7.5 7 6.5 7.5 4.4 8 2.5 11 3 12 7.5zM12 7.5c2 0 5-1 4.5-3.1C16 2.5 13 3 12 7.5z"/><path d="M4.5 11v8.5A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5V11M12 11v10"/>',
   share: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
@@ -34,9 +35,9 @@ function tabs(cur) {
   // le menu ☰ ; sur ordinateur, un rond à côté du ☰. Les Réglages s'ouvrent depuis la roue de Mon profil.
   if (cur === 'reglages' || cur === 'salles/u' || cur === 'moi') cur = 'salles/moi';
   // « Accueil » n'est allumé que sur l'accueil (17/12/2026, critique) : il le restait sur la fiche, le Scanner, les Sorties…
-  if (cur === '' && !/^#?\/?(\?.*)?$/.test(location.hash)) cur = null;
+  if (cur === '' && !/^#?\/?(\?.*)?$/.test(ADR.hash)) cur = null;
   const t = [['', 'Accueil', 'home'], ['recherche', 'Recherche', 'search'], ['salles', 'Social', 'social'], ['collection', 'Collection', 'coll']];
-  return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}${champBarre()}<span class="tabs-end"><a class="iconbtn tabs-moi" href="#/salles/moi" ${cur === 'salles/moi' ? 'aria-current="page"' : ''} aria-label="Mon profil">${icon('user', 20)}</a><button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
+  return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}${h === 'salles' && window.CallItSocial && CallItSocial.neuf && CallItSocial.neuf() ? ` class="neuf" aria-label="${esc(tr('Social') + ' · ' + CallItSocial.neuf())}"` : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}${champBarre()}<span class="tabs-end"><a class="iconbtn tabs-moi" href="#/salles/moi" ${cur === 'salles/moi' ? 'aria-current="page"' : ''} aria-label="Mon profil">${icon('user', 20)}</a><button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
 }
 // Ordinateur : le champ « Chercher » à la place de l'onglet Recherche, qu'il ouvre (barre-haut.css ; les cartes qui en sortent : barre-haut.js)
 const champBarre = () => { const t = tr(PKM ? 'Chercher une carte ou un scellé' : 'Chercher une carte'); return `<span class="bh-ch" data-noi18n data-t="${esc(t)}"><a class="bh-l" href="#/recherche" data-act="gosearch" aria-label="${esc(t)}"></a>${icon('search', 18)}<span class="bh-tx" aria-hidden="true"><span class="bh-lg">${esc(t)}</span><span class="bh-co">${esc(tr('Chercher une carte'))}</span></span></span>`; };
@@ -57,6 +58,8 @@ function impasse(msg, b) {
   const [h, l] = (b || [['#/recherche', 'Chercher une carte']])[0];
   return `<div class="pad">${oupsBloc('', `<span>${msg}</span><span><a class="btn small primary" href="${h}">${tr(l)}</a></span>`)}</div>`;
 }
+// Adresse inconnue (02/01/2027) : « 404 », où la carte au drapeau blanc fait le zéro
+const viewIntrouvable = () => `<div class="p404"><div class="p404-n" aria-hidden="true" data-noi18n><span>4</span>${oupsSvg()}<span>4</span></div><h1 class="title">${tr('Page introuvable')}</h1><a class="btn primary" href="#/">${tr('Accueil')}</a></div>${tabs('')}`;
 // Écran vide « avec relief » (13/12/2026, revue des écrans : « pas des trucs plats ») : trois vraies cartes du jeu en éventail
 // sur la nébuleuse, un titre, une phrase, un seul bouton vert et au plus un lien. Les cartes changent chaque jour.
 function vrCartes(graine) {
@@ -107,7 +110,7 @@ function vrDemo(kind, c) {
   const S = {
     collection: () => `${k}${viseur}${bulle('vx-b-col', nom, p)}<span class="vx-tuile"><span>${F('Ma collection')}</span><b>${p}</b><em>+1</em></span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
     classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
-    envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
+    envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Ta liste'), `${icon('cadeau', 14)} ${F('Envoyée')}`)}${caps([F('Touche le cœur'), F('Envoie ta liste'), F('Un proche te l’offre')])}`,
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Avant'), '52/48')}${bulle('vx-b2', F('Arrière'), '55/45')}${caps([F('On mesure l’avant'), F('Puis l’arrière'), F('On compare les prix')])}`,
     vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
     // Vérifier une annonce eBay (13/12/2026) : Partager dans l'appli eBay → CallIt! → cote et prix à ne pas dépasser (70 % de la cote)
@@ -120,7 +123,7 @@ function videRiche(o) {
   const art = o.demo && l.length ? vrDemo(o.demo, l[1]) : l.length ? `<div class="vr-cartes" aria-hidden="true">${l.map((c, k) => `<span class="vr-c vr-c${k}">${cimg(c)}</span>`).join('')}</div>`
     : `<div class="vr-pic" aria-hidden="true">${o.pic || icon('coll', 34)}</div>`;
   const acts = (o.actions || []).map(([h, lab, prim, extra]) => h == null ? `<button type="button" class="btn${prim ? ' primary' : ''}"${extra || ''}>${lab}</button>` : prim ? `<a class="btn primary" href="${h}"${extra || ''}>${lab}</a>` : `<a class="linkbtn" href="${h}"${extra || ''}>${lab}</a>`).join('');
-  const pts = o.points ? `<ul class="vr-pts">${o.points.map(t => `<li>${icon('check', 14)}<span>${t}</span></li>`).join('')}</ul>` : '';
+  const pts = o.points ? `<ul class="vr-pts">${o.points.map(t => Array.isArray(t) ? t : ['check', t]).map(([ic, t]) => `<li>${icon(ic, 14)}<span>${t}</span></li>`).join('')}</ul>` : '';
   const pad = o.cls === 'vr-dans' ? ['', ''] : ['<div class="pad">', '</div>'];
   return `${pad[0]}<div class="vr${o.cls ? ' ' + o.cls : ''}"><div class="vr-art">${art}</div><div class="vr-tx"><h2 class="vr-t">${o.titre}</h2>${o.texte ? `<p class="vr-p">${o.texte}</p>` : ''}${pts}<div class="vr-acts">${acts}</div></div></div>${pad[1]}`;
 }

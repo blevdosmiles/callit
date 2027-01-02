@@ -89,7 +89,7 @@
   // Appli du téléphone, connecté, alertes jamais activées : on le propose sur l'accueil (30/12/2026 : aucun
   // téléphone n'était inscrit, le réglage était trop caché). Refermé ou refusé : pas avant 30 jours.
   function proposerAlertes() {
-    if (!natif || montre || document.hidden || occupe() || !/^(#\/?)?$/.test(location.hash)) return;
+    if (!natif || montre || document.hidden || occupe() || !/^(#\/?)?$/.test(ADR.hash)) return;
     if (typeof pushOk !== 'function' || !pushOk() || !me || !S.face || memo().alertesFermee > Date.now() - 30 * 864e5) return;
     try { if (localStorage.getItem('callit.push')) return; } catch (e) { return; }
     const plusTard = () => garder({ alertesFermee: Date.now() });
@@ -105,6 +105,8 @@
     verifier();
     document.addEventListener('visibilitychange', verifier);
     window.addEventListener('hashchange', verifier);
+    // Les alertes se proposent sur l'accueil seulement : le bandeau se retire dès qu'on ouvre un autre écran (02/01/2027)
+    window.addEventListener('hashchange', () => { if (montre === 'alertes' && !/^(#\/?)?$/.test(ADR.hash)) { const b = document.getElementById('maj'); if (b) b.remove(); montre = ''; } });
     setInterval(verifier, 30 * 60e3);
     if (natif) {
       [2, 6, 15].forEach(s => setTimeout(proposerAlertes, s * 1000)); // le compte peut mettre un moment à être retrouvé

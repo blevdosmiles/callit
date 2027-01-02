@@ -39,15 +39,16 @@ async function ctrLink(rr, rv, lang) {
   const d = { lang, carte: c ? c.key : '', nom: c ? cardName(c, nl) : sc ? sc.name || '' : '', info: c ? [c.set.name[nl] || setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '',
     recto: rr ? { lr: rr.lr, tb: rr.tb } : null, verso: rv ? { lr: rv.lr, tb: rv.tb } : null, psa: G.psa, bgs: G.bgs, cgc: G.cgc, tag: G.tag };
   // Coins, bords et surface lus : la note « au mieux » du lien est celle de l'analyse complète, pas celle du seul centrage
-  const N = ctrNote(); if (N.by !== 'seul' && N.hi < G.psa) { d.psa = N.hi; d.bgs = 0; d.cgc = 0; d.tag = 0; }
+  const N = ctrNote(), cseul = !ctrIaFaces().length; if (!cseul && N.by !== 'seul' && N.hi < G.psa) { d.psa = N.hi; d.bgs = 0; d.cgc = 0; d.tag = 0; }
   // Corrigée par le propriétaire : la page du lien le dit, avec la note de l'appli (defauts.js)
   if (N.corr && N.corr.reel) d.appli = Math.min(G.psa, N.corr.hi);
   if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
   // La page du lien s'ouvre dans la langue du visiteur : le nom et le set de la carte dans chacune (sans effet sur la clé du lien, k)
   if (c) { d.noms = {}; d.infos = {}; SHARE_LANGS.forEach(l => { d.noms[l] = nomPartage(c, l); d.infos[l] = [setPartage(c.set, l), numLabel(c)].filter(Boolean).join(' · '); }); }
-  d.pub = S.avisPub !== false; d.cseul = !ctrIaFaces().length; d.langue = CTR.lang || ''; const us = d.cseul && window.CallItUsure ? CallItUsure.attend().catch(() => []) : null;
-  // Centrage seul (29/12/2026) : le lien montre les traits et demande aux autres si le centrage leur paraît juste (lien-avis.js)
-  if (d.pub && !ctrIaFaces().length) { d.seul = true; d.marge = true;
+  d.pub = S.avisPub !== false; d.cseul = cseul; d.langue = CTR.lang || ''; const us = d.cseul && window.CallItUsure ? CallItUsure.attend().catch(() => []) : null;
+  // Centrage seul (29/12/2026) : le lien montre les traits et demande aux autres si le centrage leur paraît juste (lien-avis.js). Les traits
+  // partent même sans demander d'avis (02/01/2027) : la demande se coupe et se remet sur le même lien (ctrLinkPub)
+  if (cseul) { d.seul = true; d.marge = true;
     ['recto', 'verso'].forEach(f => { const L = d[f] && (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L); if (!L) return;
       const x = v => Math.round((v - L[0]) / (L[3] - L[0]) * 1e4) / 100, y = v => Math.round((v - L[4]) / (L[7] - L[4]) * 1e4) / 100; d[f].l = [0, x(L[1]), x(L[2]), 100, 0, y(L[5]), y(L[6]), 100]; }); }
   /* Défauts de l'analyse (31/12/2026) : la page du lien les montre en gros plan et les visiteurs les contestent. Places en % de la carte,
@@ -60,23 +61,42 @@ async function ctrLink(rr, rv, lang) {
   // Parrainage (30/11/2026) : le code du membre est gardé avec l'analyse sur le serveur, plus dans le lien (?p=…),
   // pour que le lien partagé soit exactement celui écrit sur l'image
   const pc = window.CallItCredits && CallItCredits.code ? CallItCredits.code() : ''; if (pc) d.p = pc;
-  const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli, d.corr, d.pub, pc, ...(dos === 'jp' ? [dos] : []), ...(defs.length ? [defs.map(z => [z.k, z.f, z.x, z.y])] : [])]);
-  // Un lien par mesure, retrouvé quand on y revient (avis coché, décoché, recoché : pas un lien de plus à chaque fois)
-  const L = CTR.liens = CTR.liens || new Map(), vif = l => l && (l.garde || l.exp > Date.now() + 3600e3);
-  if (vif(L.get(k))) return CTR.link = L.get(k);
+  const k = JSON.stringify([d.carte || d.nom, d.langue, d.recto, d.verso, d.psa, d.appli, d.corr, pc, ...(dos === 'jp' ? [dos] : []), ...(defs.length ? [defs.map(z => [z.k, z.f, z.x, z.y])] : [])]);
+  // Un lien par mesure, retrouvé quand on y revient. Ni la demande d'avis ni la langue du partage n'en font un autre (02/01/2027 : le même
+  // centrage avait deux lignes dans « Mes analyses », « Aquali » et « Vaporeon ») ; deux demandes en même temps attendent le même
+  const L = CTR.liens = CTR.liens || new Map(), vif = l => l && (l.garde || l.exp > Date.now() + 3600e3), V = CTR.liensVol = CTR.liensVol || new Map();
+  const rendre = async l => l && await ctrLinkPub(l, d.pub) ? CTR.link = l : null;
+  if (V.has(k)) return rendre(await V.get(k));
+  if (vif(L.get(k))) return rendre(L.get(k));
   const o = ctrOrigGardes().find(x => x.k === k && vif(x) && x.code && x.cle && x.url);
-  if (o) { CTR.link = { k, code: o.code, cle: o.cle, url: o.url, exp: o.exp, garde: !!o.garde, sent: '', pub: d.pub, marge: d.marge, orig: true }; L.set(k, CTR.link); return CTR.link; }
+  if (o) { const l = { k, code: o.code, cle: o.cle, url: o.url, exp: o.exp, garde: !!o.garde, sent: '', pub: o.pub, seul: !!d.seul, marge: d.marge, orig: true }; L.set(k, l); return rendre(l); }
+  const vol = ctrLinkNeuf(k, d, us, L, rr, rv); V.set(k, vol); vol.finally(() => V.delete(k));
+  return rendre(await vol);
+}
+async function ctrLinkNeuf(k, d, us, L, rr, rv) {
+  const sv = CTR.sauveVol; if (sv) await Promise.race([sv, new Promise(ok => setTimeout(ok, 6000))]); // sauvegarde en cours : le lien rejoint sa ligne
   const jeton = await jetonCompte(); if (jeton) d.jeton = jeton; if (us) d.usure = CallItUsure.lettres(await us); if (CTR.sauve) d.sid = CTR.sauve.sid; // déjà sauvegardée : une seule ligne dans « Mes analyses »
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
   try {
     const r = await fetch(SHARE_API + '/api/analyse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), signal: ac.signal });
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
-    CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge, neuf: true }; L.set(k, CTR.link); // neuf : créé à l'instant, il reçoit aussi les photos fines
-    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), psa: d.psa, seul: d.cseul, def: nbDefauts(), cen: d.cseul ? [(rr || rv).lr, (rr || rv).tb] : null, mesure: mesaCotes(rr, rv), langue: d.langue, usure: d.usure, bord: !!d.marge, ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
+    const link = { k, ...j, sent: '', pub: d.pub, seul: !!d.seul, marge: d.marge }; L.set(k, link);
+    link.fiche = { code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), psa: d.psa, seul: d.cseul, def: nbDefauts(), cen: d.cseul ? [(rr || rv).lr, (rr || rv).tb] : null, mesure: mesaCotes(rr, rv), langue: d.langue, usure: d.usure, bord: !!d.marge, ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) };
+    if (d.pub || j.garde) lienGarder(link.fiche);
     if (j.garde) MESA = null; // « Mes analyses » se relira
-    return CTR.link;
+    return link;
   } catch (e) { return null; } finally { clearTimeout(t); }
+}
+// « Demander l'avis des visiteurs » coupé ou remis sur un lien déjà fait : il garde son adresse, ses photos et ses avis. false : pas envoyé
+async function ctrLinkPub(l, pub) {
+  if (l.pub === pub) return true;
+  const ok = await fetch(`${SHARE_API}/api/analyse/${l.code}/pub?cle=${encodeURIComponent(l.cle)}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pub, seul: l.seul }), signal: AbortSignal.timeout(6000) }).then(r => r.ok, () => false);
+  if (!ok) return false;
+  l.pub = pub; const G = load('liensAvis', []), x = G.find(y => y.code === l.code);
+  if (x) { x.pub = pub; save('liensAvis', G); } else if (pub && l.fiche) lienGarder({ ...l.fiche, pub });
+  if (l.garde) MESA = null;
+  return true;
 }
 // Photos recto et verso recadrées sur les bords de la carte, pour la carte 3D de la page du lien (une fois par lien)
 function ctrLinkFaces(link) {
@@ -90,14 +110,15 @@ function ctrLinkFaces(link) {
       g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cw, ch); g.drawImage(i, x - w * m / 100, y - h * m / 100, w / e, h / e, 0, 0, cw, ch); // deux fois plus fine : on corrige au dixième de millimètre
       cv.toBlob(async b => { if (!b || !(await ctrPhotoSure(b))) return;
         if (!(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) { rate(); return; }
-        if (link.neuf && link.marge) ctrFineFile = ctrFineFile.then(() => ctrFine(link, k, i, f.img, [x - w * m / 100, y - h * m / 100, w / e, h / e])).catch(() => {});
+        if (link.marge) ctrFineFile = ctrFineFile.then(() => ctrFine(link, k, i, f.img, [x - w * m / 100, y - h * m / 100, w / e, h / e])).catch(() => {});
       }, 'image/jpeg', link.marge ? .8 : .85);
     }; i.src = f.img;
   });
 }
 /* La même face en plus fin (01/01/2027 : « c'est nous qui avons redimensionné la photo ? »), prise dans la photo d'origine quand on
    l'a encore. Elle part après les autres, une face à la fois, et n'est lue que si quelqu'un zoome sur un défaut (defauts.js) : la
-   page du lien s'ouvre aussi vite. Liens créés à partir de ce jour seulement. Rien si elle n'apporte pas au moins 20 % de finesse,
+   page du lien s'ouvre aussi vite. Une face renvoyée efface sa photo fine sur le serveur : elle repart donc avec chaque envoi (02/01/2027,
+   un lien repris après avoir fermé l'appli perdait la sienne). Rien si elle n'apporte pas au moins 20 % de finesse,
    ou si le téléphone économise ses données. c : le cadre déjà envoyé, en pixels de l'image à plat « i ». */
 let ctrFineFile = Promise.resolve();
 async function ctrFine(link, k, i, url, [x, y, w, h]) {
@@ -127,7 +148,7 @@ function ctrOriginales() {
 const ctrOrigSur = new Map(); let ctrOrigFile = Promise.resolve(), ctrOrigLu = false; // envois et effacements l'un après l'autre
 const ctrOrigGardes = () => load('origLiens', []).filter(lienVivant);
 function ctrOrigListe() { if (!ctrOrigLu) { ctrOrigLu = true; ctrOrigGardes().forEach(l => { if (!ctrOrigSur.has(l.code)) ctrOrigSur.set(l.code, l); }); } return ctrOrigSur; }
-const ctrOrigNoter = () => save('origLiens', [...ctrOrigListe().values()].filter(lienVivant).slice(-50).map(l => ({ code: l.code, cle: l.cle, url: l.url, exp: l.exp, garde: !!l.garde, k: l.k || '' })));
+const ctrOrigNoter = () => save('origLiens', [...ctrOrigListe().values()].filter(lienVivant).slice(-50).map(l => ({ code: l.code, cle: l.cle, url: l.url, exp: l.exp, garde: !!l.garde, k: l.k || '', pub: l.pub })));
 const ctrOrigUrl = (l, q) => `${SHARE_API}/api/analyse/${l.code}/${q}?cle=${encodeURIComponent(l.cle)}`;
 function ctrOrigEnvoyer(link, photos) {
   link.orig = true;
@@ -180,7 +201,7 @@ async function avisRattacher() {
     let gain = 0, joint = false;
     for (const code of faits) { const r = await env(code, '', { app }); if (r.status === 429 || r.status >= 500) break; if (r.ok) gain += (await r.json()).gain || 0; save('avisSansCompte', load('avisSansCompte', []).filter(x => x !== code)); }
     for (const l of liens) { const r = await env(l.code, '?cle=' + encodeURIComponent(l.cle), {}); if (r.status === 429 || r.status >= 500) break; if (!r.ok) continue; const L = load('liensAvis', []), o = L.find(x => x.code === l.code); if (o) { o.garde = true; save('liensAvis', L); joint = true; } }
-    if (joint) { MESA = null; if (location.hash.startsWith('#/analyses')) render(); }
+    if (joint) { MESA = null; if (ADR.hash.startsWith('#/analyses')) render(); }
     if (gain) toast(F('Première participation : +{0} points de grader', gain));
   } catch (e) { /* sans réseau : au prochain démarrage */ } finally { rattacheEnCours = false; }
 }
@@ -198,8 +219,8 @@ let lienPart = ''; // l'écran Défauts prévient deux fois qu'il se ferme (fen�
 addEventListener('hashchange', () => { lienPart = ''; });
 function lienRetour(page, remplace) {
   if (!NATIF) { if (remplace) location.replace(page); else location.href = page; return; }
-  if (lienPart === location.hash || !/^#\/(defauts|centrage)/.test(location.hash)) return;
-  lienPart = location.hash;
+  if (lienPart === ADR.hash || !/^#\/(defauts|centrage)/.test(ADR.hash)) return;
+  lienPart = ADR.hash;
   if (navDepth > 0) { goingBack = true; history.back(); }
   else location.replace(page);
 }
@@ -214,20 +235,18 @@ async function avisReprendre(l, face, traits) {
   ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = sur(traits); CTR.asp = 63 / 88; CTR.repris = true; // repris : venu d'un lien, pas du Scanner
   if (img2) { CTR.faces[autre] = { img: img2, L: sur(app2) }; CTR.okd.add(img2); }
   // Lien d'un centrage seul dont on a la clé : l'écran ne sert qu'à le mettre à jour (centrage-verifier.js, lienMaj)
-  if (l.cle && l.marge && l.mes) { CTR.lien = { code: l.code, M: 4, page: lienPage(l.code), mien: l }; location.hash = '#/centrage?lien=' + l.code; return; }
-  location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+  if (l.cle && l.marge && l.mes) { CTR.lien = { code: l.code, M: 4, page: lienPage(l.code), mien: l }; ADR.hash = '#/centrage?lien=' + l.code; return; }
+  ADR.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
 }
 function avisReprendreLien() { // depuis la page du lien : #/analyses?reprendre=<code>&face=recto&l=0_4.2_…
-  const q = new URLSearchParams(location.hash.split('?')[1] || ''), c = q.get('reprendre'), f = q.get('face') === 'verso' ? 'verso' : 'recto', t = (q.get('l') || '').split('_').map(Number);
+  const q = new URLSearchParams(ADR.hash.split('?')[1] || ''), c = q.get('reprendre'), f = q.get('face') === 'verso' ? 'verso' : 'recto', t = (q.get('l') || '').split('_').map(Number);
   history.replaceState(null, '', location.pathname + location.search + '#/analyses');
   const l = load('liensAvis', []).find(x => x.code === c); if (l) setTimeout(() => avisReprendre(l, f, t), 0);
 }
 function lienGarder(o) { const l = load('liensAvis', []).filter(x => x.code !== o.code && lienVivant(x)); l.unshift(o); save('liensAvis', l.slice(0, 50)); }
 // Le lien avec avis des visiteurs de l'analyse affichée (une des deux faces correspond)
-function lienPour() {
-  const ks = ['recto', 'verso'].map(k => ctrCleImg(k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img)).filter(Boolean);
-  return load('liensAvis', []).find(x => lienVivant(x) && x.pub !== false && Object.values(x.faces || {}).some(f => ks.includes(f.k))) || null;
-}
+const lienDe = (ks, tous) => load('liensAvis', []).find(x => lienVivant(x) && (tous || x.pub !== false) && Object.values(x.faces || {}).some(f => f.k && ks.includes(f.k))) || null; // tous : même sans avis demandé
+const lienPour = () => lienDe(['recto', 'verso'].map(k => ctrCleImg(k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img)).filter(Boolean));
 const AV_TYPES = { rayure: 'Rayure', pli: 'Pli', tache: 'Tache', coin_blanchi: 'Coin blanchi', coin_arrondi: 'Coin émoussé', bord_blanchi: 'Bord blanchi', eclat: 'Éclat au bord', points_blancs: 'Points blancs', coin_abime: 'Coin abîmé', autre: 'Autre' };
 const AV_PART = { rayure: 'Surface', pli: 'Surface', tache: 'Surface', coin_blanchi: 'Coins', coin_arrondi: 'Coins', bord_blanchi: 'Bords', eclat: 'Bords', points_blancs: '', coin_abime: 'Coins', autre: '' };
 // Propriétaire : la clé du lien (cet appareil) ou, depuis « Mes analyses » sur un autre appareil, le jeton du compte
@@ -245,7 +264,7 @@ function ctrAvisBtn() {
   const c = CTR.avisN && CTR.avisN.code === l.code ? CTR.avisN : null;
   if (!c || Date.now() - c.t > 60e3) { CTR.avisN = { code: l.code, t: Date.now(), n: c ? c.n : null }; avisLire(l).then(r => { CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; if ((c ? c.n : null) !== CTR.avisN.n) render(); }).catch(() => {}); }
   const n = CTR.avisN.n, nv = n != null ? Math.max(0, n - (l.vu || 0)) : 0;
-  return `<button class="btn" data-act="ctravisv">${F('Avis des visiteurs')}${n != null ? ` <span class="ctr-avn${nv ? ' on' : ''}">${nv ? F('{0} nouveaux', nv) : n}</span>` : ''}</button>`;
+  return `<button class="btn" data-act="ctravisv">${F('Avis des visiteurs')}${n != null ? ` <span class="ctr-avn${nv ? ' on' : ''}">${nv ? F(nv > 1 ? '{0} nouveaux' : '{0} nouveau', nv) : n}</span>` : ''}</button>`;
 }
 /* Écran « Avis des visiteurs » du propriétaire : sa note de l'appli et celle des visiteurs côte à côte (jamais mélangées),
    chaque défaut avec le nombre de personnes, « Ajouter » vers son analyse (comme une correction à lui), « Masquer un avis »,
@@ -261,7 +280,7 @@ async function avisDirect(c, id) {
   if (!/^[a-z2-9]{5}$/.test(c)) return;
   if (!me && hadSession()) await supa().catch(() => null);
   for (let i = 0; i < 40 && me && !MESA && !mesaErr; i++) { if (!mesaBusy) mesaCharger(); await new Promise(r => setTimeout(r, 100)); } // la note et la carte viennent de la liste
-  if (location.hash.startsWith('#/analyses')) ctrAvisVisiteurs(avisLigne(c), id);
+  if (ADR.hash.startsWith('#/analyses')) ctrAvisVisiteurs(avisLigne(c), id);
 }
 function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défaut à ouvrir tout de suite, '' le dernier pointé
   if (!l) return;
@@ -296,7 +315,7 @@ function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défau
       ${R && (opt || !me) ? `<div class="ctr-sh-bloc">${ligne('partager', F('Partager'))}${me && D.length ? ligne('nette', F('Remplacer la photo'), F('Par ta photo d’origine, plus nette de près.')) : ''}</div>` : ''}
       <div class="btns">${R && me ? `<button class="linkbtn" type="button" data-av="options" aria-expanded="${opt}">${F(opt ? 'Retour' : 'Options')}</button>` : ''}<button class="btn" value="cancel">${tr('Fermer')}</button></div></form>`;
   };
-  const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
+  const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (ADR.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'zoom') { b.disabled = true; const ok = await zoom(b.dataset.id, () => d.open); b.disabled = false; if (!ok && d.open) toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
@@ -327,7 +346,7 @@ function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défau
     }
   });
   d.addEventListener('close', () => d.remove());
-  const ouvre = () => { if (d.open) return true; if (!location.hash.startsWith('#/analyses')) { d.remove(); return false; } d.showModal(); return true; };
+  const ouvre = () => { if (d.open) return true; if (!ADR.hash.startsWith('#/analyses')) { d.remove(); return false; } d.showModal(); return true; };
   if (direct == null) { draw(); d.showModal(); charger(); return; }
   const vise = () => R && me && ((R.defauts || []).find(y => y.id === direct) || (R.defauts || []).reduce((p, y) => !p || (y.quand || 0) > (p.quand || 0) ? y : p, null));
   if (!direct) { draw(); d.showModal(); charger().then(() => { const x = vise(); if (x && d.open) zoom(x.id, () => d.open); }); return; } // touché dans la liste : l'écran répond tout de suite

@@ -79,11 +79,15 @@
     if (await enPanne()) return { ok: false, raison: 'panne' };
     const args = { mode: o.mode === 'precise' ? 'precise' : 'rapide', photos: o.photos || 0, faces: o.faces || 1 };
     // Publication dans le Social : analyse offerte (credits_analyse_social, 3 par jour et par membre). Refusée ou SQL pas
-    // encore lancé : on retombe sur l'analyse payée en crédits, comme avant.
+    // encore lancé : on retombe sur l'analyse payée en crédits, comme avant. Sauf si le bouton disait « Offerte » (02/01/2027) :
+    // rien n'est pris, le message le dit et le bouton montre le prix pour le prochain toucher.
     if (o.social) {
+      const promise = !!etat && etatUid === uid() && etat.offertes > 0;
       const s = await c.rpc('credits_analyse_social', args), ok = !s.error && s.data && s.data.ok;
+      if (promise && !ok && !manque(s.error) && (s.error || !s.data)) return { ok: false, raison: 'reseau' };
       if (etat && etat.offertes) etat.offertes = ok ? etat.offertes - 1 : 0;
       if (ok) { CallItIA.ticket(s.data.ticket); return s.data; }
+      if (promise && !manque(s.error)) return { ok: false, raison: ['jour', 'ferme', 'connexion'].includes(s.data.raison) ? s.data.raison : 'offerte' };
     }
     const { data, error } = await c.rpc('credits_analyse', args);
     if (manque(error)) { absent = true; return { ok: true }; }
@@ -109,6 +113,7 @@
     if (q.raison === 'jour') return T('Trop d’analyses aujourd’hui sur CallIt! : réessaie demain.');
     if (q.raison === 'solde') return T('Il te faut {0} crédits pour cette analyse, il t’en reste {1}. Ils reviennent le 1er du mois, et tu peux en gagner en invitant des amis (Réglages).', q.cout, q.reste);
     if (q.raison === 'ferme') return T('Les analyses complètes sont en pause pour le moment.');
+    if (q.raison === 'offerte') return T('Plus d’analyse offerte aujourd’hui. Aucun crédit n’a été pris.');
     if (q.raison === 'panne') return T('L’analyse est indisponible pour le moment. Réessaie plus tard.');
     return T('Analyse impossible pour le moment : réessaie dans un moment.');
   }
@@ -135,7 +140,7 @@
   const ligne = (l, v) => `<div class="row" style="justify-content:space-between;gap:12px"><span>${l}</span><b class="num">${v}</b></div>`;
   function bloc() {
     if (!uid() || absent) return '';
-    if (!etat || etatUid !== uid()) { statut().then(e => e && typeof render === 'function' && location.hash.startsWith('#/reglages') && render()); return ''; }
+    if (!etat || etatUid !== uid()) { statut().then(e => e && typeof render === 'function' && ADR.hash.startsWith('#/reglages') && render()); return ''; }
     const e = etat, k = couts(), url = e.code ? 'https://callitcards.com/?p=' + e.code : '';
     const sous = e.bonus > 0 ? T('Dont {0} gagnés, valables jusqu’au {1}.', e.bonus, dateCourte(e.bonus_expire)) : T('Renouvelés le {0}.', dateCourte(e.renouvelle));
     return rgPli('credits', RG.eclair, '#a87412', T('Mes crédits'), `<b class="num">${e.reste}</b>`, `<div class="small">${sous}</div>

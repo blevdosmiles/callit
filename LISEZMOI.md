@@ -6,7 +6,10 @@ Aucune installation : ce sont des fichiers statiques, hébergés sur Cloudflare 
 ## Ce qu'il y a dedans
 - `index.html`, `styles.css`, les `*.js` et `*.css` de la racine : l'appli (voir « Plan du code »).
 - `sw.js`, `manifest.webmanifest`, `icons/` : installation sur le téléphone et mode hors connexion.
-- `demarrage.js` : premier script de la page ; lance tout de suite le téléchargement des cartes, met le thème et remet
+- `adresses.js` : adresses des écrans. On voit et on partage l'anglais (`#/binders`), le code garde ses noms français (`#/classeurs`) et lit
+  l'adresse par `ADR.hash`, jamais par `location.hash`. Les anciennes adresses marchent toujours. Nouvel écran : ajouter son mot dans ce
+  fichier. Contrôle : `node outils/test_adresses.mjs`.
+- `demarrage.js` : premier script de la page, juste après ; lance tout de suite le téléchargement des cartes, met le thème et remet
   l'accueil de la dernière visite le temps que les cartes soient prêtes (voir « Ouverture rapide »).
 - `polices/` : la police de l'appli, Fraunces (Geist n'y reste que pour les mails déjà envoyés ; licence SIL OFL), servies par le site lui-même (`outils/polices.py`).
 - `data/cards.json` : environ 50 000 cartes (TCGdex + guide de prix public Cardmarket). Ses prix datent du jour où la base a été faite.
@@ -37,7 +40,7 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 | Écrans de scan : carte, album, page de classeur, scellé | `scanner-carte.js`, `aide-photo.js`, `photo-guidee.js`, `scan-continu.js`, `page-classeur.js`, `page-grille.js`, `scelles-scan.js` |
 | Centrage | `app/centrage.js`, `app/centrage-notes.js`, `redresse.js`, `contour-ref.js`, `redresse-anim.js`, `centrage-or.js`, `centrage-verifier.js`, `centrage-courbe.js` (carte courbée : traits qui suivent le bord, réglette), `centrage-image.js`, `usure.js`, `reponse-express.js` |
 | Analyse de l’état | `app/analyse.js`, `app/analyses-gardees.js`, `app/mes-analyses.js`, `app/lien-analyse.js`, `app/photo-nette.js`, `app/partage-analyse.js`, `app/a-grader.js`, `attente-analyse.js`, `traits.js`, `zooms.js`, `gros-plans.js`, `lumiere.js`, `defauts.js`, `partage-scans.js`, `ma-carte.js`, `rangs-badges.js` |
-| Ma collection | `app/ma-collection.js`, `app/decks.js`, `app/scelles.js`, `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
+| Ma collection | `app/ma-collection.js`, `app/proches.js` (les cartes, envies et classeurs de ses proches), `app/decks.js`, `app/scelles.js`, `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
 | Mes envies, acheter, vendre | `app/envies.js`, `liste.js`, `lots-vendeurs.js`, `encheres.js`, `annonce-page.js`, `annonce-photos.js`, `annonce-etat.js`, `ou-acheter.js`, `boutique-3d.js`, `mon-max.js`, `ventes-ebay.js`, `vendre.js`, `revenus.js`, `voyage.js` |
 | Lives | `live.js`, `lives.js`, `bulle.js` |
 | Social et jeux | `social.js`, `signalements.js`, `decouvrir.js`, `controle-images.js`, `controle-travail.js`, `quiz.js` ; signalements, pour l’équipe : `signalements.js` |
@@ -50,6 +53,8 @@ Règles pour que ça reste rangé :
 - Une nouvelle fonction va dans le fichier de `app/` qui traite son sujet. Un nouveau fichier de `app/` s'ajoute dans `index.html`, avant `app.js`.
 - Ce que le membre range ou choisit suit son compte (`app/synchro.js`, tables `collection_items` et `compte_donnees`). Supprimer une ligne = appeler aussi
   `markDeleted(id, sorte)`, sinon elle revient de l'autre appareil ; une nouvelle clé à faire suivre s'ajoute dans `SY_DOCS`. `node outils/test_synchro.mjs`.
+- `collection`, `wish` et `sealedCol` contiennent TOUT, les lignes des proches aussi (champ `pour`). Un écran lit `colVue()`, `enviesVues()`, `scellesVus()` (la personne
+  regardée) ; ce qui est public (Social, vitrine, salle 3D) lit `colMoi()`, `enviesDe('')`, `scellesDe('')`. Une ligne ajoutée passe par `aQui({ … })`. `node outils/essai_proches.mjs`.
 - À la mise en ligne, `outils/recoller.mjs` remet `app/` et `app.js` dans un seul fichier : le site n'a rien de plus à charger.
 - Avant de supprimer une fonction, chercher aussi son nom entre guillemets : `colExtra('nom')` appelle `CallItCollection.nom`,
   `revExtra('nom')` appelle `CallItRevenus.nom`. Un `window.CallItXxx` peut aussi servir seulement à dire « cet écran existe ».
@@ -128,6 +133,8 @@ mémoire : y revenir est immédiat. Un fichier qui garde des données propres à
 Toucher une carte retient la liste d'où elle vient, dans son ordre. Sur la fiche, un geste vif vers la gauche ou la droite (flèches du
 clavier sur ordinateur) ouvre la suivante ou la précédente ; un geste lent tourne la carte 3D. Un écran qui ne montre qu'une partie de
 sa liste donne la liste entière dans `window.CallItListe = { page, cles }` ; les autres n'ont rien à faire. Sans liste : l'ordre du set.
+
+Au geste, les cartes partent d'abord (`part`, fiche-3d.js), la page se redessine deux images plus tard : ce travail n'arrête plus le mouvement.
 
 La carte d'avant et celle d'après dépassent sur les bords de la scène (`entourer`, fiche-3d.js) ; les toucher les ouvre. Du titre aux onglets, tout garde la même hauteur d'une carte à l'autre : le texte s'adapte à sa place (`.fc-titre`, `.fc-autre`, `.fc-id`, `.fc-sous`), il ne la change pas. Les prix roulent comme un compteur (`compter`), les lignes de texte tournent sur place (`tourner`, carte-suivante.js).
 
@@ -254,7 +261,8 @@ Il applique les corrections ci-dessus. Puis vérifier les liens : une base refai
 Chaque fusion dans `main` met le site à jour toute seule, en une dizaine de minutes :
 1. `.github/workflows/cloudflare.yml` envoie les pages et les images dans R2, fait les bases au format de l'appli, rend le code difficile
    à relire (`outils/rendre_illisible.sh`), le regroupe (`outils/regrouper.mjs`) et met en ligne le Worker (`wrangler.jsonc`) ;
-2. si l'appli a changé, `version.yml` écrit le nouveau numéro de version, ce qui relance une mise en ligne.
+2. si l'appli a changé, `version.yml` passe d'abord : il écrit le nouveau numéro de version, puis lance la mise en ligne. Les deux listes
+   de chemins doivent rester pareilles (`outils/test_mise_en_ligne.mjs`).
 
 Pour essayer une PR avant de la fusionner : lui mettre l'étiquette « copie-de-test » (`cloudflare-test.yml` répond avec l'adresse).
 

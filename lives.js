@@ -111,7 +111,9 @@
     if (s <= 0) return s > -3 * 3600 ? { t: T('En direct'), live: true } : { t: T('Terminé') };
     if (s < 3600) return { t: F('dans {0} min', Math.max(1, Math.round(s / 60))) };
     if (s < 86400) return { t: F('dans {0} h', Math.round(s / 3600)) };
-    return { t: F('dans {0} j', Math.round(s / 86400)) };
+    // Au-delà, en jours du calendrier : « dans 2 j » pour un live de demain soir trompait (02/01/2027). Plus loin, la date écrite à côté suffit
+    const jour = x => { const y = new Date(x); return Date.UTC(y.getFullYear(), y.getMonth(), y.getDate()) / 864e5; }, n = jour(d) - jour(Date.now());
+    return { t: n === 1 ? T('demain') : n === 2 ? T('après-demain') : '' };
   }
   // La base n'accepte que les plateformes connues (lives_lien_ok) ; l'écran ne montre lui aussi qu'une adresse https
   const lienLive = live => { const l = /^https:\/\//i.test(live.lien) ? live.lien : ''; return live.plateforme === 'ebay' && window.callitPartnerLink ? callitPartnerLink(l) : { url: l, partner: false }; };
@@ -131,7 +133,7 @@
      Jouée une seule fois par visite de #/lives ; si render() redessine pendant l'ouverture, l'animation
      reprend là où elle en était (délai négatif), sans à-coup. Transform seulement : ni fondu ni flash. */
   let uneDebut = 0;
-  window.addEventListener('hashchange', () => { if (!/^#\/?lives\/?$/.test(location.hash)) { uneDebut = 0; NEB = null; } });
+  window.addEventListener('hashchange', () => { if (!/^#\/?lives\/?$/.test(ADR.hash)) { uneDebut = 0; NEB = null; } });
   function aLaUne(live) {
     const env = mesEnvies(live), cs = [...env, ...cartesDe(live).filter(c => !env.includes(c))].slice(0, 3);
     const d = new Date(live.debut), q = dans(live.debut);
@@ -196,7 +198,7 @@
     PROFILS.set(uid, null);
     client().then(c => c.from('lives').select(CHAMPS).eq('user_id', uid).eq('annule', false).gt('debut', new Date(Date.now() - 3 * 3600e3).toISOString()).order('debut').limit(10))
       .then(async ({ data, error }) => { const l = error ? [] : data || []; await lirePseudos([uid]); l.forEach(x => FICHES.set(String(x.id), x)); PROFILS.set(uid, l);
-        if (l.length && /^#\/?salles\/(u\/|moi)/.test(location.hash)) render(); })
+        if (l.length && /^#\/?salles\/(u\/|moi)/.test(ADR.hash)) render(); })
       .catch(() => PROFILS.set(uid, []));
   }
   function blocProfil(uid, moi) {
@@ -365,12 +367,12 @@
       const c = await client();
       const r = B.id ? await c.from('lives').update(ligne).eq('id', +B.id).select(CHAMPS).single() : await c.from('lives').insert({ ...ligne, jeu: GAME }).select(CHAMPS).single();
       if (r.error) throw r.error;
-      FICHES.set(String(r.data.id), r.data); miensLus = ''; listeT = 0; PSEUDOS.delete(me.id); PROFILS.delete(me.id);
+      FICHES.set(String(r.data.id), r.data); miensLus = ''; listeT = 0; PSEUDOS.delete(me.id); PROFILS.delete(me.id); await lirePseudos([me.id]); // sans lui, ma fiche disait « un vendeur » jusqu'au rechargement (02/01/2027)
       // Annoncer un live = vendre : c'est écrit sur son profil s'il ne l'avait pas déjà dit (boutique gardée)
       if (window.CallItSalles && CallItSalles.vend && !CallItSalles.vend() && CallItSalles.ecrireVend) CallItSalles.ecrireVend('vendeur');
       const modif = !!B.id; B = vide(); save('liveBrouillon', {}); envoi = false;
       toast(modif ? T('Live modifié') : T('Live publié : les membres sont prévenus'));
-      location.hash = '#/lives/' + r.data.id;
+      ADR.hash = '#/lives/' + r.data.id;
     } catch (e) {
       envoi = false; render();
       const code = e && e.code, msg = String(e && e.message || '');
@@ -408,9 +410,9 @@
     ask(T('Annuler ce live ? Il disparaît de CallIt! et aucun rappel ne part.'), T('Annuler le live'), async () => {
       try { const c = await client(); const { error } = await c.from('lives').update({ annule: true }).eq('id', +id); if (error) throw error;
         const l = FICHES.get(id); if (l) l.annule = true; MIENS = MIENS.filter(x => String(x.id) !== id); if (LISTE) LISTE = LISTE.filter(x => String(x.id) !== id);
-        toast(T('Live annulé')); location.hash = '#/lives'; }
+        toast(T('Live annulé')); ADR.hash = '#/lives'; }
       catch (e) { toast(T('Pas de connexion : réessaie dans un instant')); }
-    });
+    }, '', T('Garder le live')); // « Annuler » et « Annuler le live » côte à côte faisaient hésiter (02/01/2027)
   }
 
   document.addEventListener('click', e => {
@@ -430,6 +432,9 @@
     const i = e.target;
     if (i.dataset && i.dataset.lv === 'rappel') basculerRappel(i.dataset.id, i.checked);
     else if (i.closest && i.closest('form[data-lv="form"]')) lireFormulaire(i.closest('form'));
+  });
+  document.addEventListener('input', e => { // le message d'erreur s'efface dès qu'on corrige (02/01/2027)
+    const f = e.target.closest && e.target.closest('form[data-lv="form"]'), m = f && f.querySelector('.lv-err'); if (m) m.textContent = '';
   });
   document.addEventListener('submit', e => {
     const f = e.target; if (!f.matches || !f.matches('form[data-lv="form"]')) return;

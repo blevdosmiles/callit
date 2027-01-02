@@ -38,7 +38,7 @@
   // Ce que la personne possède ou cherche déjà : de 0 à 1 pour un style bien plus présent chez elle que dans l'ensemble des cartes
   function penchants() {
     const m = {}, tout = {}; let n = 0, N = 0;
-    for (const k of new Set([...collection, ...wish.items].map(x => x.key))) if (codes(k)) { m[codes(k)[0]] = (m[codes(k)[0]] || 0) + 1; n++; }
+    for (const k of new Set([...colMoi(), ...enviesDe('')].map(x => x.key))) if (codes(k)) { m[codes(k)[0]] = (m[codes(k)[0]] || 0) + 1; n++; }
     if (n < 5) return {};
     for (const c of Object.values(DATA.cartes)) { tout[c[0]] = (tout[c[0]] || 0) + 1; N++; }
     for (const s in m) m[s] = Math.min(1, Math.max(0, m[s] / n / (tout[s] / N) - 1));
@@ -65,7 +65,7 @@
   // Les cartes à découvrir : dans les styles aimés, pas encore dans la collection ni notées, une par illustrateur
   function idees(n, st) { // st : seulement les cartes de ce style
     const g = gouts(), v = new Map(g.map(x => [x.s, x.v])), surs = aimes(g), ok = new Set(st ? [st] : (surs.length ? surs : g.slice(0, 2)).map(x => x.s));
-    const mine = new Set(collection.map(it => it.key)), pref = new Set((load('favs', {}).pkm || []).filter(f => f && f.t === 'dex').map(f => String(f.v)));
+    const mine = new Set(colMoi().map(it => it.key)), pref = new Set((load('favs', {}).pkm || []).filter(f => f && f.t === 'dex').map(f => String(f.v)));
     const l = [];
     for (const [k, c] of Object.entries(DATA.cartes)) {
       if (!ok.has(c[0]) || notes[k] || mine.has(k)) continue;
@@ -128,7 +128,7 @@
   function vueStyle(st) {
     if (ouvert !== st) { ouvert = st; montre = PAR; }
     const l = Object.keys(DATA.cartes).filter(k => codes(k).includes(st)).map(k => BYKEY.get(k)).filter(c => c && !isHidden(c)).sort(TRI[tri]);
-    window.CallItListe = { page: location.hash, cles: () => l.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
+    window.CallItListe = { page: ADR.hash, cles: () => l.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
     setTimeout(() => { const n = app.querySelector('.gou-st'), a = n && n.querySelector('.on'); if (a) n.scrollLeft = a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; });
     return `<div class="top top-start">${backBtn()}<h1 class="title">${esc(nom(st))}</h1></div>
     <nav class="pad chips scroll gou-st" aria-label="${esc(tr('Styles'))}">${Object.keys(NOMS).sort((a, b) => nom(a).localeCompare(nom(b), UI)).map(k => `<a class="chip${k === st ? ' on' : ''}" href="#/style/${slug(k)}"${k === st ? ' aria-current="page"' : ''}>${esc(nom(k))}</a>`).join('')}</nav>
@@ -159,7 +159,7 @@
     const b = e.target.closest && e.target.closest('[data-gou-note], [data-gou-refaire], [data-gou-plus], [data-gou-avis]'); if (!b) return;
     if (b.hasAttribute('data-gou-plus')) { montre += PAR; render(true); return; }
     if (b.hasAttribute('data-gou-avis')) { corriger(b.dataset.gouAvis); return; }
-    if (b.hasAttribute('data-gou-refaire')) { notes = {}; save('style', notes); serie = null; location.hash = '#/style/test'; return; }
+    if (b.hasAttribute('data-gou-refaire')) { notes = {}; save('style', notes); serie = null; ADR.hash = '#/style/test'; return; }
     if (pose || !serie) return;
     const k = serie.find(x => !notes[x]); if (!k) return;
     pose = true; b.classList.add('on');

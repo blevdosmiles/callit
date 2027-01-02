@@ -122,7 +122,7 @@
   function suggestions() {
     if (PKM) {
       const cnt = new Map();
-      for (const it of collection) { const c = BYKEY.get(it.key); if (c && c.dex) cnt.set(c.dex, (cnt.get(c.dex) || 0) + (it.qty || 1)); }
+      for (const it of colMoi()) { const c = BYKEY.get(it.key); if (c && c.dex) cnt.set(c.dex, (cnt.get(c.dex) || 0) + (it.qty || 1)); }
       const mine = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
       return [...new Set([...mine, ...POKE_TOP])].slice(0, 14).map(d => ({ t: 'dex', v: String(d), l: pokeName(d) }));
     }
@@ -194,7 +194,7 @@
   // Les cartes de mes préférés que je n'ai pas encore : les plus récentes d'abord
   function favCards(fs, n) {
     if (GAME === 'sport') return [];
-    const tests = fs.map(favTest), mine = new Set(collection.map(it => it.key));
+    const tests = fs.map(favTest), mine = new Set(colVue().map(it => it.key));
     // 17/12/2026 : « j'ai plein de Psykokwak », 8 variantes chinoises du même set à la suite. Désormais :
     // une seule carte par set et par préféré (la plus cotée), les cartes sorties dans ma langue d'abord, puis les autres
     // langues d'ici, l'Asie en dernier ; dans chaque groupe les plus récentes d'abord ; les préférés à tour de rôle ; le choix change chaque jour.
@@ -327,7 +327,7 @@
     hockey: 'nhl hockey', baseball: 'baseball', moto: 'motogp', cyclisme: 'cycling', autre: 'sports' };
   const SPORT_NAME = { foot: 'Foot', f1: 'F1', basket: 'Basket', tennis: 'Tennis', rugby: 'Rugby', nfl: 'Football US', hockey: 'Hockey', baseball: 'Baseball', moto: 'Moto', cyclisme: 'Cyclisme', autre: 'Sport' };
   const isSportIt = it => typeof it.key === 'string' && it.key.startsWith('sport:');
-  const mineHere = () => collection.filter(it => (GAME === 'sport' ? isSportIt(it) : BYKEY.has(it.key)));
+  const mineHere = () => colVue().filter(it => (GAME === 'sport' ? isSportIt(it) : BYKEY.has(it.key)));
   const top = (xs) => { const m = new Map(); for (const x of xs) if (x) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
   function univ() {
     if (GAME !== 'sport') {
@@ -349,7 +349,7 @@
       if (u >= t20) over20 += q;
       if (u >= t100) over100 += q;
     }
-    const sealed = GAME === 'sport' ? 0 : sealedCol.reduce((s, it) => s + (it.qty || 1), 0);
+    const sealed = GAME === 'sport' ? 0 : scellesVus().reduce((s, it) => s + (it.qty || 1), 0);
     return { n, over20, over100, graded, sealed };
   }
   // Le préféré qui sert aux objets : un Pokémon, un univers Magic, un archétype, un personnage ; pour le sport, l'équipe la plus présente
@@ -359,12 +359,12 @@
     const add = (store, q, title, why) => items.push({ l: shopLink(store, q), title, why });
     const forFav = fav || u.label;
     if (tab === 'proteger') {
-      add('amazon', small ? 'small size card sleeves yugioh' : GAME === 'sport' ? 'penny sleeves sports cards' : 'card sleeves 66x91', tr('Pochettes souples × 100'), st.n ? F('Pour tes {0} cartes', st.n) : tr('Pour chaque carte, même les moins chères'));
-      if (!small) add('amazon', 'toploader 35pt', tr('Toploaders × 25'), st.over20 ? F('Pour tes {0} cartes à plus de {1}', st.over20, money(toUser(20), null, 0)) : tr('Pour les cartes qui ont de la valeur'));
+      add('amazon', small ? 'small size card sleeves yugioh' : GAME === 'sport' ? 'penny sleeves sports cards' : 'card sleeves 66x91', tr('Pochettes souples × 100'), st.n ? F(st.n > 1 ? 'Pour tes {0} cartes' : 'Pour ta carte', st.n) : tr('Pour chaque carte, même les moins chères'));
+      if (!small) add('amazon', 'toploader 35pt', tr('Toploaders × 25'), st.over20 ? F(st.over20 > 1 ? 'Pour tes {0} cartes à plus de {1}' : 'Pour ta carte à plus de {1}', st.over20, money(toUser(20), null, 0)) : tr('Pour les cartes qui ont de la valeur'));
       if (u.thick) add('amazon', 'toploader 130pt patch card', tr('Toploaders épais'), tr('Pour tes cartes patch et autographes'));
-      add('amazon', small ? 'magnetic card holder 35pt yugioh' : 'magnetic card holder 35pt', tr('Étuis magnétiques'), st.over100 ? F('Pour tes {0} cartes à plus de {1}', st.over100, money(toUser(100), null, 0)) : tr('Pour tes plus belles cartes'));
+      add('amazon', small ? 'magnetic card holder 35pt yugioh' : 'magnetic card holder 35pt', tr('Étuis magnétiques'), st.over100 ? F(st.over100 > 1 ? 'Pour tes {0} cartes à plus de {1}' : 'Pour ta carte à plus de {1}', st.over100, money(toUser(100), null, 0)) : tr('Pour tes plus belles cartes'));
       if (st.graded) add('amazon', 'graded card storage box', tr('Boîte pour cartes gradées'), F(st.graded > 1 ? 'Pour tes {0} cartes gradées' : 'Pour ta carte gradée', st.graded));
-      if (st.sealed) add('amazon', w + ' booster box acrylic case', tr('Boîtier acrylique pour display'), F('Pour tes {0} produits scellés', st.sealed));
+      if (st.sealed) add('amazon', w + ' booster box acrylic case', tr('Boîtier acrylique pour display'), F(st.sealed > 1 ? 'Pour tes {0} produits scellés' : 'Pour ton produit scellé', st.sealed));
     } else if (tab === 'classer') {
       const binders = Math.max(1, Math.ceil(st.n / 360));
       // D'abord un classeur à l'image de ses préférés (s'il en a) ; les classeurs classiques en dessous
@@ -379,7 +379,7 @@
       add('amazon', `${w} card frame UV`, tr('Cadre anti-UV'), F('Pour une carte de {0}', forFav));
       if (st.graded) add('amazon', `${w} graded card wall display`, tr('Support mural pour cartes gradées'), F(st.graded > 1 ? 'Pour tes {0} cartes gradées' : 'Pour ta carte gradée', st.graded));
       add('amazon', `${w} card display stand`, tr('Présentoir de bureau'), tr('Pour la carte du moment'));
-      if (st.sealed) add('amazon', `${w} booster box display case LED`, tr('Vitrine éclairée'), F('Pour tes {0} produits scellés', st.sealed));
+      if (st.sealed) add('amazon', `${w} booster box display case LED`, tr('Vitrine éclairée'), F(st.sealed > 1 ? 'Pour tes {0} produits scellés' : 'Pour ton produit scellé', st.sealed));
     } else { // Coups de cœur : des objets à l'image de ce qu'on collectionne (Amazon, liens partenaires ; plus d'Etsy depuis le 14/12/2026, pas de partenariat)
       const who = fav ? `${fav} ${GAME === 'sport' ? w : u.w}` : w;
       if (GAME === 'sport') {
@@ -402,7 +402,7 @@
     const anyP = items.some(x => x.l.partner);
     return `<div class="top">${backBtn()}<h1 class="title">${esc(tr('Prendre soin'))}</h1></div>
     <div class="pad rv-tabs" role="tablist">${tabs_.map(([k, l, ic]) => `<button class="rv-tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-rev="soin" data-v="${k}"><span class="rv-ic rv-ic-${k}">${icon(ic, 16)}</span>${esc(tr(l))}</button>`).join('')}</div>
-    <div class="pad" style="margin-top:14px"><div class="panel rv-list"><div class="between rv-head"><b>${esc(st.n ? F('Pour tes {0} cartes', st.n) : tr('Pour tes cartes'))}</b><span class="rv-tag">${esc(anyP ? tr('Liens partenaires') : tr('Liens externes'))}</span></div>
+    <div class="pad" style="margin-top:14px"><div class="panel rv-list"><div class="between rv-head"><b>${esc(st.n ? F(st.n > 1 ? 'Pour tes {0} cartes' : 'Pour ta carte', st.n) : tr('Pour tes cartes'))}</b><span class="rv-tag">${esc(anyP ? tr('Liens partenaires') : tr('Liens externes'))}</span></div>
     ${items.map(x => `<a class="rv-row" href="${esc(x.l.url)}" target="_blank" rel="noopener${x.l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(x.title)}</b><span class="small">${esc(x.why)} · ${esc(x.l.name)}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>
     ${items.some(x => x.l.partner && x.l.name === 'Amazon') ? `<div class="small" style="margin-top:6px">${esc(tr('En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.'))}</div>` : ''}
     ${tab === 'embellir' ? `<div class="note" style="margin-top:12px">${esc(tr('Évite le soleil direct : les couleurs passent.'))}</div>` : ''}

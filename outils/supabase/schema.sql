@@ -225,6 +225,15 @@ begin
       'envies', (select count(*) from items where kind = 'wish'),
       'avec_envies', (select count(distinct user_id) from items where kind = 'wish'),
       'decks', (select count(*) from items where kind = 'deck'),
+      -- 02/01/2027 : analyses complètes des membres (sans celles de l'équipe) et demandes de test, en nombres seulement
+      'analyses', (select count(*) from public.credits_journal where usage like 'analyse\_%' and cree >= debut and cree < fin and user_id not in (select user_id from public.stats_admins)),
+      'analyseurs', (select count(distinct user_id) from public.credits_journal where usage like 'analyse\_%' and cree >= debut and cree < fin and user_id not in (select user_id from public.stats_admins)),
+      'analyses_total', (select count(*) from public.credits_journal where usage like 'analyse\_%' and user_id not in (select user_id from public.stats_admins)),
+      'testeurs_par_jour', coalesce((
+        select jsonb_agg(jsonb_build_object('jour', j, 'android', a, 'iphone', i) order by j)
+        from (select (created_at at time zone 'Europe/Paris')::date as j, count(*) filter (where plateforme = 'android') as a, count(*) filter (where plateforme = 'ios') as i
+              from public.testeurs where created_at < fin group by 1) t
+      ), '[]'::jsonb),
       'top_envies', coalesce((
         select jsonb_agg(jsonb_build_object('key', key, 'n', n) order by n desc, key)
         from (select data->>'key' as key, count(distinct user_id) as n from items

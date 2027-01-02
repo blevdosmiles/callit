@@ -16,7 +16,7 @@
   // Cartes du set (hors liste officielle exclue) que je n'ai pas encore, quel que soit l'exemplaire
   function missingOf(si) {
     const have = new Set();
-    for (const it of collection) { const c = BYKEY.get(it.key); if (c && c.s === si) have.add(c.num); }
+    for (const it of colVue()) { const c = BYKEY.get(it.key); if (c && c.s === si) have.add(c.num); }
     const all = CARDS.filter(c => c.s === si && !c.x && !hors(c));
     return { all, missing: all.filter(c => !have.has(c.num)), have: all.length - all.filter(c => !have.has(c.num)).length };
   }
@@ -52,7 +52,7 @@
         ? `<div class="mq-res"><span>${esc(F(P.fit > 1 ? '{0} cartes rentrent dedans' : '{0} carte rentre dedans', P.fit))} <span class="sub">(${moneyR(P.spent)})</span></span><button class="btn small" data-mq="wish" data-si="${si}">${icon('heart', 16)} ${esc(F('Dans mes envies'))}</button></div>`
         : `<div class="mq-res small">${esc(F('Aucune carte ne rentre dans ce budget : la moins chère coûte {0}.', eurC(P.priced[0] ? P.priced[0].p : 0)))}</div>`)
       : '';
-    window.CallItListe = { page: location.hash, cles: () => P.priced.map(x => x.c.key) }; // d'une carte à la suivante (carte-suivante.js)
+    window.CallItListe = { page: ADR.hash, cles: () => P.priced.map(x => x.c.key) }; // d'une carte à la suivante (carte-suivante.js)
     const shown = more ? P.priced : P.priced.slice(0, Math.max(SHOW, P.fit + 5));
     const rows = shown.map((x, i) => (i === P.fit && P.fit && budget > 0 ? `<div class="mq-cut small">${esc(F('Au-delà de ton budget'))}</div>` : '') + line(x, i < P.fit)).join('');
     const rest = P.priced.length - shown.length;
@@ -78,9 +78,9 @@
   function addWish(si) {
     const st = DB.sets[si], P = plan(missingOf(si).missing, +budgets()[si] || 0);
     const name = setName(st);
-    let f = wish.folders.find(x => x.name === name); if (!f) { f = { id: 'f' + Date.now().toString(36), name }; wish.folders.push(f); }
+    let f = dossiersDe(quiVu()).find(x => x.name === name); if (!f) { f = aQui({ id: 'f' + Date.now().toString(36), name }); wish.folders.push(f); }
     let n = 0;
-    for (const x of P.priced.slice(0, P.fit)) if (!wished(x.c.key)) { wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key: x.c.key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) }); n++; }
+    for (const x of P.priced.slice(0, P.fit)) if (!wished(x.c.key)) { wish.items.push(aQui({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key: x.c.key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) })); n++; }
     saveWish(); toast(n ? F(n > 1 ? '{0} cartes ajoutées au dossier « {1} »' : '{0} carte ajoutée au dossier « {1} »', n, name) : F('Déjà dans tes envies'));
   }
 

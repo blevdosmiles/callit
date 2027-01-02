@@ -6,14 +6,14 @@
    Le produit remplace le précédent dans l'historique : « Retour » ramène toujours à la liste (même règle que carte-suivante.js). */
 (() => {
   const LIEN = 'a[href^="#/scelle/"]', MS = 420, DOUX = 'cubic-bezier(.3,.7,.25,1)', RETOUR = 'cubic-bezier(.4,0,.2,1)', PETIT = .7;
-  const idDe = h => { const m = /^#\/scelle\/(\d+)/.exec(h || ''); return m ? +m[1] : 0; }, ici = () => idDe(location.hash);
+  const idDe = h => { const m = /^#\/scelle\/(\d+)/.exec(h || ''); return m ? +m[1] : 0; }, ici = () => idDe(ADR.hash);
   let liste = null, R = null, passe = 0, suit = false, g = null, glisse = false; // R : le rang affiché { id, el, c, v: { '-1', '1' } }
 
   function retenir(a) {
     const id = idDe(a.getAttribute('href')), V = window.CallItListeScelles, ids = l => [...new Set([...l].map(x => idDe(x.getAttribute('href'))))];
     if (a.closest('.sct')) { liste = CallItScellesHaut.ids(); return; }
     const m = a.closest('.seal-mosa'); if (m) { liste = ids(m.querySelectorAll(LIEN)); return; }
-    if (V && V.page === location.hash) { const l = V.ids(); if (l.includes(id)) { liste = l; return; } }
+    if (V && V.page === ADR.hash) { const l = V.ids(); if (l.includes(id)) { liste = l; return; } }
     for (let e = a.parentElement, n = 0; e && e.id !== 'app' && n < 4; e = e.parentElement, n++) { const l = ids(e.querySelectorAll(LIEN)); if (l.length > 1) { liste = l; return; } }
     liste = null;
   }

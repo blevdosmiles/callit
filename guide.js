@@ -2,16 +2,16 @@
    Ce sont des pages du site : leurs liens faisaient sortir de l'appli et ouvraient le navigateur, qui proposait d'« ouvrir dans l'application ».
    Ici la page du site est lue, puis affichée sous l'en-tête de l'appli, dans un cadre à elle (ses styles ne touchent pas l'appli). Un seul
    texte à tenir à jour : un guide changé sur le site l'est aussi dans l'appli, sans nouvelle version.
-   - Retiré de la page, l'appli l'a déjà : l'en-tête, le fil d'Ariane, la ligne de liens du bas, l'invitation à ouvrir CallIt!. Un titre court
-     (« Le matériel ») monte dans l'en-tête de l'écran.
+   - Retiré de la page, l'appli l'a déjà : l'en-tête, le fil d'Ariane, la ligne de liens du bas, l'invitation à ouvrir CallIt!. Son titre
+     monte dans l'en-tête de l'écran, court ou long (02/01/2027 : chaque guide s'y appelait « Guides »).
    - Un lien vers un guide ou un écran reste dans l'appli (ecranDuSite) ; eBay, Amazon… s'ouvrent dehors comme partout (mobile/natif/natif.js).
    - Sur le site, les liens mènent toujours à la vraie page : guideHref() dans app/morceaux.js. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
   const SITE = 'https://callitcards.com', DOSSIER = /^(fr\/guides|it\/guide|en\/guides|de\/ratgeber|es\/guias)(\/[a-z0-9-]+\.html)?\/?$/;
-  const isHere = () => DB && S.face && /^#\/?guide(?=$|[/?])/.test(location.hash);
-  const chemin = () => { const p = location.hash.replace(/^#\/?guide\/?/, '').split('?')[0].replace(/\/$/, ''); return DOSSIER.test(p) ? p : GUIDES_DIR[UI] || 'fr/guides'; };
+  const isHere = () => DB && S.face && /^#\/?guide(?=$|[/?])/.test(ADR.hash);
+  const chemin = () => { const p = ADR.hash.replace(/^#\/?guide\/?/, '').split('?')[0].replace(/\/$/, ''); return DOSSIER.test(p) ? p : GUIDES_DIR[UI] || 'fr/guides'; };
   const adresse = p => '/' + p + (/\.html$/.test(p) ? '' : '/');
 
   // Page du site → écran de l'appli ; '' : l'appli n'a pas cette page, elle s'ouvre dehors
@@ -47,8 +47,8 @@
     // Les styles sont posés dans la page : elle s'affiche d'un coup, et suit le thème de l'appli, pas seulement celui du téléphone
     const css = await Promise.all([...d.querySelectorAll('link[rel="stylesheet"]')].map(l => texte(l.href)));
     const scripts = [...d.querySelectorAll('script[src]')].map(s => s.src).filter(s => s.startsWith(SITE + '/') && !/\/(invitation|count)\.js/.test(s));
-    const h1 = d.querySelector('main h1'), court = h1 && h1.textContent.trim().length <= 24, titre = court ? h1.textContent.trim() : '';
-    if (court) h1.remove();
+    const h1 = d.querySelector('main h1'), titre = h1 ? h1.textContent.trim() : '';
+    if (h1) h1.remove();
     d.querySelectorAll('script, link, header, nav.bc, .inv').forEach(x => x.remove());
     d.querySelectorAll('footer p').forEach(x => { if (x.querySelector('a[href*="/confidentialite"]')) x.remove(); });
     d.querySelectorAll('[style*="url("]').forEach(x => x.setAttribute('style', abs(x.getAttribute('style'))));
@@ -94,7 +94,7 @@
     try { u = new URL(brut, SITE); } catch (x) { return; }
     if (!/^https?:$/.test(u.protocol)) { location.href = u.href; return; } // mailto:
     const ici = u.origin === SITE ? ecranDuSite(u) : '';
-    if (ici) { location.hash = ici; return; }
+    if (ici) { ADR.hash = ici; return; }
     const part = /\bsponsored\b/.test(a.rel) && /(ebay|amazon)\./.exec(u.hostname);
     if (part && window.CallItEtape) CallItEtape('sortie-partenaire/' + part[1] + '/guide'); // même compteur que stats.js
     window.open(u.href, '_blank', 'noopener');
@@ -107,8 +107,8 @@
     const a = !e.defaultPrevented && !e.button && e.target.closest && e.target.closest('a[href^="http"]'); if (!a || a.hasAttribute('download')) return;
     let u; try { u = new URL(a.href); } catch (x) { return; }
     const h = /^(www\.)?callitcards\.com$/.test(u.hostname) ? ecranDuSite(u) : '', nu = x => x.split('?')[0].replace(/\/$/, '');
-    if (!h || nu(h) === nu(location.hash)) return;
-    e.preventDefault(); e.stopPropagation(); const d = a.closest('dialog[open]'); if (d) d.close(); location.hash = h;
+    if (!h || nu(h) === nu(ADR.hash)) return;
+    e.preventDefault(); e.stopPropagation(); const d = a.closest('dialog[open]'); if (d) d.close(); ADR.hash = h;
   }, true);
 
   ecran(function () {

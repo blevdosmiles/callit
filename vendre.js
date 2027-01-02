@@ -10,9 +10,9 @@
   'use strict';
   if (typeof render !== 'function') return;
 
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isHere = () => DB && S.face && route() === 'vendre';
-  const keyOf = () => decodeURIComponent((location.hash.split('/')[2] || '').split('?')[0]);
+  const keyOf = () => decodeURIComponent((ADR.hash.split('/')[2] || '').split('?')[0]);
   const ebayDom = () => (COUNTRY[S.country] || COUNTRY.FR).ebay;
 
   // Décote par état : règle générale du marché (la cote Cardmarket est surtout faite de cartes NM), affichée comme estimation
@@ -94,9 +94,17 @@
     const rr = agFace('recto'), rv = agFace('verso');
     return rr || rv ? { rr, rv } : null;
   }
+  /* L'exemplaire vendu quand il est gradé (02/01/2027), sinon null. Il n'a ni état à choisir, ni cote (elle vaut pour une carte non gradée), ni
+     mesure de centrage. Sans exemplaire touché : ma carte gradée, si je n'en ai pas d'autre et que je ne viens pas d'en mesurer une. */
+  let GR = null;
+  function gradee(c, ex) {
+    const l = collection.filter(x => x.key === c.key), it = l.find(x => x.id === ex) || (!l.some(x => !x.grader) && !measures(c) ? l[0] : null);
+    return it && it.grader ? it : null;
+  }
+  const noteTxt = () => [GR.grader === 'Autre' ? F('Gradée') : GR.grader, GR.grade].filter(Boolean).join(' ');
   function titleOf(c) {
     const lang = V.lang || (c.langs && c.langs[0]) || 'en';
-    const parts = [cardName(c, lang) || cardName(c), numLabel(c), setName(c.set), LANG_TAG[lang] || lang.toUpperCase(), V.cond, GI.name];
+    const parts = [cardName(c, lang) || cardName(c), numLabel(c), setName(c.set), LANG_TAG[lang] || lang.toUpperCase(), GR ? noteTxt() : V.cond, GI.name];
     let t = parts.filter(Boolean).join(' ');
     if (t.length > 80) t = parts.filter((p, i) => i !== 2).filter(Boolean).join(' ');
     return t.slice(0, 80);
@@ -107,7 +115,7 @@
     const lines = [
       `${cardName(c, lang || undefined) || cardName(c)} · ${numLabel(c)} · ${setName(c.set)}${year(c.set) ? ' (' + year(c.set) + ')' : ''}`,
       `${F('Langue')} : ${lang ? (LANG[lang] || { name: lang }).name : '—'}`,
-      `${F('État')} : ${cond} (${V.cond})`
+      GR ? `${F('Gradation')} : ${noteTxt()}` : `${F('État')} : ${cond} (${V.cond})`
     ];
     if (m) {
       lines.push('', F('Centrage mesuré sur photo :'));
@@ -116,7 +124,7 @@
       lines.push(F('Mesure indicative, faite sur photo : la note finale dépend aussi des coins, des bords et de la surface.'));
     }
     lines.push('');
-    if (V.post) lines.push(F('Envoi soigné (sleeve, toploader, enveloppe à bulles){0}.', port() > 0 ? ' : ' + money(port(), userCur()) : ''));
+    if (V.post) lines.push(F(GR ? 'Envoi soigné (boîtier bien protégé){0}.' : 'Envoi soigné (sleeve, toploader, enveloppe à bulles){0}.', port() > 0 ? ' : ' + money(port(), userCur()) : ''));
     if (V.hand) lines.push(V.cities.trim() ? F('Remise en main propre possible : {0}.', V.cities.trim()) : F('Remise en main propre possible.'));
     lines.push(F('Photos de la carte réelle.'));
     return lines.join('\n').split(' : ').join(DEUXP);
@@ -125,16 +133,18 @@
   // Écart selon la langue : règle commune de app/ma-collection.js (ownLangK, plus forte sur les cartes anciennes). Estimation,
   // en attendant un calcul sur les annonces eBay de chaque langue et de chaque pays.
   function suggest(c, r) {
+    if (GR) { const e = ownValue(GR, c); return e && e.how === 'moi' ? { v: e.u, kc: 1, kl: 1 } : null; } // gradée : mon estimation, si j'en ai noté une
     if (!r) return null;
     const lang = V.lang || (c.langs && c.langs[0]), kc = COND_K[V.cond] || 1, kl = ownLangK(c, lang);
     return { v: prixAff(r.v * kc * kl), kc, kl }; // dans la monnaie affichée : « Utiliser » le met tel quel dans la case (24/12/2026, avant : des euros)
   }
   function refOf(c) {
-    const v = price(c); if (!v) return null;
+    const v = price(c); if (!v || GR) return null;
     const q = PKM && typeof quote === 'function' ? quote(c) : null;
     return { v, lo: q ? q.lo : null, hi: q ? q.hi : null };
   }
   function advice(c) {
+    if (GR) return [];
     const out = [], lang = V.lang || (c.langs && c.langs[0]);
     const lname = lang && typeof LANG_OF !== 'undefined' && LANG_OF[lang] ? LANG_OF[lang] : null;
     if (COND_K[V.cond] < 1) out.push(F('État {0} : environ −{1} %, une carte moins belle part en général sous la cote.', etatH(V.cond), Math.round((1 - COND_K[V.cond]) * 100)));
@@ -143,7 +153,8 @@
     else if (kl > 1 && lname) out.push(F('Version {0} : environ +{1} %, la plus recherchée.', lname, Math.round((kl - 1) * 100)));
     return out;
   }
-  const ask = c => ASK.get(c.key) || {};
+  const cleAsk = c => c.key + '|' + (GR ? GR.id : ''); // la même carte, gradée ou non : deux prix
+  const ask = c => ASK.get(cleAsk(c)) || {};
   const askNum = (c, k) => { const v = parseFloat(String(ask(c)[k] || '').replace(',', '.')); return v > 0 ? v : null; };
   const net = v => { const f = FEES[V.seller]; return v - (v + port()) * f.k - toUser(f.fix); };
 
@@ -192,7 +203,7 @@
     const v = askNum(c, 'fixe');
     return [titleOf(c), ...(v ? [F('Prix : {0}', money(v, userCur()))] : []), '', descOf(c, m), ...(V.mention ? ['', F('Mesuré avec CallIt!')] : [])].join('\n');
   }
-  const noMeasure = () => `<div class="small">${F('Mesure le centrage de ta carte : tu pourras joindre la photo avec les mesures, un vrai plus pour les acheteurs.')}</div><a class="btn small" href="#/centrage" data-vd="ctr" style="align-self:flex-start">${F('Mesurer le centrage')}</a>`;
+  const noMeasure = () => GR ? `<div class="small">${F('Photographie les deux faces du boîtier, avec l’étiquette et son numéro bien lisibles.')}</div>` : `<div class="small">${F('Mesure le centrage de ta carte : tu pourras joindre la photo avec les mesures, un vrai plus pour les acheteurs.')}</div><a class="btn small" href="#/centrage" data-vd="ctr" style="align-self:flex-start">${F('Mesurer le centrage')}</a>`;
   function fbBlock(c, m) {
     if (m && ['recto', 'verso'].some(sd => m[sd === 'recto' ? 'rr' : 'rv'] && !marked.has(c.key + sd))) setTimeout(() => makeMarked(c, m));
     const pics = ['recto', 'verso'].map(sd => marked.get(c.key + sd) ? `<a class="vd-shot" href="${marked.get(c.key + sd)}" download="${esc(c.key)}-${sd}-centrage.jpg"><img src="${marked.get(c.key + sd)}" alt="${F(sd === 'recto' ? 'Avant' : 'Arrière')}"><span class="small">${F('Enregistrer')}</span></a>` : '').join('');
@@ -263,9 +274,9 @@
   /* ---------- Quelle carte ? ----------
      02/01/2027 (« c'est pas intuitif, il faut rendre ça naturel ») : les cartes de la collection sont ici, en toucher une ouvre son annonce.
      Avant, « Choisir dans ma collection » menait à Ma collection, sans dire la suite : cinq touchers jusqu'à l'annonce.
-     Les cartes gradées n'y sont pas : l'annonce ne sait écrire que l'état d'une carte nue. */
+     Une carte gradée aussi : son annonce part de la société et de la note, pas d'un état ni de la cote (GR, plus bas). */
   const CH = { q: '', n: 48 };
-  const miennes = () => (window.CallItColScreen ? CallItColScreen.cartes() : []).filter(r => !r.it.grader);
+  const miennes = () => (window.CallItColScreen ? CallItColScreen.cartes() : []);
   function choixListe() {
     const C = window.CallItColScreen, toutes = miennes(), m = C && C.cherche(CH.q);
     const l = (m ? toutes.filter(m) : toutes.slice()).sort((a, b) => !!b.it.sell - !!a.it.sell || (b.e ? b.e.u : 0) - (a.e ? a.e.u : 0)); // « À revendre » d'abord, puis les plus chères
@@ -281,7 +292,7 @@
   }
   function choixCarte() {
     const nom = esc(F('Chercher une carte'));
-    return colLigne(collection.filter(it => !it.grader).map(it => [gameOf(it.key), it.qty || 1]), `<label class="ce-q"><span class="sr">${nom}</span>${icon('search', 18)}<input id="vd-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${nom}" value="${esc(CH.q)}"><button type="button" class="ce-clear" data-vd="efface" aria-label="${esc(F('Effacer'))}"${CH.q ? '' : ' hidden'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>`)
+    return colLigne(colVue().map(it => [gameOf(it.key), it.qty || 1]), `<label class="ce-q"><span class="sr">${nom}</span>${icon('search', 18)}<input id="vd-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${nom}" value="${esc(CH.q)}"><button type="button" class="ce-clear" data-vd="efface" aria-label="${esc(F('Effacer'))}"${CH.q ? '' : ' hidden'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>`)
       + `<div id="vd-choix">${choixListe()}</div>`;
   }
   // Seule la liste est refaite : le champ garde le clavier
@@ -299,19 +310,19 @@
     if (!V.lang || !(c.langs || []).includes(V.lang)) V.lang = (c.langs && c.langs[0]) || null;
     if (!['ebay', 'fb', 'vinted', 'autre'].includes(V.where) && !paList().includes(V.where)) V.where = 'ebay';
     if (V.where !== 'ebay') V.fmt = 'fixe';
-    const m = measures(c), r = refOf(c), t = titleOf(c), d = descOf(c, m), dom = ebayDom(), cur = userCur();
+    const m = GR ? null : measures(c), r = refOf(c), t = titleOf(c), d = descOf(c, m), dom = ebayDom(), cur = userCur();
     const pics = m ? ['recto', 'verso'].map(s => photoOf(s) ? `<a class="vd-shot" href="${photoOf(s)}" download="${esc(c.key)}-${s}.jpg"><img src="${photoOf(s)}" alt="${F(s === 'recto' ? 'Avant' : 'Arrière')}"><span class="small">${F('Enregistrer')}</span></a>` : '').join('') : '';
     const site = siteName(V.where), ailleurs = !['ebay', 'fb', 'vinted'].includes(V.where);
     const lab = txt => `<span class="small" style="font-weight:600;align-self:center">${txt}</span>`;
     const auction = V.where === 'ebay' && V.fmt === 'enchere', k = auction ? 'start' : 'fixe', mine = askNum(c, k);
 
     // État : un seul menu, avec sa pastille de couleur (choix.js), au lieu de 7 boutons qui sortaient de l'écran (29/12/2026)
-    const s1 = `<div class="chips vd-etat">${lab(F('État'))}<select class="vd-sel" data-vd-in="cond" aria-label="${F('État')}">${CONDS.map(([k2, n]) => `<option value="${k2}"${V.cond === k2 ? ' selected' : ''}>${esc(tr(n))}</option>`).join('')}</select></div>
-        <div class="vd-def">${CONDS.map(([k2]) => `<div${k2 === V.cond ? '' : ' class="bi-x" aria-hidden="true"'}>${F(COND_DEF[k2] || '')} <b>${F('À peu près {0}.', psaDe(k2))}</b></div>`).join('')}</div>
+    const s1 = `${GR ? '' : `<div class="chips vd-etat">${lab(F('État'))}<select class="vd-sel" data-vd-in="cond" aria-label="${F('État')}">${CONDS.map(([k2, n]) => `<option value="${k2}"${V.cond === k2 ? ' selected' : ''}>${esc(tr(n))}</option>`).join('')}</select></div>
+        <div class="vd-def">${CONDS.map(([k2]) => `<div${k2 === V.cond ? '' : ' class="bi-x" aria-hidden="true"'}>${F(COND_DEF[k2] || '')} <b>${F('À peu près {0}.', psaDe(k2))}</b></div>`).join('')}</div>`}
         ${c.langs && c.langs.length > 1 ? `<div class="chips">${lab(F('Langue'))}${c.langs.map(l => B(V.lang === l, 'lang', l, langueH(l))).join('')}</div>` : ''}
         <div class="chips vd-sur${ailleurs ? ' vd-sur-a' : ''}"><span class="small vd-sur-l">${F('Sur')}</span><span class="vd-sur-b">${['ebay', 'fb', 'vinted'].map(k2 => `<button type="button" class="chip vd-site${V.where === k2 ? ' on' : ''}" data-vd="where" data-v="${k2}" aria-pressed="${V.where === k2}" aria-label="${esc(siteName(k2))}">${LOGOS[k2]()}</button>`).join('')}${paList().length ? boutonMenu('vdsite', PA_SITES[V.where] ? PA_SITES[V.where][0] : F('Autre'), ailleurs, F('Autre site')) : `<button type="button" class="chip${V.where === 'autre' ? ' on' : ''}" data-vd="where" data-v="autre" aria-pressed="${V.where === 'autre'}" aria-label="${esc(F('Autre site'))}">${F('Autre')}</button>`}</span></div>
         <div class="chips"${V.where === 'ebay' ? '' : ' style="visibility:hidden" aria-hidden="true"'}>${lab(F('Je vends en'))}${Object.entries(FEES).map(([k2, f]) => B(V.seller === k2, 'seller', k2, F(f.label))).join('')}</div>`; // hors eBay, la ligne garde sa place : « Continuer » ne bouge pas
-    const sum1 = [(V.lang ? langueH(V.lang) + ' ' : '') + etatH(V.cond), esc(site)].filter(Boolean).join(' · ');
+    const sum1 = [(V.lang ? langueH(V.lang) + ' ' : '') + (GR ? esc(noteTxt()) : etatH(V.cond)), esc(site)].filter(Boolean).join(' · ');
 
     const s2 = `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="post" ${V.post ? 'checked' : ''}><span>${F('Envoi par la poste')}</span>${V.post ? `<input class="fld" data-vd-in="ship" inputmode="decimal" value="${esc(String(port()).replace('.', ','))}" style="width:90px;margin-left:auto" aria-label="${F('Frais de port')}"><span class="small">${esc(cur)}</span>` : ''}</label>
         <label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="hand" ${V.hand ? 'checked' : ''}><span>${F('Remise en main propre')}</span></label>
@@ -322,20 +333,21 @@
     // Les frais ne sont dits que là où le vendeur en paie (01/01/2027)
     const fees = V.where !== 'ebay' || V.seller === 'part' ? '' : mine ? F('Il te resterait environ {0} après les frais eBay.', money(net(mine), cur)) : F('Compte environ 13 % + 0,35 € de frais eBay.');
     const s3 = `${r ? `<div class="vd-ref"><span class="small">${F('Cote de référence · toutes langues')}</span><b class="num">${typeof eurC === 'function' ? eurC(r.v) : eur(r.v)}</b>${r.lo && r.hi ? `<span class="small">${F('La plupart des ventes : {0} à {1}', eurR(r.lo), eurR(r.hi))}</span>` : ''}</div>`
+          : GR ? (sg ? `<div class="vd-ref"><span class="small">${F('Ton estimation')}</span><b class="num">${money(sg.v, cur, sg.v >= 10 ? 0 : 2)}</b></div>` : '')
           : `<div class="note">${F('Pas encore de cote pour cette carte : regarde les ventes terminées avant de fixer ton prix.')}</div>`}
         ${sg && (sg.kc !== 1 || sg.kl !== 1) ? `<div class="vd-sug between"><span class="stack" style="gap:2px"><span style="font-weight:600">${F('Prix suggéré')}</span>${tips.length ? '' : `<span class="small">${F('Selon l’état et la langue')}</span>`}</span><span class="row" style="gap:10px;align-items:center"><b class="num">${money(sg.v, cur, sg.v >= 10 ? 0 : 2)}</b><button type="button" class="btn small go" data-vd="usesug" data-v="${sg.v}" data-k="${k}">${F('Utiliser')}</button></span></div>` : ''}
         ${tips.length ? `<ul class="vd-tips">${tips.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
         ${V.where === 'ebay' ? `<div class="chips">${lab(F('Format'))}${B(V.fmt === 'fixe', 'fmt', 'fixe', F('Prix fixe'))}${B(V.fmt === 'enchere', 'fmt', 'enchere', F('Enchères'))}</div>` : ''}
         <label class="stack" style="gap:6px"><span style="font-weight:600">${auction ? F('Ton prix de départ') : F('Ton prix')}</span>
           <span class="row" style="gap:8px;align-items:center"><input class="fld" data-vd-in="ask" data-k="${k}" inputmode="decimal" placeholder="${sg ? esc(String(sg.v).replace('.', ',')) : ''}" value="${esc(ask(c)[k] || '')}" style="width:130px"><span class="small">${esc(cur)}</span></span></label>
-        ${auction ? `<div class="small">${F('La carte peut partir sous la cote.')}</div>` : ''}${fees ? `<div class="small">${fees}</div>` : ''}
-        <div class="small">${CallItVentes.texte(c, { lang: V.lang, cond: V.cond })}</div>`;
+        ${auction && !GR ? `<div class="small">${F('La carte peut partir sous la cote.')}</div>` : ''}${fees ? `<div class="small">${fees}</div>` : ''}
+        <div class="small">${CallItVentes.texte(c, GR ? { lang: V.lang, note: GR.grader === 'Autre' ? GR.grade || ' ' : noteTxt() } : { lang: V.lang, cond: V.cond })}</div>`;
     const sum3 = mine ? (auction ? F('Enchères dès {0}', money(mine, cur)) : money(mine, cur)) : r ? F('Cote {0}', eurC(r.v)) : F('À fixer');
 
     const s4 = (V.where === 'fb' ? fbBlock(c, m) : V.where === 'vinted' ? vintedBlock(c, t, d, m, pics) : V.where === 'ebay' ? ebayBlock(c, t, d, m, pics, dom) : paBlock(c, t, d, m, pics))
       + (typeof guideLinks === 'function' ? guideLinks([['vendre', 'Bien vendre ses cartes']]) : '');
     return `${top}<div class="pad stack" style="gap:12px">
-      <div class="panel row vd-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c, { lang: V.lang || undefined })}</span><span class="stack" style="gap:4px"><b style="font-size:var(--t-l)">${esc(cardName(c, V.lang || undefined) || cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span>${r ? `<span class="vd-pill">${F('Cote')} ${eurC(r.v)}</span>` : ''}</span></div>
+      <div class="panel row vd-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c, { lang: V.lang || undefined })}</span><span class="stack" style="gap:4px"><b style="font-size:var(--t-l)">${esc(cardName(c, V.lang || undefined) || cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span>${GR ? `<span class="vd-pill">${esc(noteTxt())}</span>` : r ? `<span class="vd-pill">${F('Cote')} ${eurC(r.v)}</span>` : ''}</span></div>
       ${stepBox(1, F('La carte'), sum1, s1, true)}
       ${stepBox(2, F('Livraison'), sum2, s2, true)}
       ${stepBox(3, F('Ton prix'), sum3, s3, true)}
@@ -353,20 +365,23 @@
     const t = ev.target; if (!isHere() || !t.dataset) return;
     if (t.dataset.vdChk) { V[t.dataset.vdChk] = t.checked; saveV(); render(); }
     else if (t.dataset.vdIn === 'ship') { const v = parseFloat(String(t.value).replace(',', '.')); V.ship = isNaN(v) || v < 0 ? 0 : v; V.cur = userCur(); saveV(); render(); }
-    else if (t.dataset.vdIn === 'ask') { const c = BYKEY.get(keyOf()); if (c) { ASK.set(c.key, Object.assign({}, ask(c), { [t.dataset.k]: t.value.replace(/[^0-9.,]/g, '').slice(0, 10) })); render(); } }
+    else if (t.dataset.vdIn === 'ask') { const c = BYKEY.get(keyOf()); if (c) { ASK.set(cleAsk(c), Object.assign({}, ask(c), { [t.dataset.k]: t.value.replace(/[^0-9.,]/g, '').slice(0, 10) })); render(); } }
     else if (t.dataset.vdIn === 'cities') { V.cities = t.value.slice(0, 120); saveV(); render(); }
     else if (t.dataset.vdIn === 'cond') { if (CONDS.some(x => x[0] === t.value)) { V.cond = t.value; saveV(); render(); } }
   });
+  // Un prix tapé puis « Continuer » : quitter le champ redessinait l'écran pendant l'appui, et le premier toucher était perdu (02/01/2027)
+  document.addEventListener('mousedown', ev => { const a = document.activeElement; if (isHere() && a && a.dataset && a.dataset.vdIn && a.tagName === 'INPUT' && ev.target.closest && ev.target.closest('button[data-vd]')) ev.preventDefault(); });
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('[data-vd]'); if (!b || !isHere()) return;
-    const k = b.dataset.vd, v = b.dataset.v;
+    const k = b.dataset.vd, v = b.dataset.v, champ = document.activeElement;
+    if (champ && champ.dataset && champ.dataset.vdIn && champ.tagName === 'INPUT') champ.blur(); // le prix tapé est pris avant de changer d'étape
     if (k === 'suite') { CH.n += 48; choixRefait(); }
     else if (k === 'efface') { ev.preventDefault(); CH.q = ''; const q = document.getElementById('vd-q'); if (q) { q.value = ''; q.focus(); } choixRefait(); }
     else if (k === 'cond') { V.cond = v; saveV(); render(); }
     else if (k === 'where') { V.where = v; saveV(); render(); }
     else if (k === 'lang') { V.lang = v; render(); }
     else if (k === 'seller') { V.seller = v; saveV(); render(); }
-    else if (k === 'usesug') { const c = BYKEY.get(keyOf()); if (c) { ASK.set(c.key, Object.assign({}, ask(c), { [b.dataset.k]: String(v).replace('.', ',') })); render(); } }
+    else if (k === 'usesug') { const c = BYKEY.get(keyOf()); if (c) { ASK.set(cleAsk(c), Object.assign({}, ask(c), { [b.dataset.k]: String(v).replace('.', ',') })); render(); } }
     else if (k === 'fmt') { V.fmt = v; saveV(); render(); }
     else if (k === 'step') { const n = +v; step = step === n ? 0 : n; anim = true; render(); anim = false; const el = app.querySelector('.vd-step.open'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     else if (k === 'share') share(BYKEY.get(keyOf()));
@@ -387,13 +402,14 @@
   ecran(function () {
     if (isHere()) {
       const c = BYKEY.get(keyOf());
-      const P = new URLSearchParams(location.hash.split('?')[1] || ''), sur = P.get('sur'), ex = P.get('ex') || ''; // ex : l'exemplaire touché dans « Quelle carte ? »
-      if (sur && surVu !== location.hash) { V.where = sur; saveV(); } // un site inconnu est remis sur eBay dans view()
-      surVu = location.hash;
+      const P = new URLSearchParams(ADR.hash.split('?')[1] || ''), sur = P.get('sur'), ex = P.get('ex') || ''; // ex : l'exemplaire touché dans « Quelle carte ? »
+      if (sur && surVu !== ADR.hash) { V.where = sur; saveV(); } // un site inconnu est remis sur eBay dans view()
+      surVu = ADR.hash;
+      GR = c ? gradee(c, ex) : null;
       if (c && c.key + '|' + ex !== lastKey) {
         lastKey = c.key + '|' + ex; step = 1;
         // l'annonce part de MON exemplaire : sa langue et son état (celui marqué « À revendre » d'abord)
-        const mien = collection.filter(x => x.key === c.key && !x.grader).sort((a, b) => (b.id === ex) - (a.id === ex) || !!b.sell - !!a.sell)[0];
+        const mien = GR || collection.filter(x => x.key === c.key && !x.grader).sort((a, b) => (b.id === ex) - (a.id === ex) || !!b.sell - !!a.sell)[0];
         if (mien) { if ((c.langs || []).includes(mien.lang)) V.lang = mien.lang; if (COND_DEF[mien.cond]) V.cond = mien.cond; }
       }
       const tape = document.activeElement && document.activeElement.id === 'vd-q';
@@ -404,7 +420,7 @@
       const r = route(); CH.q = ''; CH.n = 48;
       // Fiche carte : un bouton « Vendre sur eBay » sous « Ajouter à ma collection »
       if (DB && S.face && r === 'carte') {
-        const key = decodeURIComponent((location.hash.split('/')[2] || '').split('?')[0]), btns = app.querySelector('.pad.btns');
+        const key = decodeURIComponent((ADR.hash.split('/')[2] || '').split('?')[0]), btns = app.querySelector('.pad.btns');
         if (BYKEY.get(key) && btns && !app.querySelector('.vd-entry')) btns.insertAdjacentHTML('afterend', `<div class="pad vd-entry" style="margin-top:8px"><a class="linkbtn" href="#/vendre/${encodeURIComponent(key)}">${F('Vendre cette carte (eBay, Vinted, {0})', paList().length ? PA_SITES[paList()[0]][0] : 'Facebook')}</a></div>`);
       }
       // « À grader ? » : créer l'annonce avec les mesures

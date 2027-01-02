@@ -238,3 +238,12 @@ dialog.ce-pop::backdrop { background: none; animation: none !important; }
 .ce-rad .chip { font-weight: 600; }
 .ce-rad input:checked + .chip { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
 .ce-rad input:focus-visible + .chip { outline: 2px solid var(--gain); outline-offset: 2px; }
+
+/* Les proches (app/proches.js, 02/01/2027) : la personne regardée, à droite du titre ; dans le menu, le dessin de sa plus belle carte */
+.top-col > .ce-menu { flex: 0 1 auto; min-width: 0; max-width: 40%; } /* un long prénom se coupe, jamais le titre */
+.top-col:has(> .ce-menu) > .title { white-space: nowrap; flex: 1 0 auto; }
+.pf-v { width: 32px; height: 32px; border-radius: 8px; overflow: hidden; display: block; position: relative; flex: none; background: var(--line); }
+.pf-v img { position: absolute; width: 150%; left: -25%; top: -34%; max-width: none; }
+.pf-l { display: flex; align-items: center; justify-content: space-between; gap: 8px; align-self: stretch; min-width: 0; }
+.pf-l > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-l); }
+.pf-l > .ce-menu { flex: none; max-width: 50%; }

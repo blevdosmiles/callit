@@ -4,11 +4,11 @@
    (recherches, filtres) et sans les identifiants personnels (decks, dossiers). */
 (function () {
   function screenPath() {
-    const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    const parts = ADR.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (!parts.length) return '/app';
     // Les pages de cartes et d'illustrateurs sont publiques : on garde lesquelles sont vues
     if ((parts[0] === 'carte' || parts[0] === 'illustrateur') && parts[1]) return '/app/' + parts[0] + '/' + parts[1];
-    if (parts[0] === 'guide' && parts[2]) return '/' + parts.slice(1).join('/') + (/\.html$/.test(location.hash) ? '' : '/'); // guide lu dans l'appli : compté comme sa page du site
+    if (parts[0] === 'guide' && parts[2]) return '/' + parts.slice(1).join('/') + (/\.html$/.test(ADR.hash) ? '' : '/'); // guide lu dans l'appli : compté comme sa page du site
     return '/app/' + parts[0];
   }
   let last = null;
@@ -24,7 +24,7 @@
   // Visiteurs envoyés vers le site ou les réseaux d'un illustrateur : un compteur par artiste et par réseau, rien d'autre
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a.netchip'); if (!a || !window.goatcounter || !window.goatcounter.count) return;
-    const who = (location.hash.split('/')[2] || '').split('?')[0];
+    const who = (ADR.hash.split('/')[2] || '').split('?')[0];
     window.goatcounter.count({ path: 'sortie-artiste/' + who + '/' + (a.dataset.net || 'lien'), title: '', event: true });
   });
   // Clics vers un site partenaire (liens « sponsored » : eBay, Amazon, Etsy…) : un compteur par site et par écran, rien d'autre
@@ -58,6 +58,17 @@
       window.goatcounter.count({ path: nom, title: '', event: true });
     } catch (e) { /* rien */ }
   };
+  /* Par où la personne est arrivée, en un seul mot (02/01/2027, demandé) : lu une fois à l'ouverture, pour compter les nouveaux comptes
+     par provenance (app/compte.js). Jamais l'adresse de la page d'où elle vient. */
+  window.CallItOrigine = (function () {
+    if (window.CallItNatif) return 'appli';
+    const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase();
+    let h = ''; try { h = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { /* rien */ }
+    if (ref === 'lien-analyse') return 'lien';
+    const t = /^fb-/.test(ref) ? 'facebook' : h;
+    for (const [n, r] of [['facebook', /facebook|messenger|^fb\.me$/], ['instagram', /instagram/], ['google', /google/], ['recherche', /bing|duckduckgo|ecosia|qwant|yahoo/], ['youtube', /youtu/], ['tiktok', /tiktok/]]) if (r.test(t)) return n;
+    return !h ? 'direct' : h === location.hostname ? 'site' : 'autre';
+  })();
   // Premier écran : un peu après le chargement, une fois le lien de connexion éventuel effacé de l'adresse
   // (dans l'appli téléphone, les scripts arrivent après « load » : il n'y était jamais compté)
   const premier = () => setTimeout(count, 1500);
