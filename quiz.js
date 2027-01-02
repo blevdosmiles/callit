@@ -298,12 +298,12 @@
     if (window.CallItPortes) CallItPortes.refaire(); // le bloc de l'accueil est prêt au retour
   }
   function questionsSujet(type, id, niv) {
-    let L = pool().cartes.filter(c => (type === 'dex' ? String(c.dex) === id : type === 'ill' ? String(c.i) === id : c.set.id === id));
-    const cle = cleSujet(type, id), dejaVues = SVUS.get(cle) || new Set(), neuves = L.filter(c => !dejaVues.has(c.key)); if (neuves.filter(c => price(c) >= 2).length >= 8) L = neuves;
+    const L = pool().cartes.filter(c => (type === 'dex' ? String(c.dex) === id : type === 'ill' ? String(c.i) === id : c.set.id === id));
+    const cle = cleSujet(type, id), dejaVues = SVUS.get(cle) || new Set(), devant = l => [...l.filter(c => !dejaVues.has(c.key)), ...l.filter(c => dejaVues.has(c.key))]; // une carte ne revient que s'il n'en reste plus d'autre
     const graine = 's|' + Date.now() + '|' + Math.random(), r = rng(graine);
-    const ordre = melange(L, r), cheres = melange(L.filter(c => price(c) >= 2), r), pris = new Set(), out = [], prend = l => { while (l.length) { const c = l.shift(); if (!pris.has(c.key)) return c; } return null; };
+    const ordre = devant(melange(L, r)), cheres = devant(melange(L.filter(c => price(c) >= 2), r)), pris = new Set(), out = [], prend = l => { while (l.length) { const c = l.shift(); if (!pris.has(c.key)) return c; } return null; };
     // La première question s'affiche en grand sur l'accueil : d'abord les illustrations rares, puis les cartes simples au dessin encadré.
-    const im = ordre.filter(nette), belles = [...im.filter(c => AR_SIR.has(rar(c))), ...im.filter(c => !AR_SIR.has(rar(c)))];
+    const im = ordre.filter(nette), belles = devant([...im.filter(c => AR_SIR.has(rar(c))), ...im.filter(c => !AR_SIR.has(rar(c)))]);
     for (const t of [...SUJET[type][niv - 1], 'annee', 'set', 'num', 'ill', 'num', 'ill', 'num', 'ill']) {
       if (out.length === 5) break; if (t === 'set' && type === 'set' || t === 'annee' && type === 'set') continue;
       for (let q = null, n = 0; !q && n < 20; n++) {
@@ -396,12 +396,16 @@
   function entree(dehors) {
     entrerPartie(dehors); window.scrollTo(0, 0); draw(); if (calme()) return;
     app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in'); setTimeout(() => app.classList.remove('qz-in'), 450);
+    if (!dehors) geste(true); // depuis l'accueil, les deux cartes viennent déjà de se retourner
   }
   // Images de la question et de la suivante chargées d'avance : le chrono ne part qu'une fois la carte affichée
   function precharger(i) {
     for (const q of P.qs.slice(i, i + 2)) for (const c of q.cartes) {
       const m = /src="([^"]+)"/.exec(cimg(c, { big: true })); if (m) { const im = new Image(); im.src = m[1].replace(/&amp;/g, '&'); }
     }
+    // Question du numéro : quelques cartes du même set défilent avant la bonne (geste())
+    if (!calme()) for (const q of P.qs.slice(i, i + 2)) if (q.t === 'num' && !q.file) q.file = melange((pool().parSet.get(q.cartes[0].s) || []).filter(c => c !== q.cartes[0] && hasImg(c)), Math.random).slice(0, 5)
+      .map(c => { const im = new Image(), m = /src="([^"]+)"/.exec(cimg(c, {})); if (m) im.src = m[1].replace(/&amp;/g, '&'); return { c, im }; });
     // Couleurs de la nébuleuse des questions suivantes lues d'avance : le fondu part tout de suite
     for (const q of P.qs.slice(i, i + 2)) { const c = q.cartes && q.cartes[0]; if (c && q.t !== 'cote') teintesDe(c); }
   }
@@ -593,13 +597,60 @@
     P.image = reaction(k, force && m === L[0]);
     return F(m, serie, GI.name, reste);
   }
+  // 02/01/2027 (« des petites animations dans ce genre-là ») : la carte arrive d'une façon qui va avec la question. Comme dans le
+  // duel de l'accueil : de vraies cartes, un seul mouvement d'environ une seconde, sans voile. On peut répondre tout de suite.
+  // Répondre redessine l'écran : le mouvement reprend alors où il en était.
+  let GE = null; // { p, i, t0 }
+  const TOURNE = 'cubic-bezier(.3, .2, .15, 1)', RECULE = 'cubic-bezier(.5, 0, .1, 1)';
+  const DUREE_G = { cote: 900, set: 1250, num: 1600, annee: 1100, ill: 1150, cameo: 1500, promo: 800 };
+  function geste(depart) {
+    const q = P && !P.fini && P.qs[P.i]; if (!q || calme() || !app.animate) return;
+    if (depart) GE = { p: P, i: P.i, t0: performance.now() };
+    if (!GE || GE.p !== P || GE.i !== P.i) return;
+    const a = performance.now() - GE.t0, d = DUREE_G[q.t], z = app.querySelector('.qz-q'); if (!d || !z || a >= d) return;
+    app.classList.toggle('qz-g', q.t === 'cote' || q.t === 'annee' || q.t === 'num' || q.t === 'promo'); setTimeout(() => app.classList.remove('qz-g'), 600);
+    const joue = (e, k, o) => { const an = e.animate(k, { duration: d, fill: 'both', ...o }); an.currentTime = a; an.finished.then(() => an.cancel(), () => {}); return an; };
+    const dos = (e, s) => { const m = document.createElement('img'); m.className = 'qz-dos'; m.alt = ''; m.src = surSite('img/dos-callit.webp'); m.style.cssText = `left:${e.offsetLeft}px;top:${e.offsetTop}px;width:${e.offsetWidth}px;height:${e.offsetHeight}px`; if (s) e.before(m); else e.after(m); setTimeout(() => m.remove(), d - a); return m; };
+    // Le dos puis la face : deux feuilles dos à dos qui tournent ensemble, de la tranche (où finit la carte d'avant) jusqu'à la face
+    const tour = (e, sens, tours, o = {}, loin = 1) => { const f = (x, s) => ({ transform: `perspective(900px) scale(${s}) rotateY(${x * sens}deg)` });
+      e.style.backfaceVisibility = e.style.webkitBackfaceVisibility = 'hidden';
+      joue(e, [f(-tours, loin), f(0, 1)], { easing: TOURNE, ...o }); joue(dos(e), [f(180 - tours, loin), f(180, 1)], { easing: TOURNE, ...o }); };
+    const file = () => { const s = z.querySelector('.qz-scene'); s.classList.add('qz-file'); setTimeout(() => s.classList.remove('qz-file'), d - a); }; // rien ne dépasse de la nébuleuse
+    const c = z.querySelector('.qz-carte'), im = c && c.querySelector('.cimg');
+    if (q.t === 'cote') z.querySelectorAll('.qz-choix-carte .cimg').forEach((e, i) => tour(e, i ? 1 : -1, 270)); // les deux ensemble, comme à l'accueil
+    else if (!c || !im) return;
+    else if (q.t === 'annee') tour(c, -1, 270, {}, .25); // de loin, comme du passé
+    else if (q.t === 'set') { // la carte du dessus d'un paquet
+      for (const n of [3, 2, 1]) joue(dos(c, true), [{ transform: `translate(${n * 7}px, ${n * 5}px) rotate(${n * 2.5}deg)` }, { transform: `translate(${n * 7}px, ${n * 5}px) rotate(${n * 2.5}deg)`, offset: .42 }, { transform: 'none' }], { easing: 'ease-in-out' });
+      // elle se soulève pour se retourner : elle ne passe jamais à travers le paquet
+      const o = { duration: 900, delay: 240, easing: TOURNE }, leve = f => Array.from({ length: 21 }, (_, n) => { const u = n / 20, h = Math.sin(Math.PI * u); return { transform: `perspective(1400px) translateY(${-6 * h}%) scale(${1 + .1 * h}) rotateY(${f + 180 * u}deg)` }; });
+      c.style.backfaceVisibility = c.style.webkitBackfaceVisibility = 'hidden'; joue(c, leve(180), o); joue(dos(c), leve(0), o);
+    } else if (q.t === 'num') { // les vraies cartes du set défilent, ralentissent, et s'arrêtent sur elle : un seul mouvement, rien ne se croise
+      const l = (q.file || []).filter(x => x.im.complete && x.im.naturalWidth), N = l.length, lisse = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+      if (N < 3) { app.classList.remove('qz-g'); return; } // images pas encore là : le tour de carte habituel
+      file();
+      const pas = k => Array.from({ length: 41 }, (_, n) => { const u = n / 40, s = -1.5 + (N + 1.5) * (1 - Math.pow(1 - u, 3)), x = k - s - (k < N ? .6 * lisse((u - .45) / .55) : 0), b = Math.max(-1.6, Math.min(1.6, x));
+        return { transform: `perspective(1100px) translateX(${x * 108}%) rotateY(${-b * 24}deg) scale(${1 - Math.abs(b) * .1})` }; });
+      l.forEach((x, k) => { const m = document.createElement('div'); m.className = 'qz-carte cache qz-pas'; m.innerHTML = cimg(x.c, { eager: true }) + '<span class="qz-bande">?</span>'; m.querySelectorAll('img').forEach(y => y.classList.add('qz-vu')); c.after(m); joue(m, pas(k)); });
+      joue(c, pas(N)); setTimeout(() => { z.querySelectorAll('.qz-pas').forEach(m => m.remove()); }, d - a);
+    }
+    else if (q.t === 'promo') joue(c, [{ transform: 'translate(70%, 150%) rotate(32deg)' }, { transform: 'none' }], { easing: 'cubic-bezier(.15, .8, .25, 1)' }), file(); // distribuée : elle glisse jusqu'à nous, comme donnée à la main
+    else { // l'illustration d'abord, puis la carte entière ; pour un caméo, le regard se promène dans le dessin avant de reculer
+      im.style.transformOrigin = '50% 29%'; const g = (x, y, s) => ({ transform: `translate(${x}%, ${y}%) scale(${s})` });
+      if (q.t === 'ill') joue(im, [{ ...g(0, 0, 2.6) }, { ...g(0, 0, 2.6), offset: .28, easing: RECULE }, g(0, 0, 1)]);
+      else { // le regard passe de droite à gauche et recule en même temps, sans arrêt
+        const li = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+        joue(im, Array.from({ length: 41 }, (_, n) => { const u = n / 40, k = 1 - li((u - .3) / .7); return g(-62 * k * Math.cos(Math.PI * li(u / .8)), 0, 1 + 1.8 * k); }));
+      }
+    }
+  }
   function suivante() {
     if (!P || P.choisi === -1 || performance.now() - (P.repondu || 0) < 400) return;
     if (P.i + 1 >= P.qs.length) return finir();
     // 13/12/2026 (« pas fluide ») : on remonte d'abord en douceur, puis la nouvelle carte et les réponses glissent ;
     // le fond (nébuleuse) reste en place et change de couleur en fondu
     // 13/12/2026 (« tourner la carte et l'autre apparaît ») : la carte tourne d'un quart de tour, la suivante finit le tour
-    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (enJeu()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in', 'qz-flip'); setTimeout(() => app.classList.remove('qz-in', 'qz-flip'), 520); } } };
+    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (enJeu()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in', 'qz-flip'); setTimeout(() => app.classList.remove('qz-in', 'qz-flip'), 520); geste(true); } } };
     if (P.passe) return; P.passe = true;
     const fin = () => {
       const cd = app.querySelector('.qz-q .qz-cadre');
@@ -946,6 +997,7 @@
     const rc = app.querySelector('.qz-rc');
     if (rc) { const k = rc.textContent + (rc.querySelector('img') || {}).src; if (RC_VUES.has(k)) rc.classList.add('deja'); else RC_VUES.add(k); }
     if (joue && P.choisi === -1 && !P.t0) { lancerChrono(); P.vu = performance.now(); }
+    geste();
     const zc = app.querySelector('.qz-carte');
     // image déjà vue (redessin après un toucher) : montrée tout de suite ; sinon fondu à l'arrivée, pas d'éclair blanc
     app.querySelectorAll('.qz-scene .qz-carte img').forEach(im => {
