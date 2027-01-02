@@ -149,6 +149,19 @@ async function routesQuiz(request, env, url, uid) {
   if (request.method !== 'POST') return json({ erreur: 'inconnu' }, 404);
   let b; try { b = await request.json(); } catch (e) { return json({ erreur: 'requete' }, 400); }
   nettoyer();
+  // « Tu connais bien Mew ? » (02/01/2027) : niveaux réussis par sujet, { s: { jeu: { 'dex:151': [niveau 1 à 3, date] } } }. Aucun point :
+  // l'appareil envoie les siens, le plus haut des deux est gardé et tout revient
+  if (p === '/api/quiz/sujets') {
+    const jeu = String(b.jeu || ''); if (!JEU.test(jeu)) return json({ erreur: 'requete' }, 400);
+    const G = { ...((Q.s || {})[jeu] || {}) }, avant = JSON.stringify(G);
+    for (const [k, v] of Object.entries(b.s && typeof b.s === 'object' ? b.s : {}).slice(0, 400)) {
+      if (!/^(dex|ill|set):.{1,60}$/.test(k) || !Array.isArray(v) || ![1, 2, 3].includes(v[0]) || (!Object.hasOwn(G, k) && Object.keys(G).length >= 400)) continue;
+      const a = Object.hasOwn(G, k) ? G[k] : [0, 0], t = Math.min(Date.now(), Math.max(0, Math.floor(Number(v[1]) || 0)));
+      G[k] = [Math.max(a[0], v[0]), Math.max(a[1], t)];
+    }
+    if (JSON.stringify(G) !== avant) { Q.s = { ...(Q.s || {}), [jeu]: G }; await ecrire(env, QUIZ + uid + '.json', Q); }
+    return json({ s: G });
+  }
   if (p === '/api/quiz/debut') {
     const jeu = String(b.jeu || ''), n = b.niv == null ? 0 : Number(b.niv); // n = 0 : défi du jour ; 1 à 5 : niveau
     if (!JEU.test(jeu) || !Number.isInteger(n) || n < 0 || n > NIVEAUX) return json({ erreur: 'requete' }, 400);

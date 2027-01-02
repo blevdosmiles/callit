@@ -195,10 +195,13 @@
     if (theme !== 'tout') return Array(N_Q).fill(theme);
     return PKM ? ['set', 'set', 'ill', 'ill', 'cote', 'cote', 'annee', 'cameo', 'num', 'anec'] : ['set', 'set', 'set', 'ill', 'ill', 'cote', 'cote', 'cote', 'annee', 'num'];
   }
+  // Cartes dont le dessin se montre seul, en grand, sur l'accueil. Pas les ex, GX, V, VMAX : « Talent » ou la règle des Téracristal passerait dessus
+  const nette = c => hasImg(c) && (!PKM || (c.dex && !/[- ](GX|EX|ex|V|VMAX|VSTAR|BREAK|LEGEND)$/.test(cardName(c, 'en')) && (AR_SIR.has(rar(c)) || !FULLART.has(rar(c)))));
   function tirer(seed, theme, cartes, unSet) {
     const r = rng(seed + '|ordre'), types = melange(plan(theme, unSet), r), out = [], pris = new Set();
     // Défi du jour (26/12/2026) : la première question est toujours « Laquelle a la plus grosse cote ? », c'est elle que l'accueil pose
     if (seed.startsWith('defi|')) { const i = types.indexOf('cote'); if (i > 0) types.unshift(...types.splice(i, 1)); }
+    const duel = seed.startsWith('defi|') ? plusPetits(pool().cartes.filter(c => price(c) >= 2 && nette(c)), seed + '|duel', 60) : []; // et ses deux dessins y sont en grand (02/01/2027)
     const L = cartes || pool().cartes;
     const ordre = plusPetits(L, seed, Math.min(L.length, 400));
     let at = 0;
@@ -213,6 +216,7 @@
       let q = null, essais = 0;
       while (!q && essais++ < 30) {
         if (t === 'cameo') { const k = camKeys.shift(); if (!k) break; if (!pris.has(k)) q = qCameo(k, rng(seed + '|' + k)); continue; }
+        if (t === 'cote' && !out.length && duel.length > 1) { const a = duel.shift(), b = duel.shift(); if (cardName(a) !== cardName(b)) q = qCote(a, b); continue; }
         if (t === 'cote') { const a = chere(), b = chere(); if (!a || !b) break; q = qCote(a, b); continue; }
         if (t === 'promo') { const c = promosT.shift(); if (!c) break; if (!pris.has(c.key)) q = qPromo(c, rng(seed + '|promo|' + c.key)); continue; }
         if (t === 'anec') { if (!anecs.length) break; const i = anecs.shift(); q = qAnec(i, rng(seed + '|anec|' + i)); continue; }
@@ -245,18 +249,70 @@
   /* Quiz sur un Pokémon, un illustrateur ou une série (demande du 26/12/2026 : « des quiz sur certains Pokémon ou illustrateurs »),
      lancé depuis l'accueil : 5 questions, hors classement. On ne demande jamais ce que le sujet dit déjà (l'illustrateur dans un quiz
      sur un illustrateur) ; la cote, l'année, le set et l'illustrateur viennent de la base, comme les autres questions. */
-  const SUJET = { dex: ['cote', 'ill', 'annee', 'cote', 'set', 'num'], ill: ['cote', 'set', 'annee', 'cote', 'num', 'set'], set: ['cote', 'ill', 'num', 'cote', 'ill', 'num'] };
-  function questionsSujet(type, id) {
-    const L = pool().cartes.filter(c => (type === 'dex' ? String(c.dex) === id : type === 'ill' ? String(c.i) === id : c.set.id === id)), graine = 's|' + Date.now() + '|' + Math.random(), r = rng(graine);
+  /* Trois niveaux par sujet (02/01/2027 : « j'ai fait le test sur Mew mais après il reste ») : 4 bonnes sur 5 ouvrent le suivant, puis
+     l'accueil passe à un illustrateur, puis à un set, puis à un autre Pokémon. 1 : cotes et années ; 2 : sets et illustrateurs ; 3 : surtout les numéros. Les cartes déjà
+     posées ne reviennent pas tant qu'il en reste assez. Gardé sur l'appareil, et dans le compte (cloudflare/points.js, /api/quiz/sujets). */
+  const SUJET = {
+    dex: [['annee', 'cote', 'annee', 'cote', 'cote'], ['ill', 'set', 'ill', 'set', 'set'], ['num', 'ill', 'num', 'set', 'num']],
+    ill: [['annee', 'cote', 'annee', 'cote', 'cote'], ['annee', 'set', 'cote', 'set', 'set'], ['num', 'set', 'num', 'set', 'num']],
+    set: [['ill', 'cote', 'cote', 'cote', 'cote'], ['ill', 'ill', 'cote', 'ill', 'ill'], ['num', 'ill', 'num', 'num', 'num']]
+  };
+  const NIV_S = 3, SVUS = new Map(); // sujet → clés des cartes déjà posées depuis l'ouverture
+  // Le nom de l'illustrateur et non son rang dans la base, qui change avec les ajouts
+  const cleSujet = (type, id) => type + ':' + (type === 'ill' ? DB.ills[+id] : id);
+  const sujets = () => load('quizSujets', {})[GAME] || {}; // { 'dex:151': [niveaux réussis, date] }
+  let sujetsSync = '';
+  function synchroSujets(force) {
+    if (!me || (!force && sujetsSync === GAME + me.id)) return; sujetsSync = GAME + me.id; const jeu = GAME;
+    apiQuiz('sujets', { jeu, s: sujets() }).then(o => {
+      if (!o || !o.s) return; const T = load('quizSujets', {}), avant = JSON.stringify(T[jeu] || {});
+      T[jeu] = o.s; if (JSON.stringify(o.s) !== avant) { save('quizSujets', T); if (window.CallItPortes) CallItPortes.refaire(); }
+    }).catch(() => {});
+  }
+  /* La première question est posée sur l'accueil (02/01/2027 : « ça donne pas trop envie de jouer ») : y répondre, c'est déjà jouer.
+     La partie préparée ici est celle qui s'ouvre ; la première carte est une belle illustration et sa réponse tient en deux mots. */
+  let PRET = null, tours = 0; // { cle, n, qs, jeton }
+  function premiere(type, id, autre) { // autre : l'image de la première carte n'arrive pas, en préparer une autre
+    const n = Math.min(NIV_S, reussis(type, id) + 1), cle = [GAME, type, id, n, UI].join('|');
+    if (autre || !PRET || PRET.cle !== cle) {
+      const qs = questionsSujet(type, String(id), n), i = qs.findIndex(q => /^(annee|ill|num)$/.test(q.t)); if (i < 0) return null;
+      qs.unshift(...qs.splice(i, 1)); PRET = { cle, n, qs, jeton: cle + '|' + signature(qs) };
+    }
+    const q = PRET.qs[0]; return { jeton: PRET.jeton, c: q.cartes[0], txt: q.txt, reps: q.opts.map(o => o.l) };
+  }
+  const reussis = (type, id) => (sujets()[cleSujet(type, id)] || [0])[0];
+  // Le sujet à proposer : celui qu'on a commencé sans le finir, sinon un qu'on n'a pas encore réussi en entier
+  function sujetDe(type, ids, tirage) {
+    synchroSujets(); const S = sujets(), de = id => S[cleSujet(type, id)] || [0, 0], reste = ids.filter(id => de(id)[0] < NIV_S);
+    const commences = reste.filter(id => de(id)[0]).sort((a, b) => de(b)[1] - de(a)[1]);
+    return commences.length ? commences[0] : tirage(reste.length ? reste : ids);
+  }
+  function finSujet() {
+    const s = P.sujet; P.reussi = P.res.bonnes >= Math.ceil(P.qs.length * .8);
+    if (P.reussi) {
+      const T = load('quizSujets', {}), G = T[P.jeu] = T[P.jeu] || {}, k = cleSujet(s.type, s.id);
+      G[k] = [Math.max((G[k] || [0])[0], P.nivS), Date.now()]; save('quizSujets', T); synchroSujets(true);
+    }
+    P.suite = P.reussi && P.nivS === NIV_S && window.CallItPortes ? CallItPortes.suivant(s.type) : null;
+    if (P.suite) save('quizSuite', [jourUTC(), P.jeu, P.suite.type]); // l'accueil le propose jusqu'à ce soir
+    if (window.CallItPortes) CallItPortes.refaire(); // le bloc de l'accueil est prêt au retour
+  }
+  function questionsSujet(type, id, niv) {
+    let L = pool().cartes.filter(c => (type === 'dex' ? String(c.dex) === id : type === 'ill' ? String(c.i) === id : c.set.id === id));
+    const cle = cleSujet(type, id), dejaVues = SVUS.get(cle) || new Set(), neuves = L.filter(c => !dejaVues.has(c.key)); if (neuves.filter(c => price(c) >= 2).length >= 8) L = neuves;
+    const graine = 's|' + Date.now() + '|' + Math.random(), r = rng(graine);
     const ordre = melange(L, r), cheres = melange(L.filter(c => price(c) >= 2), r), pris = new Set(), out = [], prend = l => { while (l.length) { const c = l.shift(); if (!pris.has(c.key)) return c; } return null; };
-    for (const t of [...(SUJET[type] || []), 'annee', 'set', 'num']) {
+    // La première question s'affiche en grand sur l'accueil : d'abord les illustrations rares, puis les cartes simples au dessin encadré.
+    const im = ordre.filter(nette), belles = [...im.filter(c => AR_SIR.has(rar(c))), ...im.filter(c => !AR_SIR.has(rar(c)))];
+    for (const t of [...SUJET[type][niv - 1], 'annee', 'set', 'num', 'ill', 'num', 'ill', 'num', 'ill']) {
       if (out.length === 5) break; if (t === 'set' && type === 'set' || t === 'annee' && type === 'set') continue;
       for (let q = null, n = 0; !q && n < 20; n++) {
-        const a = t === 'cote' ? prend(cheres) : prend(ordre), b = t === 'cote' && a ? cheres.find(c => !pris.has(c.key) && Math.max(price(a), price(c)) / Math.min(price(a), price(c)) >= 1.5) : null; if (!a || (t === 'cote' && !b)) break;
+        const a = t === 'cote' ? prend(cheres) : (!out.length && prend(belles)) || prend(ordre), b = t === 'cote' && a ? cheres.find(c => !pris.has(c.key) && Math.max(price(a), price(c)) / Math.min(price(a), price(c)) >= 1.5) : null; if (!a || (t === 'cote' && !b)) break;
         q = t === 'cote' ? qCote(a, b) : t === 'ill' ? qIll(a, r) : t === 'annee' ? qAnnee(a, r) : t === 'set' ? qSet(a, r) : qNum(a, r);
         if (q) { q.cartes.forEach(c => pris.add(c.key)); out.push(q); }
       }
     }
+    SVUS.set(cle, new Set([...dejaVues, ...pris]));
     return out;
   }
   const titreSujet = s => (s.type === 'dex' ? speciesName(+s.id) : s.type === 'ill' ? DB.ills[+s.id] : setName(DB.sets.find(x => x.id === s.id))) || F('Quiz');
@@ -292,11 +348,16 @@
     const go = () => {
       let cartes = null;
       if (mode === 'sujet') {
-        const qs = questionsSujet(niv.type, niv.id);
+        const n = Math.min(NIV_S, reussis(niv.type, niv.id) + 1), pret = PRET && PRET.cle === [GAME, niv.type, niv.id, n, UI].join('|') ? PRET : null, qs = pret ? pret.qs : questionsSujet(niv.type, niv.id, n);
+        if (pret) { PRET = null; tours++; }
         if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
-        P = { mode, sujet: niv, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
-        precharger(0); if (window.CallItEtape) CallItEtape('quiz/sujet-' + niv.type + '/' + GAME);
-        entree(dehors); return;
+        P = { mode, sujet: niv, nivS: n, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
+        precharger(0); if (window.CallItEtape) CallItEtape('quiz/sujet-' + niv.type + '-niveau' + n + '/' + GAME);
+        entree(dehors);
+        // Réponse touchée sur l'accueil : seulement si c'est bien la question affichée (un ancien accueil gardé ouvre la partie sans répondre)
+        if (pret && niv.jeton === pret.jeton && niv.rep >= 0) { P.vue = true; P.sel = niv.rep; repondre(niv.rep); }
+        if (pret && window.CallItPortes) setTimeout(CallItPortes.refaire, 600); // une autre question attend sur l'accueil
+        return;
       }
       if (mode === 'niv') {
         const seed = 'n|' + niv + '|' + Date.now() + '|' + Math.random();
@@ -562,6 +623,7 @@
       recap: P.qs.map((q, i) => ({ k: (q.t === 'cote' ? q.opts.slice().sort((x, y) => y.ok - x.ok).map(o => o.c) : q.cartes).map(c => c.key), b: q.opts.find(o => o.ok).l, t: q.t, dex: q.dex, a: q.a, ok: P.rep[i] ? P.rep[i].ok : false, ms: P.rep[i] ? P.rep[i].ms : 0 })) };
     if (P.mode === 'defi') { const D = defis(); D[P.jeu] = P.res; save('quizDefi', D); garderDefi(); envoyer(P.res); }
     if (P.mode === 'defi' || P.mode === 'niv') finNiveau();
+    if (P.mode === 'sujet') finSujet();
     if (ici()) { draw(); window.scrollTo(0, 0); }
   }
 
@@ -826,7 +888,7 @@
   const FIN = [[10, ["chevre-couronne", "lion-en-feu"], ["Sans faute. Je n'ai rien à ajouter, à part : respect.", "10 sur 10. Tu as appris les cartes par cœur ou quoi ?", "Perfect. Envoie ton score, il faut que tout le monde voie ça."]], [8, ["chien-fier", "bouledogue-cool"], ["Gros score. Le perfect, c'est pour demain.", "Pas loin du sans-faute. Tu sens que ça chauffe ?", "Niveau expert validé. Ou presque."]], [6, ["capybara-stonks", "chat-cool"], ["Plus de bonnes que de ratées, on prend.", "Pas mal du tout. Encore un effort et tu fais peur.", "Solide. Ton classeur peut être fier de toi."]], [4, ["chat-tout-va-bien", "lama-blase"], ["Moitié-moitié. Le verre est à moitié plein, non ?", "Ça passe juste. Demain on vise plus haut.", "Pas ouf, pas nul. Le juste milieu."]], [2, ["chat-pleure-pouce", "panda-cache"], ["Aïe. On va dire que c'était un échauffement.", "Dur. Ressors tes classeurs et révise un peu.", "T'as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes."]], [0, ["raton-poubelle", "poisson-vide"], ["{0}, tu connais vraiment ?", "Bon. On efface tout et on recommence demain ?", "Même en répondant au hasard, tu faisais mieux."]]];
   function finDePartie(res) {
     const sur10 = Math.round(res.bonnes * 10 / Math.max(1, res.n));
-    const [, imgs, L] = FIN.find(f => sur10 >= f[0]);
+    const [, imgs, L0] = FIN.find(f => sur10 >= f[0]), L = res.n === 10 ? L0 : L0.filter(m => !/^10 sur 10|demain/.test(m)); // 5 questions : ni « 10 sur 10 » ni « demain »
     let h = 0; for (const ch of res.jour + res.score + res.ms) h = (h * 31 + ch.charCodeAt(0)) >>> 0; // même phrase à chaque affichage
     return { img: imgs[h % imgs.length], mot: F(L[(h >>> 3) % L.length], GI.name), ton: sur10 >= 10 ? 'or' : sur10 >= 6 ? 'vert' : sur10 >= 4 ? 'gris' : 'rouge' };
   }
@@ -849,10 +911,11 @@
     return `${entete(nom, `<button class="iconbtn" data-qz="sortir" data-back aria-label="Retour">${icon('back')}</button>`)}
       <div class="pad qz-corps">
         <div class="panel qz-bloc qz-res"><div class="qz-rc-st"><div class="aa-bg"></div><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(nom)}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="${surSite('reactions-quiz/')}${fdp.img}.png" alt="" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure></div>
-          <div class="qz-res-info"><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span><span class="small qz-tps">${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')} ${esc(F('par réponse'))}</span></div>
+          <div class="qz-res-info">${sujet ? `<h2 class="qz-su">${esc(!P.reussi ? F('Niveau {0}', P.nivS) : P.nivS < NIV_S ? F('Niveau {0} validé', P.nivS) : F('Tu connais bien {0} !', nom)).replace(/ !/g, '\u00a0!')}</h2>` : `<div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span><span class="small qz-tps">${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')} ${esc(F('par réponse'))}</span></div>`}
           <div class="qz-grille" aria-hidden="true">${grille}</div>
+          ${sujet && !P.reussi ? `<p class="small qz-su-p">${esc(F('{0} bonnes réponses pour passer', Math.ceil(res.n * .8)))}</p>` : ''}
           ${defi && enDirect && P && P.res === res ? lignePoints(P.pts) : ''}
-          <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="${sujet ? 'resujet' : 'entrainement'}">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
+          <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="${sujet ? (P.suite ? 'sujetsuivant' : 'resujet') : 'entrainement'}">${esc(sujet && P.suite ? F('Suivant : {0}', P.suite.nom).replace(' :', '\u00a0:') : sujet && P.reussi && P.nivS < NIV_S ? F('Niveau {0}', P.nivS + 1) : F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
         ${recapBloc}
         ${defi ? blocClassement(false) + `<p class="small" style="text-align:center;margin:0">${esc(F('Prochain défi dans {0}.', avant()))}</p>` : ''}
       </div>${tabs('quiz')}`;
@@ -972,6 +1035,7 @@
     if (a === 'defi') demarrer('defi');
     else if (a === 'entrainement') demarrer('entrainement');
     else if (a === 'resujet' && P && P.sujet) demarrer('sujet', P.sujet);
+    else if (a === 'sujetsuivant' && P && P.suite) demarrer('sujet', { type: P.suite.type, id: String(P.suite.id) });
     else if (a === 'niv') { const n = +b.dataset.n; if (n >= 1 && n <= 5 && ouvert(niveaux().etoiles, n)) { nivChoisi = n; demarrer('niv', n); } }
     else if (a === 'nivsel') { nivChoisi = +b.dataset.n; draw(); }
     else if (a === 'rep') choisir(+b.dataset.k);
@@ -1008,7 +1072,10 @@
   }
   // Toucher une carte de l'accueil ouvre le défi sans répondre (28/12/2026 : un toucher pour regarder validait une réponse).
   // La question a pu être lue sur l'accueil : sa réponse compte 3 s au moins, sinon elle avantagerait au classement en cas d'égalité
-  const ouvrirDefi = () => versQuiz(dehors => demarrer('defi', null, () => { P.vue = true; }, dehors));
-  window.CallItQuiz = { question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), sujet: (type, id) => versQuiz(dehors => demarrer('sujet', { type, id: String(id) }, null, dehors)) };
+  // Les deux noms, eux, répondent (02/01/2027), si c'est bien la question affichée
+  const ouvrirDefi = cle => versQuiz(dehors => demarrer('defi', null, () => {
+    P.vue = true; const k = P.i || P.rep.length ? -1 : P.qs[0].opts.findIndex(o => o.c && o.c.key === cle); if (k >= 0) { P.sel = k; repondre(k); }
+  }, dehors));
+  window.CallItQuiz = { question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), questionsSujet, sujetDe, niveau: (type, id) => Math.min(NIV_S, reussis(type, id) + 1), premiere, etat: () => JSON.stringify(sujets()) + tours, sujet: (type, id, jeton, rep) => versQuiz(dehors => demarrer('sujet', { type, id: String(id), jeton, rep }, null, dehors)) };
   if (DB && S.face && ici()) render();
 })();

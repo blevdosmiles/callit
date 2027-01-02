@@ -99,6 +99,8 @@ p.qz-apres { justify-content: center; }
 /* Résultat */
 .qz-tot { display: flex; align-items: baseline; gap: 8px; }
 .qz-tot b { font-family: var(--serif); font-size: var(--t-prix); font-weight: 700; font-variant-numeric: tabular-nums; }
+.qz-su { margin: 0; font: 600 var(--t-l)/1.25 var(--serif); }
+.qz-su-p { margin: 8px 0 0; }
 .qz-grille { display: flex; gap: 5px; margin: 12px 0 2px; }
 .qz-grille i { width: 22px; height: 22px; border-radius: 6px; background: var(--gain); }
 .qz-grille i.ko { background: var(--loss); }
