@@ -8,9 +8,9 @@ function prompt0(label, value, onOk) {
   d.addEventListener('close', () => { const v = f.v.value.trim(); if (d.returnValue === 'ok' && v) onOk(v); d.remove(); });
   d.showModal(); f.v.focus();
 }
-function ask(question, okLabel, onOk, detail) { // detail : une phrase sous la question
+function ask(question, okLabel, onOk, detail, non) { // detail : une phrase sous la question ; non : le bouton qui ne change rien, « Annuler » sinon
   const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(question)}</b>${detail ? `<div class="small">${esc(detail)}</div>` : ''}<div class="btns"><button class="btn" value="cancel">Annuler</button><button class="btn primary ink" value="ok">${esc(okLabel)}</button></div></form>`;
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(question)}</b>${detail ? `<div class="small">${esc(detail)}</div>` : ''}<div class="btns"><button class="btn" value="cancel">${esc(non || tr('Annuler'))}</button><button class="btn primary ink" value="ok">${esc(okLabel)}</button></div></form>`;
   document.body.appendChild(d);
   d.addEventListener('close', () => { const ok = d.returnValue === 'ok'; d.remove(); if (ok) onOk(); });
   d.showModal();

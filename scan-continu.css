@@ -37,6 +37,13 @@
 .sc-row .sc-pick { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0 4px 0 0; }
 .sc-row.off .thumb, .sc-row.off .mid, .sc-row.off .px b { opacity: .45; }
 .sc-row .px { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+/* « Corriger » à la fin du scan : les cartes possibles, trois par ligne */
+.sc-aus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; max-height: 46vh; overflow-y: auto; }
+.sc-aus:empty { display: none; } .sc-aus > p { grid-column: 1 / -1; margin: 0; }
+.sc-au { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; min-width: 0; font-size: var(--t-s); }
+.sc-au:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; border-radius: 9px; }
+.sc-au .cimg { width: 100%; margin-bottom: 4px; } .sc-au b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sc-au span:last-child { color: var(--muted); }
+.sc-au-non { align-self: flex-start; }
 .sc-lang { margin-top: 4px; max-width: 160px; border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); color: var(--ink); padding: 4px 6px; font: inherit; font-size: var(--t-s); }
 .sc-nocam { line-height: 1.45; }
 

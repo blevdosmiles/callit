@@ -123,6 +123,12 @@ const OUTIL_CENTRAGE = {
   centratura: '/it/centratura-carte.html', centrado: '/es/centrado-cartas.html', zentrierung: '/de/karten-zentrierung.html',
 };
 
+// Adresse inconnue (02/01/2027, avant : une ligne de texte sans lien) : on garde le 404, que Google attend, et la personne arrive sur
+// l'accueil, qui le lui dit (app/compte.js). Seulement pour une page : une image ou un fichier qui manque répond comme avant.
+const PAGE = /(^|\/)[^./]*$|\.html$/i;
+const pageIntrouvable = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>CallIt!</title><meta http-equiv="refresh" content="0;url=/?page=introuvable"><a href="/">CallIt!</a>',
+  { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
+
 const coeur = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -216,7 +222,7 @@ const coeur = {
       const choisie = (APERCU[l] || l === 'fr') ? l : null;
       return ouvert(r.ok ? apercuLangue(r, choisie || 'en', !choisie) : r);
     }
-    if (!R2_DOSSIERS.test(url.pathname)) return ouvert(await servirFichier(request, env, url));
+    if (!R2_DOSSIERS.test(url.pathname)) { const r = await servirFichier(request, env, url); return r.status === 404 && PAGE.test(url.pathname) && !url.pathname.startsWith('/api/') ? pageIntrouvable() : ouvert(r); }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Méthode non autorisée', { status: 405 });
     }
@@ -247,6 +253,7 @@ const coeur = {
     }
     // Page renommée : on renvoie vers la nouvelle adresse (Google suit le 301 et oublie l'ancienne).
     if (!objet && ANCIENNES['/' + chemin]) return Response.redirect(url.origin + ANCIENNES['/' + chemin], 301);
+    if (!objet && PAGE.test(url.pathname)) return pageIntrouvable();
     if (!objet) return new Response('Page introuvable', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
     const ext = cle.split('.').pop().toLowerCase();

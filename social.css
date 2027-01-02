@@ -423,6 +423,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-hero-acts .so-hero-suivre { flex: 1; justify-content: center; text-decoration: none; }
 .so-hero .so-hero-ecrire, .so-hero .so-hero-ecrire:not(.on) { background: #0a7a44; border-color: #0a7a44; color: #fff; }
 .so-pt { width: 10px; height: 10px; border-radius: 50%; background: var(--gain); flex: none; }
+.so-pt.rouge { width: 8px; height: 8px; background: var(--loss); }
 
 /* ---------- Messages (13/12/2026) ---------- */
 .so-cv-l { padding: 0 14px; }

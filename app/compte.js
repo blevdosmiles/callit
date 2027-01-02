@@ -18,7 +18,7 @@ async function supa() {
   let vu = ''; // la personne pour qui l'écran a été dessiné en dernier
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); codeOublie(); setTimeout(testerSuit, 0); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
+    if (me && !was) { save('dejaCompte', true); syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); codeOublie(); setTimeout(testerSuit, 0); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
       const ret = document.querySelector('dialog .cpt-code') ? '' : load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
@@ -110,6 +110,8 @@ async function sendMagicLink(email, connecter) {
   const c = await supa().catch(() => null); if (!c) return 'hors';
   const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI, ...(load('lienAttente', '') ? { garder: load('lienAttente', '') } : {}) } } });
   if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { codeOublie(); acctInconnu = email; return 'inconnu'; }
+  // Même adresse redonnée dans la minute : le code déjà reçu marche encore, on montre où le taper au lieu de bloquer (02/01/2027)
+  if (error && /after \d+ sec/i.test(error.message || '') && codePour() !== email) { save('codeAttente', { e: email, t: Date.now() }); acctInconnu = ''; return 'deja'; }
   if (error) { const n = error.status || 0; return /after \d+ sec/i.test(error.message || '') ? 'attends' : !n ? 'hors' : n === 429 || n >= 500 ? 'plein' : 'rate'; }
   save('codeAttente', { e: email, t: Date.now() }); acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); return '';
 }
@@ -127,7 +129,7 @@ document.addEventListener('input', e => {
 });
 const codeVise = () => { const x = document.querySelector('dialog[open] .cpt-code input') || document.querySelector('.cpt-code input'); if (x) x.focus(); };
 const codeDit = t => { const x = document.querySelector('dialog[open] .cpt-err') || document.querySelector('.cpt-err'); if (x) x.textContent = t; };
-const compteErreur = (r, em) => F({ inconnu: 'Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', attends: 'Un code vient de partir. Attends une minute avant d’en demander un autre.', plein: 'Envoi impossible. Réessaie plus tard.', hors: 'Pas envoyé : vérifie ta connexion et réessaie.' }[r] || 'Envoi impossible : vérifie l’adresse', em);
+const compteErreur = (r, em) => F({ inconnu: 'Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', attends: 'Un code vient de partir. Attends une minute avant d’en demander un autre.', deja: 'Un code est déjà parti : tape-le ici.', plein: 'Envoi impossible. Réessaie plus tard.', hors: 'Pas envoyé : vérifie ta connexion et réessaie.' }[r] || 'Envoi impossible : vérifie l’adresse', em);
 function compteCode(em) {
   if (estExamen(em)) return `<form class="stack cpt-code" data-form="cptcode" data-em="${esc(em)}" style="gap:12px"><b class="atouts-t">${F('Ton code')}</b>
     <div class="row" style="gap:8px"><input class="fld" type="password" name="code" autocomplete="off" placeholder="${F('Ton code')}" aria-label="${F('Ton code')}" required><button class="btn primary" style="flex:none">${F('Valider le code')}</button></div>
@@ -203,7 +205,9 @@ function accountPanel() {
   const bC = `<button class="btn${cx ? '' : ' primary'}" style="height:44px" value="creer">Créer mon compte</button>`, bX = `<button class="btn${cx ? ' primary' : ''}" style="height:44px" value="connecter">Me connecter</button>`;
   // Réglages (06/12/2026) : replié en une ligne tant qu'on ne l'a pas demandé, pour voir tout de suite les réglages
   const plie = location.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !codePour() && !acctInconnu;
-  if (plie) return `<div class="pad" id="compte"><button class="panel rg-compte" data-act="acctouvrir" aria-expanded="false"><span class="rg-ic" style="--c:#0a7a44" aria-hidden="true">${icon('user', 18)}</span><span class="rg-t"><b>Crée ton compte gratuit</b><span class="small">Ta collection partout, l’Analyse complète, le Social</span></span><span class="btn small primary" aria-hidden="true">Créer</span></button></div>`;
+  // Cet appareil a déjà eu un compte (déconnecté depuis) : la ligne propose de se connecter, pas d'en créer un autre (02/01/2027)
+  const deja = load('dejaCompte', false);
+  if (plie) return `<div class="pad" id="compte"><button class="panel rg-compte" data-act="acctouvrir" aria-expanded="false"><span class="rg-ic" style="--c:#0a7a44" aria-hidden="true">${icon('user', 18)}</span><span class="rg-t"><b>${deja ? 'Ton compte gratuit' : 'Crée ton compte gratuit'}</b><span class="small">${deja ? 'Ta collection t’attend' : 'Ta collection partout, l’Analyse complète, le Social'}</span></span><span class="btn small primary" aria-hidden="true">${deja ? 'Me connecter' : 'Créer'}</span></button></div>`;
   const em = codePour();
   if (em) return `<div class="pad" id="compte"><div class="panel stack" style="gap:12px">${compteCode(em)}<div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
   return `<div class="pad" id="compte"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Ton compte gratuit</b>
@@ -223,6 +227,8 @@ function compteAtouts() {
 // Lien d'analyse expiré (callitcards.com/zu42g après 48 h) : l'accueil, avec l'invitation à analyser sa carte, au lieu d'une erreur
 let LIEN_EXPIRE = /[?&]lien=expire\b/.test(location.search);
 if (LIEN_EXPIRE) history.replaceState(null, '', location.pathname + location.hash);
+// Adresse inconnue du site (cloudflare/worker.js) : l'accueil, et une petite phrase (02/01/2027, avant : une ligne de texte sans lien)
+if (/[?&]page=introuvable\b/.test(location.search)) { history.replaceState(null, '', location.pathname + location.hash); addEventListener('load', () => setTimeout(() => toast(tr('Page introuvable')), 1200)); }
 function expiredBanner() {
   if (!LIEN_EXPIRE) return '';
   return `<div class="pad" style="padding-top:max(14px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))"><div class="banner"><div style="flex:1"><b>${F('Analyse ta carte gratuitement')}</b><div class="small">${F('Ce lien d’analyse a expiré : il dure 7 jours. Une photo suffit pour mesurer la tienne.')}</div></div><a class="btn small primary" href="#/centrage" data-act="expclose">${F('Analyser')}</a><button class="iconbtn" data-act="expclose" aria-label="${F('Fermer')}" style="width:32px;height:32px">✕</button></div></div>`;

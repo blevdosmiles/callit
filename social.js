@@ -107,9 +107,9 @@
         const em = d.querySelector('[name=e]').value.trim(), err = d.querySelector('.cpt-err'), x = e.submitter; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = tr('Vérifie ton adresse e-mail.'); return; }
         if (x) { x.disabled = true; acctMode = x.value; } err.textContent = ''; save('retourConnexion', o.retour || location.hash);
         const r = await sendMagicLink(em, acctMode === 'connecter').catch(() => 'rate'); if (!d.isConnected) return;
-        if (r) { if (x) x.disabled = false; err.textContent = compteErreur(r, em); return; }
+        if (r && r !== 'deja') { if (x) x.disabled = false; err.textContent = compteErreur(r, em); return; }
         testerNote(e.target, em);
-        code(em); codeVise();
+        code(em); codeVise(); if (r) codeDit(compteErreur(r, em));
       });
     };
     const fini = () => { d.close(); if (o.apres) o.apres(); };
@@ -824,7 +824,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? (V.onglet === 'abos' ? `<p class="so-sep small">${tr('C’est tout pour les collectionneurs que tu suis. D’autres publications t’attendent dans « Pour toi ».')}</p>` : '') : `<button class="btn so-plus-btn" data-so="encore">${bi(fil.charge, tr('Voir plus'), tr('Chargement…'))}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><div class="so-acc-l"><span><b>1</b>${tr('Vote sur une carte')}</span><span><b>2</b>${tr('Suis un collectionneur')}</span><span><b>3</b>${tr('Publie la tienne')}</span></div><button type="button" class="btn small so-acc-go" data-so="publier">+ ${tr('Publier ma première carte')}</button></div>`;
     const moiTete = V.onglet === 'moi' ? blocMoi() : V.onglet === 'groupes' ? blocGroupes() : '';
-    return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
+    return `<div class="so">${tete}${ch}<div class="so-feed">${ligneNeuf()}${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
   }
   function ecranPost(id) {
     const x = cache.get('p' + id);
@@ -1059,9 +1059,57 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const BULLE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
   async function lireNonLus() {
     if (!me) return;
-    try { const c = await client(); const { count } = await c.from('sl_messages').select('id', { count: 'exact', head: true }).eq('a', me.id).is('lu', null);
-      if ((count || 0) !== MSG.nonLus) { MSG.nonLus = count || 0; if (isHere() && parts()[1] === 'u') dessiner(); } } catch (e) { /* sans le chiffre */ }
+    try { const c = await client(), bl = bloques().map(x => x.u); let q = c.from('sl_messages').select('id', { count: 'exact', head: true }).eq('a', me.id).is('lu', null); if (bl.length) q = q.not('de', 'in', `(${bl.join()})`); const { count } = await q;
+      if ((count || 0) !== MSG.nonLus) { MSG.nonLus = count || 0; pastilleNeuf(); if (isHere() && parts()[1] === 'u') dessiner(); } } catch (e) { /* sans le chiffre */ }
   }
+  /* Du nouveau pour moi (02/01/2027 : un message reçu ne se voyait qu'en ouvrant « Mon profil ») : messages non lus, et depuis ma dernière
+     visite sur mon profil, votes et commentaires sur mes publications, nouveaux abonnés. Un point rouge sur l'onglet Social, une petite
+     phrase à l'ouverture, et en haut du fil une ligne qui y mène. Lu une fois à la connexion, puis au retour dans l'appli. */
+  const NEUF = { v: 0, c: 0, a: 0, post: 0, lu: 0 };
+  const phraseNeuf = () => { const l = !me ? [] : [[MSG.nonLus, '{0} message', '{0} messages'], [NEUF.v, '{0} vote', '{0} votes'], [NEUF.c, '{0} commentaire', '{0} commentaires'], [NEUF.a, '{0} abonné', '{0} abonnés']]
+    .filter(x => x[0]).map(([n, un, des]) => F(n > 1 ? des : un, n)); return l.length ? F('Du nouveau : {0}', l.join(', ')) : ''; };
+  const pastilleNeuf = () => { const t = phraseNeuf(); document.querySelectorAll('.tabs a[href="#/salles"]').forEach(a => { a.classList.toggle('neuf', !!t); if (t) a.setAttribute('aria-label', tr('Social') + ' · ' + t); else a.removeAttribute('aria-label'); }); };
+  const ligneNeuf = () => { const t = phraseNeuf(); if (!t) return ''; const autres = NEUF.v + NEUF.c + NEUF.a;
+    return `<a class="col-alert" href="${!autres ? '#/salles/messages' : !MSG.nonLus && !NEUF.a && NEUF.post ? '#/salles/p/' + NEUF.post : '#/salles/moi'}"><span class="so-pt rouge" aria-hidden="true"></span><b>${esc(t)}</b><span class="col-go">${tr('Voir')}</span></a>`; };
+  function vuNeuf() { if (!me) return; save('slVu', { u: me.id, t: new Date().toISOString() }); Object.assign(NEUF, { v: 0, c: 0, a: 0, post: 0 }); pastilleNeuf(); }
+  async function lireNeuf() {
+    if (!me) return; NEUF.lu = Date.now(); const moi = me.id, vu = load('slVu', null);
+    try {
+      await lireBloques(); await lireNonLus(); // les messages d'un membre bloqué ne comptent pas
+      if (!vu || vu.u !== moi) vuNeuf(); // premier passage sur cet appareil : on part d'aujourd'hui
+      else {
+        const c = await client(), ps = ((await c.from('sl_posts').select('id').eq('user_id', moi).order('id', { ascending: false }).limit(100)).data || []).map(x => x.id);
+        const sur = t => ps.length ? c.from(t).select('post_id').in('post_id', ps).neq('user_id', moi).gt('cree', vu.t).limit(99) : { data: [] };
+        const [v, k, a] = await Promise.all([sur('sl_votes'), sur('sl_commentaires'), c.from('sl_abonnements').select('suiveur').eq('suivi', moi).gt('cree', vu.t).limit(99)]);
+        if (!me || me.id !== moi || (load('slVu', null) || {}).t !== vu.t) return; // profil ouvert entre-temps : déjà vu
+        const ids = [...tab(v.data), ...tab(k.data)].map(x => x.post_id);
+        Object.assign(NEUF, { v: tab(v.data).length, c: tab(k.data).length, a: tab(a.data).length, post: new Set(ids).size === 1 ? ids[0] : 0 }); pastilleNeuf();
+      }
+      if (isHere() && !parts()[1]) dessiner();
+      const n = MSG.nonLus + NEUF.v + NEUF.c + NEUF.a, j = new Date().toDateString(), d = load('slAlerte', null);
+      if (!n || isHere() || d && d.j === j && d.n >= n) return; // une fois par jour, et quand il y en a plus
+      save('slAlerte', { j, n }); setTimeout(() => { const t = phraseNeuf(); if (t && !isHere() && !document.querySelector('.toast, dialog[open]')) toast(t); }, 5000);
+    } catch (e) { /* sans le signe */ }
+  }
+  addEventListener('callit:connecte', () => setTimeout(lireNeuf, 1500));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me && Date.now() - NEUF.lu > 12e4) lireNeuf(); });
+  /* Membres bloqués : la ligne des Réglages (rgBloques, app/ecran-reglages.js). La base ne montre à chacun que ses propres blocages.
+     Gardés sur l'appareil pour que la ligne soit là dès l'ouverture de l'écran. */
+  const bloques = () => { const b = load('slBloques', null); return me && b && b.u === me.id ? tab(b.l) : []; };
+  const gardeBloques = l => { const avant = JSON.stringify(bloques()); save('slBloques', { u: me.id, l }); if (JSON.stringify(l) !== avant && /^#\/?reglages/.test(location.hash)) render(); };
+  async function lireBloques() {
+    try {
+      const c = await client(), { data, error } = await c.from('sl_blocages').select('bloque').limit(200); if (error || !me) return;
+      const ids = tab(data).map(x => x.bloque), pr = ids.length ? (await c.from('sl_profils').select('user_id,pseudo').in('user_id', ids)).data || [] : [], ps = new Map(pr.map(x => [x.user_id, x.pseudo]));
+      gardeBloques(ids.map(u => ({ u, p: ps.get(u) || '' })));
+    } catch (e) { /* la liste d'avant reste */ }
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-so-debloque]'); if (!b || !me) return; b.disabled = true;
+    try { const c = await client(), u = b.dataset.soDebloque, { error } = await c.from('sl_blocages').delete().eq('user_id', me.id).eq('bloque', u); if (error) throw error;
+      fil.cle = ''; cache.delete('u' + u); MSG.conv.delete(u); MSG.liste = null; lireNonLus(); toast(tr('Débloqué')); gardeBloques(bloques().filter(x => x.u !== u)); }
+    catch (er) { b.disabled = false; toast(tr('Envoi impossible. Réessaie plus tard.')); }
+  });
   const ligneMessages = () => `<a class="so-mc-l" href="#/salles/messages"><span class="so-mc-ic" style="--c:#0a7a44">${SVG('<path d="M4 5h16v11H9l-5 4z"/>')}</span><span class="grow"><b>${tr('Messages')}</b><span class="small">${MSG.nonLus ? esc(F(MSG.nonLus > 1 ? '{0} nouveaux messages' : '{0} nouveau message', MSG.nonLus)) : tr('Avec ceux qui te suivent aussi')}</span></span>${MSG.nonLus ? '<span class="so-pt" aria-hidden="true"></span>' : ''}<span class="so-mc-chev">${CHEV}</span></a>`;
   const sansCompteMsg = t => `<div class="so">${t}<div class="so-vide"><p>${hadSession() ? tr('Chargement…') : tr('Connecte-toi pour écrire aux collectionneurs que tu suis.')}</p><a${hadSession() ? ' hidden' : ''} class="btn primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
   function ecranMessages() {
@@ -1082,7 +1130,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       for (const m of data || []) { const u = m.de === me.id ? m.a : m.de; let v = par.get(u); if (!v) { v = { u, t: m.texte, cree: m.cree, moi: m.de === me.id, nl: 0 }; par.set(u, v); } if (m.a === me.id && !m.lu) v.nl++; }
       const ids = [...par.keys()], pr = ids.length ? (await c.from('sl_profils').select('user_id,pseudo').in('user_id', ids)).data || [] : [];
       const ps = new Map(pr.map(x => [x.user_id, x.pseudo]));
-      MSG.liste = [...par.values()].filter(v => ps.has(v.u)).map(v => Object.assign(v, { pseudo: ps.get(v.u) }));
+      MSG.liste = [...par.values()].filter(v => ps.has(v.u) && !bloques().some(x => x.u === v.u)).map(v => Object.assign(v, { pseudo: ps.get(v.u) }));
     } catch (e) { MSG.liste = []; toast(tr('Chargement impossible. Réessaie plus tard.')); }
     dessiner();
   }
@@ -1280,7 +1328,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       if (pr.error && !pr.data) { cache.set(k, { err: true }); dessiner(); return; }
       const abo = (ab.data || [])[0] || { nb: 0 };
       cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, reseaux: pr.data && pr.data.reseaux, bq: (bq && bq.data) || null, bqMoi: (bqm && bqm.data) || null, posts, oeil: oeil.data, nb: abo.nb, suivi: !!abo.suivi, suitMoi: !!abo.suit_moi, salle: !!sa.data, rang });
-      if (me && me.id === uid) { publierGouts(); lireNonLus(); }
+      if (me && me.id === uid) { publierGouts(); lireNonLus(); vuNeuf(); }
     } catch (e) { cache.set(k, { err: true }); }
     dessiner();
   }
@@ -1444,7 +1492,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const aime = c => { if (!c) return false; const pr = prefs(), su = sujet(c), i = ill(c); return !!((su && pr.P.has(su)) || (i && pr.I.has(i)) || (c.set && pr.S.has(c.set.id))); };
   // « Mes classeurs » (classeurs.js, 12/12/2026) : publier un classeur, photos = images faites par l'appli (couverture, pages)
   async function publierClasseur(photos, nom) { if (await pret({ k: 'publier' })) feuillePublier({ kind: 'classeur', jeu: GAME, nom: String(nom || '').slice(0, 80) }, photos.slice(0, MAXPH).map(b => ({ b }))); }
-  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle, visage, enCommun }); // avOk/avStyle : photo de profil ailleurs (lives.js) ; photoErreur : essais
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle, visage, enCommun, neuf: phraseNeuf, bloques }); // avOk/avStyle : photo de profil ailleurs (lives.js) ; photoErreur : essais
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
     const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });
@@ -1671,7 +1719,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   async function bloquer(uid, pseudo) {
     if (!(await pret()) || !confirm(F('Bloquer {0} ? Vous ne verrez plus vos publications, l’un comme l’autre.', pseudo || ''))) return;
     try { const c = await client(); await c.from('sl_abonnements').delete().eq('suiveur', me.id).eq('suivi', uid); const { error } = await c.from('sl_blocages').insert({ bloque: uid }); if (error && error.code !== '23505') throw error;
-      fil.posts = fil.posts.filter(x => x.user_id !== uid); toast(tr('Bloqué')); if (parts()[1] === 'u') location.hash = '#/salles'; else dessiner(); }
+      gardeBloques([...bloques().filter(x => x.u !== uid), { u: uid, p: pseudo || '' }]);
+      // La conversation se ferme : y écrire ne faisait rien, sans le dire (02/01/2027)
+      fil.posts = fil.posts.filter(x => x.user_id !== uid); MSG.conv.delete(uid); MSG.liste = null; lireNonLus(); toast(tr('Bloqué')); if (parts()[1] === 'm') location.replace('#/salles/messages'); else if (parts()[1] === 'u') location.hash = '#/salles'; else dessiner(); }
     catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
   }
 

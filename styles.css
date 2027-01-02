@@ -250,6 +250,10 @@ body[data-face="galerie"] .fiche-img .cimg { box-shadow: 0 30px 50px -28px rgba(
 .tabs .tb-past { position: absolute; background: var(--chip); border-radius: var(--r-m); } .tabs .tb-gl { position: relative; } .tabs .tb-gl > a { position: relative; background: none; } /* le fond de l'onglet choisi, en route (app/transitions.js) */
 @media (max-width: 699px) { :root[data-theme="dark"] .tabs { background: linear-gradient(var(--surface), var(--surface)), var(--ciel); background-size: 100vw 100vh; background-position: 0 100%; } } /* collée en bas : la nébuleuse au même endroit que derrière */
 .tabs svg { width: 22px; height: 22px; }
+/* Du nouveau dans le Social (02/01/2027) : le point rouge de « Nous écrire », au coin du picto ; sur ordinateur, après le mot */
+.tabs a.neuf { position: relative; }
+.tabs a.neuf::before { content: ''; position: absolute; top: 4px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--loss); border: 2px solid var(--surface); box-sizing: content-box; }
+@media (min-width: 700px) { .tabs a.neuf::before { top: 10px; left: auto; right: 0; border: 0; } }
 .tabs .brand, .tabs .tabs-end { display: none; }
 /* 5 onglets (avec Social) : chacun prend la même largeur, les noms restent entiers */
 @media (max-width: 699px) { .tabs nav a { flex: 1 1 0; min-width: 0; padding: 6px 2px; } }
