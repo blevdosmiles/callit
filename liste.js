@@ -334,7 +334,7 @@
     const tous = [...ENVIES(), ...OBJETS()], par = { cher: [], tard: [], rien: [] }, vus = []; for (const k of tous) { const p = place(k); if (p) par[p].push(k); else vus.push(k); }
     const cartes = vus.filter(k => BYKEY.has(k)), partis = Object.keys(P.offres).filter(k => P.offres[k] !== 'pris' && BYKEY.has(k) && P.d.eues.includes(k));
     const plis = PLIS.filter(([p]) => par[p].length).map(([p, t]) => `<button type="button" class="lk-pl" data-b="pli:${p}" data-lk="pli" data-v="${p}" aria-expanded="${P.plis.has(p)}"><span>${esc(p === 'tard' ? (limite() ? F('Arrive après le {0}', dateC(P.date + 'T12:00')) : F('Arrivent trop tard')) : F(t))}</span><span class="num">${par[p].length}</span>${CHEVRON}</button>${P.plis.has(p) ? par[p].map(k => ligne(k)).join('') : ''}`).join('');
-    return vus.length || plis ? `<div class="panel lk-pan2" data-b="envies"><h2>${esc(nomDe() ? F('Choisi par {0}', nomDe()) : F('Ses envies'))}</h2>${partis.map(k => `<div class="lk-it lk-deja" data-b="deja:${esc(k)}">${esc(F('{0} : déjà dans sa collection', titre(k)))}</div>`).join('')}${cartes.length ? `<div class="lk-gr">${cartes.map(k => tuile({ c: BYKEY.get(k) })).join('')}</div>` : ''}${vus.filter(k => !BYKEY.has(k)).map(k => ligne(k)).join('')}${plis}</div>` : '';
+    return vus.length || plis ? `<div class="panel lk-pan2" data-b="envies"><h2>${esc(nomDe() ? sansTr(F('Choisi par {0}', nomDe())) : F('Ses envies'))}</h2>${partis.map(k => `<div class="lk-it lk-deja" data-b="deja:${esc(k)}">${esc(F('{0} : déjà dans sa collection', titre(k)))}</div>`).join('')}${cartes.length ? `<div class="lk-gr">${cartes.map(k => tuile({ c: BYKEY.get(k) })).join('')}</div>` : ''}${vus.filter(k => !BYKEY.has(k)).map(k => ligne(k)).join('')}${plis}</div>` : '';
   }
 
   // « Lucas collectionne » : les cartes qui manquent d'un Pokémon préféré ou d'un artiste suivi, les plus proches du budget d'abord
@@ -419,7 +419,7 @@
     const rangees = vues.map((_, i) => vues.find(x => x.c.key === avant[i]) || reste.shift()); vues.splice(0, vues.length, ...rangees); P.places = vues.map(x => x.c.key);
     const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), gd = new Set(gardees()), uneTuile = x => tuile(x, gd);
     const objs = t.d ? [P.d.plus.figurines && 'objet:funko:' + t.d, P.d.plus.peluches && 'objet:peluche:' + t.d].filter(Boolean) : []; lirePrix(objs.map(k => [k, '']));
-    return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? F('{0} collectionne', nomDe()) : F('Aussi dans sa collection'))}</h2></span></div>
+    return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? sansTr(F('{0} collectionne', nomDe())) : F('Aussi dans sa collection'))}</h2></span></div>
       ${T.length > 1 ? `<div class="lk-cho">${T.map((x, i) => `<button type="button" data-lk="theme" data-v="${i}" class="${x === t ? 'on' : ''}" aria-pressed="${x === t}">${esc(x.nom)}</button>`).join('')}</div>` : `<div class="lk-cho"><b>${esc(t.nom)}</b></div>`}
       <div class="lk-gr">${vues.map(uneTuile).join('')}</div>${restent ? `<div class="lk-suite"><button type="button" class="btn small soft" data-lk="autres">${RECHARGER}${esc(F('D’autres cartes'))}</button><button type="button" class="lk-plus" data-lk="plus">${esc(F('Voir plus'))}</button></div>` : ''}
       ${objs.filter(k => !place(k)).map(k => ligne(k)).join('')}${blocLots(t)}</div>`;
@@ -458,7 +458,7 @@
     lirePrix(P.quand === 'jour' ? [] : (P.quand === 'demain' ? [] : [...ENVIES(), ...OBJETS()]).map(k => [k, langDe(k)]));
     if (P.ouv) lirePrix(languesDe(P.ouv).map(l => [P.ouv, l]));
     const mag = blocMagasin(), env = blocEnvies(), col = blocCollection(), avant = P.quand !== 'date';
-    return `<div class="lk-page"><div class="lk-haut">${logo(22)}</div><div class="lk-tit" data-b="titre"><h1 class="title">${esc(nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux'))}</h1>${P.d.dossier ? `<div class="sub">${esc(P.d.dossier)}</div>` : ''}</div>
+    return `<div class="lk-page"><div class="lk-haut">${logo(22)}</div><div class="lk-tit" data-b="titre"><h1 class="title">${esc(nomDe() ? sansTr(F('La liste de {0}', nomDe())) : F('Liste de cadeaux'))}</h1>${P.d.dossier ? `<div class="sub" data-noi18n>${esc(P.d.dossier)}</div>` : ''}</div>
       ${P.d.sienne ? `<div class="lk-sienne" data-b="sienne">${esc(F('C’est ta liste, vue par tes proches. Ce qui est réservé ne s’affiche pas chez toi.'))}</div>` : ''}${reglages()}${avant ? mag + env + col : env + mag + col}
       <div class="lk-pied">${esc(F('eBay et Amazon : liens partenaires. Port en plus.'))} ${esc(F('Cote d’après Cardmarket.'))} ${F('En tant que Partenaire Amazon, {0} réalise un bénéfice sur les achats remplissant les conditions requises.', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}${col && P.d.pkm.length ? ` ${esc(F('Caméos :'))} <a href="${esc((CAMEOS && CAMEOS.url) || 'https://docs.google.com/spreadsheets/d/18nIkOgqQrHZTz0TrH_gL1e1nL1RcHiCmPF5finAjToY/htmlview')}" target="_blank" rel="noopener">RotomAmiti ↗</a>` : ''}</div></div>`;
   }

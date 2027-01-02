@@ -40,7 +40,7 @@ function appareil(srv, uid = 'u1', garde = {}) {
     let collection=load('collection',[]), sealedCol=load('sealed',[]), myDecks=load('decks',[]), wish=load('wish',{folders:[{id:'f0',name:'Mes envies'}],items:[]}), follows=load('follows',[]), anyLang=new Set(load('anyLang',[]));
     let me={id:uid}, syncing=false, syncT=null, lastSync=null, deletedIds=load('deletedIds',[]); const markDeleted=(id,kind)=>{deletedIds.push({id,kind,t:Date.now()});save('deletedIds',deletedIds)};
     let prochesN=0, wishFolder='', lastFolder='f0'; ${lire('app/proches.js').replace("'use strict';", '').replace('function voirProche(id) {', 'function voirProche(id) { return;')}
-    const saveCol=()=>save('collection',collection), saveSealed=()=>save('sealed',sealedCol), saveWish=()=>save('wish',wish), procheRetirer0=id=>{globalThis.ask=(q,o,f)=>f();procheRetirer(id)};
+    const sansTr=t=>t, saveCol=()=>save('collection',collection), saveSealed=()=>save('sealed',sealedCol), saveWish=()=>save('wish',wish), procheRetirer0=id=>{globalThis.ask=(q,o,f)=>f();procheRetirer(id)};
     const knownKey=k=>!/^inconnu/.test(k), illKey=x=>x.toLowerCase(), render=()=>{}, pl=(n,a,b)=>n+' '+(n>1?b:a), F=(s)=>s;
     window.CallItDessin={suivi:{lire:g=>JSON.parse(localStorage.getItem('dessins-'+g)||'{}'),garder(g,id,d){const o=this.lire(g);if(d)o[id]=d;else delete o[id];try{localStorage.setItem('dessins-'+g,JSON.stringify(o));return true}catch(e){return false}}}};`);
   faire(SYNCHRO);

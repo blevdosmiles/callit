@@ -34,13 +34,13 @@ const dossierCourant = (qui = quiVu()) => { const l = dossiersDe(qui); return l.
 
 /* ---------- Les mots : « ta collection », ou celle de la personne regardée ---------- */
 const chezProche = () => procheVu !== '';
-const motAjoutee = () => (quiVu() ? F('Ajoutée à la collection de {0}', nomProche(quiVu())) : tr('Ajoutée à ta collection'));
-const motAjouter = () => (quiVu() ? F('Ajouter pour {0}', nomProche(quiVu())) : tr('Ajouter à ma collection'));
-const motDans = () => (quiVu() ? F('Chez {0}', nomProche(quiVu())) : tr('Dans ta collection'));
+const motAjoutee = () => (quiVu() ? sansTr(F('Ajoutée à la collection de {0}', nomProche(quiVu()))) : tr('Ajoutée à ta collection'));
+const motAjouter = () => (quiVu() ? sansTr(F('Ajouter pour {0}', nomProche(quiVu()))) : tr('Ajouter à ma collection'));
+const motDans = () => (quiVu() ? sansTr(F('Chez {0}', nomProche(quiVu()))) : tr('Dans ta collection'));
 const procheVign = l => { const m = l.map(it => BYKEY.get(it.key)).filter(Boolean).sort((a, b) => (price(b) || 0) - (price(a) || 0))[0]; return `<span class="pf-v">${m ? imgNue(m) : ''}</span>`; };
 const procheNoms = tous => [['', F('Moi')], ...PROCHES.filter(p => !p.x).map(p => [p.id, p.nom]), ...(tous ? [['*', F('Tous')]] : [])];
 // Le titre des quatre onglets de Ma collection, et à sa droite la personne regardée
-const colTitre = () => `<h1 class="title">${F(chezProche() ? 'Collection' : 'Ma collection')}</h1>${procheIds.size ? boutonMenu('pfmenu', (procheNoms(true).find(x => x[0] === procheVu) || ['', ''])[1], false, F('Collection de')) : ''}`;
+const colTitre = () => `<h1 class="title">${F(chezProche() ? 'Collection' : 'Ma collection')}</h1>${procheIds.size ? boutonMenu('pfmenu', (procheNoms(true).find(x => x[0] === procheVu) || ['', ''])[1], false, F('Collection de'), null, true) : ''}`;
 
 /* ---------- Choisir, ajouter, renommer, retirer ---------- */
 function voirProche(id) {
@@ -50,7 +50,7 @@ function voirProche(id) {
 }
 function procheMenu(btn) {
   const nb = l => l.reduce((n, it) => n + (it.qty || 1), 0), de = id => (id === '*' ? collection : colDe(id)), p = procheIds.has(procheVu) ? procheVu : '';
-  menuBouton(btn, F('Collection de'), procheNoms(true).map(([id, n]) => [id, n, nb(de(id)), procheVign(de(id))]), procheVu, v => { const f = () => voirProche(v); window.CallItOnglets ? CallItOnglets.choix('#app .ce-top, #app .ce-ligne', f) : f(); },
+  menuBouton(btn, F('Collection de'), procheNoms(true).map(([id, n]) => [id, n, nb(de(id)), procheVign(de(id)), true]), procheVu, v => { const f = () => voirProche(v); window.CallItOnglets ? CallItOnglets.choix('#app .ce-top, #app .ce-ligne', f) : f(); },
     `<div class="ch-actes">${procheIds.size < 12 ? `<button type="button" class="btn small ch-pied-act" data-act="pfplus">+ ${esc(F('Proche'))}</button>` : ''}${p ? `<span><button type="button" class="ch-lien ch-pied-act" data-act="pfren">${esc(F('Renommer'))}</button><button type="button" class="ch-lien ch-pied-act" data-act="pfdel">${esc(F('Retirer'))}</button></span>` : ''}</div>`);
 }
 const prochesGarder = l => { prochesPoses(l); save('proches', PROCHES); };
@@ -69,7 +69,7 @@ function procheFeuille(id) { // sans id : un nouveau
 }
 // Retirer un proche n'efface aucune carte : tout revient chez moi
 function procheRetirer(id) {
-  ask(F('Retirer {0} ?', nomProche(id)), F('Retirer'), () => {
+  ask(sansTr(F('Retirer {0} ?', nomProche(id))), F('Retirer'), () => {
     const mien = l => l.filter(o => o.pour === id).forEach(o => { delete o.pour; }), c = [collection, sealedCol, wish.items, wish.folders].map(l => l.some(o => o.pour === id));
     [collection, sealedCol, wish.items, wish.folders].forEach(mien);
     for (const g of Object.keys(GAMES)) { const l = clLire(g); if (l.some(o => o.pour === id)) { mien(l); clEcrire(g, l); } }
@@ -82,5 +82,5 @@ function procheRetirer(id) {
 
 /* ---------- La fenêtre d'une carte : à qui elle est, à droite de son nom ---------- */
 let carteDe = '';
-const ligneDe = nom => (procheIds.size ? `<div class="pf-l">${nom}${boutonMenu('pfde', carteDe ? nomProche(carteDe) : F('Moi'), false, F('À qui'))}</div>` : nom);
-const deMenu = btn => menuBouton(btn, F('À qui'), procheNoms().map(([id, n]) => [id, n, null, procheVign(colDe(id))]), carteDe, v => { carteDe = v; });
+const ligneDe = nom => (procheIds.size ? `<div class="pf-l">${nom}${boutonMenu('pfde', carteDe ? nomProche(carteDe) : F('Moi'), false, F('À qui'), null, true)}</div>` : nom);
+const deMenu = btn => menuBouton(btn, F('À qui'), procheNoms().map(([id, n]) => [id, n, null, procheVign(colDe(id)), true]), carteDe, v => { carteDe = v; });

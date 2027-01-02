@@ -605,7 +605,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const carteSure = (p, detail) => { try { return carte(p, detail); } catch (e) { return ''; } };
   function carte(p, detail) {
     const ph = photosDe(p), titre = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '';
-    const sous = p.kind === 'salle' ? tr(QUOI.salle) : titre || tr(QUOI[p.kind] || '');
+    const sous = p.kind === 'salle' ? tr(QUOI.salle) : (p.kind === 'classeur' ? sansTr(titre) : titre) || tr(QUOI[p.kind] || '');
     const moi = me && p.user_id === me.id;
     const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi || p.suivi || ADR.hash.startsWith('#/salles/u/' + p.user_id) ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
     let corps = '';
@@ -1046,7 +1046,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function blocClasseurs(x, moi) {
     const l = (x.posts || []).filter(p => p.kind === 'classeur' && p.carte && PHOTO_URL(p.carte.photos[0])); if (!l.length) return '';
     return `<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes classeurs') : tr('Ses classeurs')}</h2><span class="so-sec-n">${l.length}</span></div>
-      <div class="so-cls">${l.map(p => `<a class="so-cl" href="#/salles/p/${p.id}"><span class="so-cl-c"><img src="${PHOTO_URL(p.carte.photos[0])}" alt="" loading="lazy"></span><b>${esc(court(p.carte.nom, 40) || tr('Classeur'))}</b><span class="small">${F(p.carte.photos.length > 1 ? '{0} photos' : '{0} photo', p.carte.photos.length)}</span></a>`).join('')}</div></section>`;
+      <div class="so-cls">${l.map(p => `<a class="so-cl" href="#/salles/p/${p.id}"><span class="so-cl-c"><img src="${PHOTO_URL(p.carte.photos[0])}" alt="" loading="lazy"></span><b data-noi18n>${esc(court(p.carte.nom, 40) || tr('Classeur'))}</b><span class="small">${F(p.carte.photos.length > 1 ? '{0} photos' : '{0} photo', p.carte.photos.length)}</span></a>`).join('')}</div></section>`;
   }
   // Ses préférées : la page de classeur qu'il a rangée sur son appareil, telle qu'il l'a publiée
   function blocPrefAutre(g) {
@@ -1380,7 +1380,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const peutVoter = p.a_grader && !(me && p.user_id === me.id) && !(p.grade && p.grade.etat === 'recue');
     const d = document.createElement('dialog'); d.className = 'so-vue';
     const draw = () => {
-      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div>${lienOk(p.carte && p.carte.lien) ? `<a class="btn small so-vue-lien" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener">${tr('Voir l’analyse')}</a>` : ''}</div>
+      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b${p.kind === 'classeur' ? ' data-noi18n' : ''}>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div>${lienOk(p.carte && p.carte.lien) ? `<a class="btn small so-vue-lien" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener">${tr('Voir l’analyse')}</a>` : ''}</div>
       <div class="so-vue-big"><img src="${vues[cur].u}" alt="" draggable="false"><span class="so-vue-aide small">${matchMedia('(pointer: fine)').matches ? tr('Molette ou double clic pour zoomer') : tr('Deux doigts ou double toucher pour zoomer')}</span></div>
       <div class="so-strip">${vues.map((v, i) => `<button class="so-t${i === cur ? ' on' : ''}" data-v="t" data-i="${i}"><img src="${v.u}" alt="">${esc(v.l)}</button>`).join('')}</div>
       ${peutVoter ? `<div class="so-dock"><div class="row"><b class="grow">${tr('Ta note')}</b><span class="small">${tr('facultatif')}</span></div><div class="so-notes">${NOTES.map(n => `<button class="${note === n ? 'on' : ''}" data-v="n" data-n="${n}" aria-pressed="${note === n}">${n}</button>`).join('')}</div>
@@ -1580,7 +1580,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     let question = info.kind === 'analyse' || info.kind === 'carte' ? 'grader' : 'montrer', pour = 'tous', coms = true, envoi = false;
     const qPossibles = QUESTIONS.filter(([k]) => info.kind !== 'classeur' || k === 'montrer' || k === 'histoire');
     const d = document.createElement('dialog'); d.className = 'sheet';
-    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : info.kind === 'classeur' && info.nom ? info.nom : tr(info.kind === 'classeur' ? 'Publier un classeur' : 'Publier une carte');
+    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : info.kind === 'classeur' && info.nom ? sansTr(info.nom) : tr(info.kind === 'classeur' ? 'Publier un classeur' : 'Publier une carte');
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(titre)}</b>
     ${info.note ? '<div>' : ''}${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr(info.ctr ? 'centrage seul, état pas analysé' : 'note maximale espérée')}</span></div>` : ''}
     ${info.ctr && typeof ctrIaRun === 'function' ? `<div class="row so-offert"><span class="small grow">${tr('Coins, bords et surface pas encore analysés : l’analyse est offerte pour le Social.')}</span><button type="button" class="btn" data-offert>${tr('Analyser l’état')}</button></div>` : ''}

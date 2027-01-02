@@ -151,7 +151,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond, rev } proposés (e
       const qui = carteDe, passe = it && deQui(it) !== qui; aQui(rec, qui);
       if (it) aQui(Object.assign(it, rec), qui); else collection.push(rec);
       if (passe && window.CallItClasseurs && CallItClasseurs.partie) CallItClasseurs.partie([it.id]); // elle quitte les classeurs de l'autre personne
-      saveCol(); recordHistory(); toast(passe ? (qui ? F('Elle est à {0}', nomProche(qui)) : tr('Elle est à toi')) : it ? 'Modifié' : qui ? F('Ajoutée à la collection de {0}', nomProche(qui)) : 'Ajoutée à ta collection'); render();
+      saveCol(); recordHistory(); toast(passe ? (qui ? sansTr(F('Elle est à {0}', nomProche(qui))) : tr('Elle est à toi')) : it ? 'Modifié' : qui ? sansTr(F('Ajoutée à la collection de {0}', nomProche(qui))) : 'Ajoutée à ta collection'); render();
     } else if (v === 'sold' && it) { colExtra('soldOpen', it.id);
     } else if (v === 'delete' && it) {
       collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); ctrDbDel(it.id).catch(() => {}); saveCol(); toast('Retirée de ta collection'); render();

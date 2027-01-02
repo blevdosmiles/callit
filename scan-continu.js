@@ -1185,7 +1185,7 @@
     const n = live().length;
     const tog = (id, on, label) => `<label class="sc-tog"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${esc(tr(label))}</b></span></label>`;
     return `<div class="sc">
-      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes')}
+      ${topBar(SS.cl ? sansTr(F('Scanner « {0} »', SS.cl.nom)) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes')}
       <div class="pad stack" style="gap:12px">
         <div class="panel stack" style="gap:12px">
           <h2 class="h2" style="margin:0">${esc(tr('Réglages du scan'))}</h2>
@@ -1208,7 +1208,7 @@
   }
   function viewCam() {
     return `<div class="sc">
-      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes', reglagesHtml())}
+      ${topBar(SS.cl ? sansTr(F('Scanner « {0} »', SS.cl.nom)) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes', reglagesHtml())}
       <div class="pad sc-tot" id="sc-total">${totalCam()}</div>
       <div class="pad" id="sc-cambox">${camBody()}</div>
       <div class="pad sc-hint${AUTO ? ' mil' : ''}" id="sc-hint" aria-live="polite">${hintHtml()}</div>
@@ -1353,12 +1353,12 @@
       CallItClasseurs.poserScan(cl.id, places); if (enPages()) CallItPages.vider();
       const n = xs.length; SS.items = SS.items.filter(it => !xs.includes(it)); SS.cl = null; saveS(); V.view = 'setup'; V.again = null; V.hint = '';
       stopCam(); ADR.hash = '#/classeurs/' + cl.id;
-      setTimeout(() => toast(F(n > 1 ? '{0} cartes rangées dans « {1} »' : '1 carte rangée dans « {1} »', n, cl.nom)), 50);
+      setTimeout(() => toast(sansTr(F(n > 1 ? '{0} cartes rangées dans « {1} »' : '1 carte rangée dans « {1} »', n, cl.nom))), 50);
       return;
     }
     const n = xs.length, done = new Set(xs.map(it => it.id)); SS.items = SS.items.filter(it => !done.has(it.id)); saveS(); V.view = 'setup'; V.again = null; V.hint = '';
     stopCam(); ADR.hash = '#/collection';
-    setTimeout(() => toast(quiVu() ? (n > 1 ? F('{0} cartes ajoutées à la collection de {1}', n, nomProche(quiVu())) : motAjoutee()) : n > 1 ? tr(n + ' cartes ajoutées à ta collection') : tr('Carte ajoutée à ta collection')), 50);
+    setTimeout(() => toast(quiVu() ? (n > 1 ? sansTr(F('{0} cartes ajoutées à la collection de {1}', n, nomProche(quiVu()))) : motAjoutee()) : n > 1 ? tr(n + ' cartes ajoutées à ta collection') : tr('Carte ajoutée à ta collection')), 50);
   }
   document.addEventListener('click', e => {
     const el = e.target.closest && e.target.closest('[data-sc]'); if (!el) return;

@@ -241,12 +241,12 @@ function laTienne(c) {
 // Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026 : « moi je mettrais juste Ajoutée »).
 function mesExemplaires(c) {
   const l = collection.filter(it => it.key === c.key);
-  return l.map(it => `<button type="button" class="fc-ex" data-act="edit" data-id="${esc(it.id)}"><b>${procheIds.size ? esc(deQui(it) ? nomProche(deQui(it)) : F('Moi')) + ' · ' : ''}${it.qty > 1 ? it.qty + ' × ' : ''}${langueH(it.lang)} ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : COND_COL[it.cond] ? etatH(it.cond, true) : '—'}${it.paid != null ? ' · ' + money(it.paid, it.cur) : ''}</b><u>${tr('Modifier')}</u></button>`).join('') || `<b>${tr('Non')}</b>`;
+  return l.map(it => `<button type="button" class="fc-ex" data-act="edit" data-id="${esc(it.id)}"><b>${procheIds.size ? `<span data-noi18n>${esc(deQui(it) ? nomProche(deQui(it)) : F('Moi'))}</span> · ` : ''}${it.qty > 1 ? it.qty + ' × ' : ''}${langueH(it.lang)} ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : COND_COL[it.cond] ? etatH(it.cond, true) : '—'}${it.paid != null ? ' · ' + money(it.paid, it.cur) : ''}</b><u>${tr('Modifier')}</u></button>`).join('') || `<b>${tr('Non')}</b>`;
 }
 // Bouton de la fiche : « Ajouter à ma collection » et « Ajoutée » sont posés l'un sur l'autre, le bouton garde donc toujours la même taille.
 // Un second clic retire la carte ; si on y a noté quelque chose (prix payé, photo, note…), on demande d'abord.
 const ajoutTitre = on => on ? tr('Retirer de ma collection') : tr('Ajouter à ma collection');
-const ajoutBtn = (c, on) => `<button class="btn fc-ajout${on ? ' on' : ''}" data-act="ficheajout" data-key="${esc(c.key)}" aria-pressed="${on}" title="${esc(ajoutTitre(on))}" aria-label="${esc(ajoutTitre(on))}"><span><i class="fc-long">${quiVu() ? esc(F('Ajouter pour {0}', nomProche(quiVu()))) : tr('Ajouter à ma collection')}</i><i class="fc-court">${tr('Ajouter')}</i></span><span>${icon('check', 18)}${tr('Ajoutée')}</span></button>`;
+const ajoutBtn = (c, on) => `<button class="btn fc-ajout${on ? ' on' : ''}" data-act="ficheajout" data-key="${esc(c.key)}" aria-pressed="${on}" title="${esc(ajoutTitre(on))}" aria-label="${esc(ajoutTitre(on))}"><span><i class="fc-long">${quiVu() ? esc(sansTr(F('Ajouter pour {0}', nomProche(quiVu())))) : tr('Ajouter à ma collection')}</i><i class="fc-court">${tr('Ajouter')}</i></span><span>${icon('check', 18)}${tr('Ajoutée')}</span></button>`;
 // Les deux boutons sont dans le bloc du prix, à droite (demande du 24/12/2026 : gagner une ligne). Sur téléphone : « Ajouter » et le cœur seul.
 // Sur ordinateur (demande du 29/12/2026 : combler le creux sous la carte), ils passent sous la nébuleuse, et « Premier prix par langue » dessous.
 const FICHE_PC = window.matchMedia ? matchMedia('(min-width: 900px)') : { matches: false };

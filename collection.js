@@ -233,7 +233,7 @@
     save('colAdd', { lang: SET.lang, cond: SET.cond });
     SET.last = recs.map(r => r.id); SET.sel.clear(); SET.rev.clear();
     redraw('#ms-bar');
-    toast(recs.length === 1 ? motAjoutee() : quiVu() ? F('{0} cartes ajoutées à la collection de {1}', recs.length, nomProche(quiVu())) : recs.length + ' cartes ajoutées à ta collection');
+    toast(recs.length === 1 ? motAjoutee() : quiVu() ? sansTr(F('{0} cartes ajoutées à la collection de {1}', recs.length, nomProche(quiVu()))) : recs.length + ' cartes ajoutées à ta collection');
   }
   function undo() {
     const ids = new Set(SET.last || []); if (!ids.size) return;
