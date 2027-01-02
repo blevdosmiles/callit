@@ -8,7 +8,6 @@
   if (typeof CTR === 'undefined' || typeof CTR_SIDE === 'undefined') return;
   const T = [0.06, 0.28, 0.5, 0.72, 0.94], R = 1 / (T[4] - T[0]), X = t => (t - 0.5) * 2 * R, R2 = R * R / 3; // points, en part du côté ; X : de -1 à 1 entre les deux bouts
   const SEUIL = 0.3, FAUX = 0.15; // mm : courbure à signaler, écart d'un point à l'arc
-  const GROS = 6; // vue d'ensemble : 0,4 mm sur 88 ne se voit pas (« il semble droit »), l'arc y est donc dessiné 6 fois plus creusé, et c'est écrit
   let pt = 2, tire = null, ens = true; // point choisi, geste en cours, carte entière affichée
   const face = () => CTR.img && CTR.courbes && CTR.courbes[CTR.img], on = () => !!(CTR.L && face());
 
@@ -51,7 +50,7 @@
     const faux = [0, 3, 4, 7].some(i => { const o = trait(i), A = arc(o); return [0, 1, 2, 3, 4].some(k => Math.abs(o.p[k] - val(A, T[k])) * mm(i) > FAUX); });
     if (faux) return F('Un point ne suit pas l’arc : vérifie-le, ou un coin est relevé.');
     const c = courbee([0, 3, 4, 7].map(creux)); if (!c) return F('Tire un point s’il tombe à côté du bord.');
-    return `<b>${F('Semble courbée de {0} mm', Math.abs(c).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}${ens ? ` <small>· ${F('arc grossi {0} fois', GROS)}</small>` : ''}</b><span>${F('Reprends la photo avec une plaque de verre posée dessus.')}</span>`;
+    return `<b>${F('Semble courbée de {0} mm', Math.abs(c).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}</b><span>${F('Reprends la photo avec une plaque de verre posée dessus.')}</span>`;
   }
 
   /* ---------- Les points posés par l'appli (02/01/2027 : « c'est surtout nous qui plaçons les points ») ----------
@@ -123,17 +122,17 @@
     }).join('');
     petite(true); return true;
   }
-  /* La carte entière, à ses vraies proportions : l'arc grossi sur les bords qui se courbent, et les points. Tout en
+  /* La carte entière, à ses vraies proportions : les arcs posés sur le vrai bord, jamais grossis (« les traits ne suivent pas la carte »), et les points. Tout en
      pointillé fin, sans remplissage : un trait plein cachait la bordure. */
   function ensemble(lp, s, w, h) {
     const L = CTR.L; vue = null; lp._win = null; if (lp._src !== CTR.img) { lp.style.backgroundImage = `url("${ctrSrc(CTR.img)}")`; lp._src = CTR.img; }
-    lp.style.backgroundSize = `${w}px ${h}px`; lp.style.backgroundPosition = '0 0'; s.setAttribute('viewBox', `0 0 ${w} ${h}`); const PT = [], cr = [0, 3, 4, 7].map(creux), plie = [courbee([cr[0], cr[1], null, null]), courbee([null, null, cr[2], cr[3]])]; let d = '', c = '';
+    lp.style.backgroundSize = `${w}px ${h}px`; lp.style.backgroundPosition = '0 0'; s.setAttribute('viewBox', `0 0 ${w} ${h}`); const PT = []; let d = '', c = '';
     for (const i of [1, 2, 5, 6, 0, 3, 4, 7]) {
-      const v = i < 4, A = arc(trait(i)), [a, b] = v ? [L[4], L[7]] : [L[0], L[3]], e0 = val(A, T[0]), e1 = val(A, T[4]), cad = i % 4 === 1 || i % 4 === 2;
-      const P = (t, u) => { const q = [u / 100 * (v ? w : h), (a + t * (b - a)) / 100 * (v ? h : w)]; return v ? q : q.reverse(); }, droit = t => e0 + (e1 - e0) * (t - T[0]) / (T[4] - T[0]), gros = (t, u) => droit(t) + (u - droit(t)) * (plie[v ? 0 : 1] ? GROS : 1);
-      const l = []; for (let k = 0; k <= 30; k++) { const t = T[0] + (T[4] - T[0]) * k / 30; l.push(P(t, gros(t, val(A, t))).map(x => x.toFixed(2)).join(' ')); }
+      const v = i < 4, A = arc(trait(i)), [a, b] = v ? [L[4], L[7]] : [L[0], L[3]], cad = i % 4 === 1 || i % 4 === 2;
+      const P = (t, u) => { const q = [u / 100 * (v ? w : h), (a + t * (b - a)) / 100 * (v ? h : w)]; return v ? q : q.reverse(); };
+      const l = []; for (let k = 0; k <= 30; k++) { const t = T[0] + (T[4] - T[0]) * k / 30; l.push(P(t, val(A, t)).map(x => x.toFixed(2)).join(' ')); }
       d += `<g class="${cad ? 'c' : 'b sel'}"><path d="M${l.join('L')}"/></g>`;
-      if (!cad) T.forEach((t, k) => { const q = P(t, gros(t, trait(i).p[k])); PT.push({ i, k, q }); c += `<circle cx="${q[0].toFixed(2)}" cy="${q[1].toFixed(2)}" r="3.5"/>`; });
+      if (!cad) T.forEach((t, k) => { const q = P(t, trait(i).p[k]); PT.push({ i, k, q }); c += `<circle cx="${q[0].toFixed(2)}" cy="${q[1].toFixed(2)}" r="3.5"/>`; });
     }
     s.innerHTML = d + c; lp._pts = PT; petite(false);
   }

@@ -202,4 +202,4 @@ body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(s
 .vc-arcs path { stroke-width: var(--tw); stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
 .vc-arcs .pt { stroke: #fff; stroke-width: 5; stroke-dasharray: none; stroke-linecap: round; } .vc-arcs .ici { stroke: var(--tc); stroke-width: 8; }
 .vc-ens .vg-photo { display: none; } .vc-ens .vc-loupe { grid-column: 1 / -1; justify-self: center; width: calc(var(--vg-loupe) * .7159); cursor: pointer; }
-.vc-ens .vg-lz { display: none; } .vc-ens .vc-loupe circle { stroke-width: 1; } .vc-dit small { font-size: inherit; font-weight: 400; color: var(--muted); }
+.vc-ens .vg-lz { display: none; } .vc-ens .vc-loupe circle { stroke-width: 1; }
