@@ -90,6 +90,9 @@ function F(key, ...args) {
   const v = (I18N && I18N[cleZero(key, args[0])]) || key;
   return v.replace(/\{(\d)\}/g, (m, i) => args[+i] == null ? '' : args[+i]);
 }
+// Un nom écrit par la personne (classeur, dossier, deck, proche) ne se traduit jamais : « Le classeur de Léo » devenait « The binder de Léo »
+// (02/01/2027). Un nom seul : data-noi18n sur son élément. Une phrase déjà traduite qui en contient un : sansTr(F('… {0}', nom)).
+const sansTr = t => { const s = String(t == null ? '' : t).trim(); if (I18N && s) i18nCache.set(s, s); return t; };
 // « Annuler » qui défait le dernier geste : « Undo », « Rückgängig »… et non « Cancel » (en français, le même mot sert aux deux)
 const motDefaire = () => (UI === 'fr' ? 'Annuler' : F('Annuler l’ajout'));
 // Liste lisible dans la langue de l'appli : « a, b et c » / « a, b and c »

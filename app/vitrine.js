@@ -93,7 +93,7 @@ const vtCfg = () => {
   return c;
 };
 // Mes cartes, de la plus chère à la moins chère (valeur de MON exemplaire)
-const vtItems = () => collection.map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c).map(x => ({ ...x, v: (ownValue(x.it, x.c) || {}).u || 0 })).sort((a, b) => b.v - a.v);
+const vtItems = (l = colMoi()) => l.map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c).map(x => ({ ...x, v: (ownValue(x.it, x.c) || {}).u || 0 })).sort((a, b) => b.v - a.v);
 // Les 3 cartes au mur, de gauche à droite : la plus chère au centre ; « Je choisis » garde l'ordre choisi et complète si besoin
 function vtPicks(cfg, items) {
   if (cfg.mode === 'choix') {
@@ -149,7 +149,7 @@ let vtT0 = 0; // le néon s'allume une fois, à la première ouverture de l'accu
 function vitrine() {
   const items = vtItems();
   if (!items.length) return '';
-  const cfg = vtCfg(), picks = vtPicks(cfg, items), p = portfolio();
+  const cfg = vtCfg(), picks = vtPicks(cfg, items), p = portfolio(colMoi(), PKM ? scellesDe('') : []);
   const now = performance.now(); if (!vtT0) vtT0 = (window.CALLIT_PRE && window.CALLIT_PRE.apercuT) || now; const t = now - vtT0, lit = t < 1100;
   return `<section class="${vtClass(cfg)}${lit ? ' vn-on' : ''}" style="${vtVars(cfg)}${lit ? `;--vn-delay:-${Math.round(t)}ms` : ''}" aria-label="Ma vitrine">${vtFx(cfg)}
   <button class="vt-edit" data-act="vitrine" aria-label="Changer ma vitrine"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>

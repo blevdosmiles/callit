@@ -3,7 +3,7 @@
 .top:has(.lk-part) .title { flex: 1 1 auto; min-width: 0; }
 .lk-part { margin-left: auto; flex: none; }
 @media (max-width: 379px) { .top:has(.lk-part) { gap: 8px; } .top:has(.lk-part) .title { font-size: var(--t-xl); white-space: nowrap; } }
-@media (max-width: 429px) { :root:is(:lang(de), :lang(it)) .top .lk-part { font-size: 0; gap: 0; padding-right: 4px; } } /* titres trop longs en allemand et en italien : le picto seul, le mot reste lu à voix haute */
+@media (max-width: 429px) { :root:is(:lang(de), :lang(it)) .top .lk-part, .top-col > .ce-menu ~ .lk-part { font-size: 0; gap: 0; padding-right: 4px; } } /* titres trop longs en allemand et en italien, ou bouton de la personne à côté (app/proches.js) : le picto seul, le mot reste lu à voix haute */
 .lk-pan { padding: 12px 14px 14px; margin: 0 0 12px; }
 .lk-th { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -6px 8px 0; }
 .lk-th h2, .lk-mg h2, .lk-tete h2 { font: 600 var(--t-l)/1.25 var(--serif); margin: 0; }

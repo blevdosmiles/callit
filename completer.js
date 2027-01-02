@@ -16,7 +16,7 @@
   // Cartes du set (hors liste officielle exclue) que je n'ai pas encore, quel que soit l'exemplaire
   function missingOf(si) {
     const have = new Set();
-    for (const it of collection) { const c = BYKEY.get(it.key); if (c && c.s === si) have.add(c.num); }
+    for (const it of colVue()) { const c = BYKEY.get(it.key); if (c && c.s === si) have.add(c.num); }
     const all = CARDS.filter(c => c.s === si && !c.x && !hors(c));
     return { all, missing: all.filter(c => !have.has(c.num)), have: all.length - all.filter(c => !have.has(c.num)).length };
   }
@@ -78,9 +78,9 @@
   function addWish(si) {
     const st = DB.sets[si], P = plan(missingOf(si).missing, +budgets()[si] || 0);
     const name = setName(st);
-    let f = wish.folders.find(x => x.name === name); if (!f) { f = { id: 'f' + Date.now().toString(36), name }; wish.folders.push(f); }
+    let f = dossiersDe(quiVu()).find(x => x.name === name); if (!f) { f = aQui({ id: 'f' + Date.now().toString(36), name }); wish.folders.push(f); }
     let n = 0;
-    for (const x of P.priced.slice(0, P.fit)) if (!wished(x.c.key)) { wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key: x.c.key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) }); n++; }
+    for (const x of P.priced.slice(0, P.fit)) if (!wished(x.c.key)) { wish.items.push(aQui({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key: x.c.key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) })); n++; }
     saveWish(); toast(n ? F(n > 1 ? '{0} cartes ajoutées au dossier « {1} »' : '{0} carte ajoutée au dossier « {1} »', n, name) : F('Déjà dans tes envies'));
   }
 

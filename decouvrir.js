@@ -47,7 +47,7 @@
   // Scellés en envie aussi (06/12/2026 : « mettre les scellés dans les envies pour avoir les enchères »)
   const scelleDe = x => x.key.startsWith('sealed:') && PKM && typeof SEALED !== 'undefined' && SEALED ? SEALED.byId.get(+x.key.slice(7)) : null;
   const objet = x => BYKEY.get(x.key) || scelleDe(x);
-  const envies = () => { if ((wish.items || []).some(x => x.key.startsWith('sealed:')) && PKM && !SEALED) loadSealed(); return (wish.items || []).filter(objet).slice(0, MAX_ENVIES); };
+  const envies = () => { if (enviesVues().some(x => x.key.startsWith('sealed:')) && PKM && !SEALED) loadSealed(); return enviesVues().filter(objet).slice(0, MAX_ENVIES); };
   const marche = () => (COUNTRY[S.country] || COUNTRY.FR).ebay;
   const estScelle = c => c && c.catFr !== undefined;
   const requete = c => estScelle(c) ? sealQ(c) : ebayApiQuery(c);
@@ -59,7 +59,7 @@
   const enFil = () => !!document.querySelector('.dc');
   const sousEcran = () => { const l = [...document.querySelectorAll('.dc > .dc-fi')], i = l.findIndex(f => f.getBoundingClientRect().top >= innerHeight); return i < 0 ? l.length : i; };
   async function chargerEbay() {
-    const cle = (wish.items || []).map(x => x.key + ':' + (x.max == null ? '' : x.max)).join(','), jeu = GAME + '|' + marche();
+    const cle = enviesVues().map(x => x.key + ':' + (x.max == null ? '' : x.max)).join(','), jeu = GAME + '|' + marche();
     if (ebay.jeu !== jeu) ebay = { jeu, cle: null, charge: false, vu: null, neuf: null, place: 0 };
     if (ebay.charge || ebay.cle === cle || (ebay.cle !== null && enFil())) return;
     const e = ebay; let attendu = false;

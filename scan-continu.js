@@ -938,7 +938,7 @@
     return true;
   }
   // Combien d'exemplaires de cette carte j'ai déjà : dans ma collection, et en comptant cette session
-  const inCol = c => collection.reduce((n, x) => n + (x.key === c.key ? (+x.qty || 1) : 0), 0);
+  const inCol = c => colDe(quiVu()).reduce((n, x) => n + (x.key === c.key ? (+x.qty || 1) : 0), 0);
   const owned = c => inCol(c) + SS.items.filter(x => x.key === c.key).length;
   // Langues proposées pour une carte de la liste : les siennes, puis celles de la même carte dans l'autre région
   // (une japonaise prise pour une française se corrige en choisissant « Japonais », 07/12/2026)
@@ -1185,7 +1185,7 @@
     const n = live().length;
     const tog = (id, on, label) => `<label class="sc-tog"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${esc(tr(label))}</b></span></label>`;
     return `<div class="sc">
-      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes')}
+      ${topBar(SS.cl ? sansTr(F('Scanner « {0} »', SS.cl.nom)) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes')}
       <div class="pad stack" style="gap:12px">
         <div class="panel stack" style="gap:12px">
           <h2 class="h2" style="margin:0">${esc(tr('Réglages du scan'))}</h2>
@@ -1208,7 +1208,7 @@
   }
   function viewCam() {
     return `<div class="sc">
-      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes', reglagesHtml())}
+      ${topBar(SS.cl ? sansTr(F('Scanner « {0} »', SS.cl.nom)) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes', reglagesHtml())}
       <div class="pad sc-tot" id="sc-total">${totalCam()}</div>
       <div class="pad" id="sc-cambox">${camBody()}</div>
       <div class="pad sc-hint${AUTO ? ' mil' : ''}" id="sc-hint" aria-live="polite">${hintHtml()}</div>
@@ -1344,7 +1344,8 @@
     retenirLangues(xs);
     const today = new Date().toISOString().slice(0, 10);
     const places = [];
-    for (const it of xs) { const id = newId(); collection.push({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: it.e1 ? tr('1re édition') : '' }); if (it.case != null) places.push([it.case, id]); }
+    const qui = SS.cl && window.CallItClasseurs && CallItClasseurs.deClasseur ? CallItClasseurs.deClasseur(SS.cl.id) : quiVu(); // un classeur scanné : les cartes sont à sa personne
+    for (const it of xs) { const id = newId(); collection.push(aQui({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: it.e1 ? tr('1re édition') : '' }, qui)); if (it.case != null) places.push([it.case, id]); }
     saveCol(); recordHistory();
     if (window.CallItPartageScans) for (const it of xs) CallItPartageScans.valider(it.id, it.key, 'gardee');
     const cl = SS.cl;
@@ -1352,12 +1353,12 @@
       CallItClasseurs.poserScan(cl.id, places); if (enPages()) CallItPages.vider();
       const n = xs.length; SS.items = SS.items.filter(it => !xs.includes(it)); SS.cl = null; saveS(); V.view = 'setup'; V.again = null; V.hint = '';
       stopCam(); ADR.hash = '#/classeurs/' + cl.id;
-      setTimeout(() => toast(F(n > 1 ? '{0} cartes rangées dans « {1} »' : '1 carte rangée dans « {1} »', n, cl.nom)), 50);
+      setTimeout(() => toast(sansTr(F(n > 1 ? '{0} cartes rangées dans « {1} »' : '1 carte rangée dans « {1} »', n, cl.nom))), 50);
       return;
     }
     const n = xs.length, done = new Set(xs.map(it => it.id)); SS.items = SS.items.filter(it => !done.has(it.id)); saveS(); V.view = 'setup'; V.again = null; V.hint = '';
     stopCam(); ADR.hash = '#/collection';
-    setTimeout(() => toast(n > 1 ? tr(n + ' cartes ajoutées à ta collection') : tr('Carte ajoutée à ta collection')), 50);
+    setTimeout(() => toast(quiVu() ? (n > 1 ? sansTr(F('{0} cartes ajoutées à la collection de {1}', n, nomProche(quiVu()))) : motAjoutee()) : n > 1 ? tr(n + ' cartes ajoutées à ta collection') : tr('Carte ajoutée à ta collection')), 50);
   }
   document.addEventListener('click', e => {
     const el = e.target.closest && e.target.closest('[data-sc]'); if (!el) return;

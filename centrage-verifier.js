@@ -301,13 +301,13 @@
     const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
     const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}"><span class="vc-etoile">✦</span> ${F('Lancer l’analyse')}</button>`;
     // La carte scannée : un accès à sa fiche (cote, offres), et le rappel qu'elle est dans la collection quand elle y est
-    const cf = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), dans = cf && typeof collection !== 'undefined' && collection.some(it => it.key === cf.key);
+    const cf = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), dans = cf && typeof collection !== 'undefined' && colDe(quiVu()).some(it => it.key === cf.key);
     // Pas encore dans la collection : l'ajouter d'ici, en un toucher, avec ce centrage (17/12/2026, critique : le parcours
     // du nouveau venu se terminait sans ce bouton et sa collection restait vide)
     // Déjà dans la collection AVEC un centrage, et ce scan n'est pas parti de cet exemplaire : il garde le sien (revue du
     // 23/12/2026, le double d'un ami remplaçait la mesure de sa propre carte). On propose d'en ajouter une, ou de le remplacer.
     const garde = dans && CTR.itemId && collection.some(it => it.id === CTR.itemId && it.key === cf.key);
-    const ajout = cf && !dans ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('Ajouter à ma collection')}</button><span class="small">${F('Avec ce centrage.')}</span></div>`
+    const ajout = cf && !dans ? `<div class="vc-l"><button class="btn" data-vc="ajout">${esc(motAjouter())}</button><span class="small">${F('Avec ce centrage.')}</span></div>`
       : cf && !garde ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('Ajouter un double')}</button><span class="small">${F('Ta carte garde son centrage.')} <button type="button" class="linkbtn vc-remplace" data-vc="remplace">${F('Le remplacer')}</button></span></div>` : '';
     const fiche = cf ? `<div class="vc-l"><a class="btn" href="#/carte/${encodeURIComponent(cf.key)}">${F('Voir la fiche')}</a><span class="small">${F(garde ? 'Elle est dans ta collection, avec ce centrage.' : 'Sa cote, sa courbe de prix et les offres.')}</span></div>` : '';
     // Mesurée avant que la carte soit connue (26/12/2026) : elle se choisit d'ici, puis on revient avec la même mesure
@@ -526,7 +526,7 @@
     if (a === 'choisir') CallItScanner.choisirCarte();
     else if (a === 'type') { typeOuvert = true; render(); }
     else if (a === 'ajout') { if (CTR.key && typeof quickAdd === 'function') { quickAdd(CTR.key); const n = collection[collection.length - 1]; if (n && n.key === CTR.key) CTR.itemId = n.id; if (typeof ctrGarde === 'function') ctrGarde(); render(); } }
-    else if (a === 'remplace') { const it = [...collection].reverse().find(x => x.key === CTR.key); if (it && typeof ctrGarde === 'function') { CTR.itemId = it.id; CTR.gardeVu = false; ctrGarde(); render(); } }
+    else if (a === 'remplace') { const it = [...colDe(quiVu())].reverse().find(x => x.key === CTR.key); if (it && typeof ctrGarde === 'function') { CTR.itemId = it.id; CTR.gardeVu = false; ctrGarde(); render(); } }
     else if (a === 'modif') { const f = b.dataset.v; ctrFace(f); CTR.okd.delete(CTR.img); render(); window.scrollTo(0, 0); }
   });
   document.addEventListener('callit-ctr-repart', () => { typeOuvert = false; }); // nouvelle carte : choix du type refermé

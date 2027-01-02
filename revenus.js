@@ -122,7 +122,7 @@
   function suggestions() {
     if (PKM) {
       const cnt = new Map();
-      for (const it of collection) { const c = BYKEY.get(it.key); if (c && c.dex) cnt.set(c.dex, (cnt.get(c.dex) || 0) + (it.qty || 1)); }
+      for (const it of colMoi()) { const c = BYKEY.get(it.key); if (c && c.dex) cnt.set(c.dex, (cnt.get(c.dex) || 0) + (it.qty || 1)); }
       const mine = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
       return [...new Set([...mine, ...POKE_TOP])].slice(0, 14).map(d => ({ t: 'dex', v: String(d), l: pokeName(d) }));
     }
@@ -194,7 +194,7 @@
   // Les cartes de mes préférés que je n'ai pas encore : les plus récentes d'abord
   function favCards(fs, n) {
     if (GAME === 'sport') return [];
-    const tests = fs.map(favTest), mine = new Set(collection.map(it => it.key));
+    const tests = fs.map(favTest), mine = new Set(colVue().map(it => it.key));
     // 17/12/2026 : « j'ai plein de Psykokwak », 8 variantes chinoises du même set à la suite. Désormais :
     // une seule carte par set et par préféré (la plus cotée), les cartes sorties dans ma langue d'abord, puis les autres
     // langues d'ici, l'Asie en dernier ; dans chaque groupe les plus récentes d'abord ; les préférés à tour de rôle ; le choix change chaque jour.
@@ -327,7 +327,7 @@
     hockey: 'nhl hockey', baseball: 'baseball', moto: 'motogp', cyclisme: 'cycling', autre: 'sports' };
   const SPORT_NAME = { foot: 'Foot', f1: 'F1', basket: 'Basket', tennis: 'Tennis', rugby: 'Rugby', nfl: 'Football US', hockey: 'Hockey', baseball: 'Baseball', moto: 'Moto', cyclisme: 'Cyclisme', autre: 'Sport' };
   const isSportIt = it => typeof it.key === 'string' && it.key.startsWith('sport:');
-  const mineHere = () => collection.filter(it => (GAME === 'sport' ? isSportIt(it) : BYKEY.has(it.key)));
+  const mineHere = () => colVue().filter(it => (GAME === 'sport' ? isSportIt(it) : BYKEY.has(it.key)));
   const top = (xs) => { const m = new Map(); for (const x of xs) if (x) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
   function univ() {
     if (GAME !== 'sport') {
@@ -349,7 +349,7 @@
       if (u >= t20) over20 += q;
       if (u >= t100) over100 += q;
     }
-    const sealed = GAME === 'sport' ? 0 : sealedCol.reduce((s, it) => s + (it.qty || 1), 0);
+    const sealed = GAME === 'sport' ? 0 : scellesVus().reduce((s, it) => s + (it.qty || 1), 0);
     return { n, over20, over100, graded, sealed };
   }
   // Le préféré qui sert aux objets : un Pokémon, un univers Magic, un archétype, un personnage ; pour le sport, l'équipe la plus présente
