@@ -12,4 +12,10 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
+        with: # sans les images ni les pages : elles prenaient presque tout le temps du contrôle
+          sparse-checkout: |
+            /*.js
+            /app
+            outils/test_un_seul_redresseur.mjs
+          sparse-checkout-cone-mode: false
       - run: node outils/test_un_seul_redresseur.mjs

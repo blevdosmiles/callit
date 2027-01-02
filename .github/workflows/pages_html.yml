@@ -27,6 +27,23 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Les pages HTML n'ont pas d'erreur
-        run: python3 outils/verifier_html.py --max 200
+        # Les pages que la PR change, et elles seules : tout relire prend plusieurs minutes. Tout est relu quand une page est retirée ou
+        # renommée (un lien ailleurs peut casser), quand le contrôle, le plan du site ou le générateur change, à la main, et dans le doute.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          tout=oui
+          if [ -n "$PR" ]; then
+            # GitHub donne au plus 3 000 fichiers : au-delà de 1 000, on relit tout
+            if gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[]|[.status,.filename]|@tsv' > /tmp/fichiers; then
+              grep -P '\.html$' /tmp/fichiers | cut -f2 > /tmp/pages || true
+              if [ "$(wc -l < /tmp/fichiers)" -lt 1000 ] \
+                && ! grep -qP '^(removed|renamed)\t.*\.html$|\t(sitemap\.xml|sitemaps/.*|outils/(verifier_html|pages_seo)\.py|\.github/workflows/pages_html\.yml)$' /tmp/fichiers; then tout=non; fi
+            fi
+          fi
+          if [ $tout = oui ]; then python3 outils/verifier_html.py --max 200
+          elif [ -s /tmp/pages ]; then xargs -d '\n' python3 outils/verifier_html.py --max 200 < /tmp/pages
+          else echo "Aucune page changée"; fi
       - name: Le texte de confidentialité est pareil dans les 5 langues
         run: python3 outils/confidentialite.py --verifier
