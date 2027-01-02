@@ -34,7 +34,7 @@ const ECRANS = [], ecran = f => { ECRANS.unshift(f); };
 // compte, scanner…) : on va droit au but, avec Pokémon et les langues de départ, comme depuis le 30/11.
 // Les liens du Social, des lives, du quiz, d'un scellé et d'une analyse vont droit au but aussi (02/01/2027 : Bienvenue puis « Tes jeux ? » avant
 // la publication envoyée). Regardé avant les écrans des autres fichiers : sans S.face, ils laissaient la place à Bienvenue.
-const DIRECT = ['404', 'carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses', 'lives', 'quiz', 'scelle', 'partage', 'guide'];
+const DIRECT = ['404', 'carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses', 'lives', 'quiz', 'scelle', 'partage', 'guide', 'montre'];
 function toutDroit() {
   if (S.face || !DB) return;
   if (!ADR.hash && /[?&]ouvrir=centrage\b/.test(location.search)) location.replace('#/centrage'); // lien « Ouvrir dans le navigateur » de Facebook ou Instagram

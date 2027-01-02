@@ -40,6 +40,8 @@ on:
       - data/jeux/**
       - outils/donnees_appli.py
       - outils/test_donnees_appli.js
+      - classeur-qr.js
+      - outils/test_classeur_qr.js
       - outils/courbes_sets.py
       - outils/test_evolutions.js
       - controle-images.js
@@ -151,6 +153,9 @@ jobs:
       - name: L'appli refait exactement les cartes d'origine (data/appli/)
         if: ${{ !cancelled() }}
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js
+      - name: Le QR code d'un classeur se relit exactement
+        if: ${{ !cancelled() }}
+        run: node outils/test_classeur_qr.js
       - name: Le « % sur 30 jours » est celui de la courbe de la fiche
         if: ${{ !cancelled() }}
         run: python3 outils/courbes_sets.py && node outils/test_evolutions.js

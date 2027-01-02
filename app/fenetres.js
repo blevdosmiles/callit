@@ -22,6 +22,7 @@ const PICTOS_ACTIONS = {
   carte: '<rect x="5.5" y="2.5" width="13" height="19" rx="2"/><rect x="8.5" y="5.5" width="7" height="6.5" rx=".8"/><path d="M8.5 15.5h7M8.5 18h4"/>',
   crayon: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13.5 7.5l3 3"/>', drapeau: '<path d="M6 21V4c4-2.5 7 2 12 0v9c-5 2-8-2.5-12 0"/>',
   etoile: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>', cadeau: ICONS.cadeau,
+  qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14.5h3v3M20.5 14v3M14 20.5h3M20.5 20.5h.01"/>',
   palette: '<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.1-.5-1.4.3-2.7 1.9-2.7H18a3 3 0 0 0 3-3.2C21 7 17 3 12 3z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01" stroke-width="2.6"/>',
   bloquer: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', sortir: '<path d="M14 4H6v16h8M10.5 12H20M16.5 8l4 4-4 4"/>'
 };
