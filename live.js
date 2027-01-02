@@ -412,9 +412,8 @@
     const cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
     const cells = !Px || vend && !L.graded ? '' : L.graded
       ? Px.prixNotes(d, L.grader).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${String(p.n0) === L.grade ? ' vu' : ''}" data-lv="grade" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F('{0} ann.', p.n) : esc(tr('aucune'))}</span></button>`).join('')
-      : Px.prixEtats(c, l, d).map(p => `<button type="button" class="bl-lv-p${p.est ? ' est' : ''}${p.k === L.cond ? ' vu' : ''}" data-lv="cond" data-v="${p.k}"><i class="bl-cnd" style="${cond(p.k)}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? esc(tr('estimé')) : F('{0} ann.', p.n)}</span></button>`).join('');
-    const nb = d ? (L.graded ? Object.values((d.notes || {})[L.grader] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
-    const src = `<span class="bl-src-t">${d0 === 'attente' ? esc(tr('Annonces eBay…')) : nb ? F(nb > 1 ? '{0} annonces eBay' : '{0} annonce eBay', nb) : esc(tr('Pas d’annonce eBay : notre estimation'))}</span>`;
+      : Px.prixEtats(c, l, d).map(p => `<button type="button" class="bl-lv-p${p.est ? ' est' : ''}${p.k === L.cond ? ' vu' : ''}" data-lv="cond" data-v="${p.k}"><i class="bl-cnd" style="${cond(p.k)}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b>${p.est ? '' : `<span class="n">${F('{0} ann.', p.n)}</span>`}</button>`).join('');
+    const src = Px ? Px.srcEbay(d0, d, L.graded ? L.grader : '') : '';
     const langBtn = `<button type="button" class="bl-pill" data-lv="v10p" data-v="lang">${(Px && Px.FLAG[l]) || ''} ${nomLang(l)} ▾</button>`;
     const segB = (on, lv, t) => `<button type="button" class="${on ? 'on' : ''}" data-lv="${lv}" data-t="${esc(tr(t))}">${esc(tr(t))}</button>`;
     const seg = `<span class="bl-seg">${segB(!L.graded, 'raw', 'Non gradée')}${segB(L.graded, 'gradee', 'Gradée')}</span>`;
@@ -833,7 +832,7 @@
       relay = j && (j.acces || j.testeur) ? j : null;
       if (JSON.stringify(relay) !== was) draw();
       // Une page de centrage ou d'analyse ouverte avant cette réponse propose encore le compte gratuit : on la redessine
-      if (relayOn() !== dispo && /^#\/(scanner|centrage|ma-carte|analyse)\b/.test(location.hash) && typeof render === 'function') render();
+      if (relayOn() !== dispo && /^#\/(scanner|centrage|ma-carte|analyse)\b/.test(ADR.hash) && typeof render === 'function') render();
     } catch (e) {}
   }
   // Un appel « messages » : avec la clé de l'appareil (SDK officiel), ou par le relais
@@ -870,7 +869,7 @@
   const IA_ANALYSE = 'claude-sonnet-5-5'; let enAnalyse = 0;
   const iaModel = () => enAnalyse ? IA_ANALYSE : iaFree() ? 'claude-haiku-5-5' : ({ sonnet: 'claude-sonnet-5-5', opus: relayOn() ? 'claude-sonnet-5-5' : 'claude-opus-5-5' })[iaMod()] || 'claude-haiku-5-5';
   const iaEffort = () => 'medium'; // effort normal partout (choix du 26/11) : l'IA prend le temps de bien regarder
-  function iaFlagFromUrl() { const q = location.hash.split('?')[1] || ''; const v = new URLSearchParams(q).get('ia'); if (v === '1') ls(IA_FLAG, '1'); else if (v === '0') { ls(IA_FLAG, null); ls(IA_KEY, null); } }
+  function iaFlagFromUrl() { const q = ADR.hash.split('?')[1] || ''; const v = new URLSearchParams(q).get('ia'); if (v === '1') ls(IA_FLAG, '1'); else if (v === '0') { ls(IA_FLAG, null); ls(IA_KEY, null); } }
   // Clé IA enregistrée et écran du live connecté : « Lire la carte » devient le bouton principal (vert), un seul vert à l'écran
   // Libellé du bouton de pré-gradation : on guide recto puis verso
   function pgLabel() { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; return PF && PF.recto && !PF.verso ? 'Pré-gradation : l’arrière' : PF && PF.verso && !PF.recto ? 'Pré-gradation : l’avant' : 'Pré-gradation'; }
@@ -2757,7 +2756,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       if (el.ownerDocument !== document && window.CallItPartageScans && CallItPartageScans.clic(ev)) return; // fenêtre flottante : un autre document
       const b = ev.target.closest('[data-lv]'); if (!b || !el.contains(b)) return;
       const a = b.dataset.lv, v = b.dataset.v;
-      if (a === 'close') { if (pipWin) pipWin.close(); stopShare(); location.hash = '#/'; }
+      if (a === 'close') { if (pipWin) pipWin.close(); stopShare(); ADR.hash = '#/'; }
       else if (a === 'hp') { if (b.disabled) return; st.hp = +v; draw(); return; }
       else if (a === 'kind') {
         const va = () => { if (!root) return; L.kind = v; saveL(); st.q = ''; st.sid = null; st.sres = null; st.scan = null; st.key = null; mount(root.parentNode); };
@@ -2767,7 +2766,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       }
       else if (a === 'spick') { stopFollow(); st.sid = +v; st.sres = null; st.livePrice = ''; draw(); }
       else if (a === 'sclear') { stopFollow(); st.sid = null; st.sres = null; st.scan = null; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
-      else if (a === 'sfiche') { window.focus(); location.hash = '#/scelle/' + st.sid; }
+      else if (a === 'sfiche') { window.focus(); ADR.hash = '#/scelle/' + st.sid; }
       else if (a === 'pick' && st.lot) { const x = BYKEY.get(v); if (x) { const f = st.lot.fix; if (f != null && st.lot.items[f]) Object.assign(st.lot.items[f], { key: v, alts: [], touched: true }); else st.lot.items.push({ id: ++lotId, key: v, alts: [], lang: null, cond: L.cond || 'NM' }); st.lot.fix = null; st.q = ''; const qi = el.querySelector('#lvq'); if (qi) qi.value = ''; draw(); } }
       else if (a === 'pick') { const x = BYKEY.get(v); if (x) { if ((st.alts || []).includes(v) || st.results.some(r => (r.key || r) === v)) confirmer(v, 'touchee'); else st.part = false; pick(v); st.altOk = true; draw(); } }
       else if (a === 'altok') { confirmer(st.key, 'gardee'); st.altOk = true; st.altOpen = false; draw(); }
@@ -2787,7 +2786,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'fmore') { st.flim = (st.flim || 8) + 20; draw(); }
       else if (a === 'fpromo') { st.fpromo = !st.fpromo; st.fset = null; st.fyear = null; st.flim = 0; draw(); }
       else if (a === 'pgzoom') { st.pgBig = !st.pgBig; draw(); }
-      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') baseShare(photoEnFile(u)); else location.hash = '#/centrage'; }
+      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') baseShare(photoEnFile(u)); else ADR.hash = '#/centrage'; }
       else if (a === 'pgapply') { L.graded = true; L.grader = 'PSA'; L.grade = v; saveL(); draw(); }
       // Offres d'une carte du lot (demande du 30/11/2026) : fenêtre « Voir les offres » de la fiche, déjà réglée sur l'état et la langue de la carte
       else if (a === 'lotoffres' && st.lot) { const it = st.lot.items[+v]; if (it && it.key && typeof openCmSheet === 'function') openCmSheet(it.key, it.lang, { cond: it.cond, keep: true, doc: el.ownerDocument }); }
@@ -2818,7 +2817,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'helpok') { st.help = false; if (!L.helpSeen) { L.helpSeen = true; saveL(); } enDouceur('#lv-scan, #lv-body', draw); const q = root.querySelector('.lv-helpbtn'); if (q) q.focus(); }
       else if (a === 'wish') { const c = card(); if (c) { toggleWish(c.key); draw(); } }
       else if (a === 'add') { const c = card(); if (c) { if (pipWin) toast('Ajout depuis la fenêtre principale'); window.focus(); openItemSheet(c.key); } }
-      else if (a === 'fiche') { const c = card(); if (c) { if (pipWin) { window.focus(); location.hash = '#/carte/' + encodeURIComponent(c.key); } else location.hash = '#/carte/' + encodeURIComponent(c.key); } }
+      else if (a === 'fiche') { const c = card(); if (c) { if (pipWin) { window.focus(); ADR.hash = '#/carte/' + encodeURIComponent(c.key); } else ADR.hash = '#/carte/' + encodeURIComponent(c.key); } }
       else if (a === 'pip') openPip();
       else if (a === 'start') openPip().then(() => { if (!scr) share(); });
       else if (a === 'share') share();
@@ -2952,13 +2951,13 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     let recent = false; try { recent = Date.now() - (+localStorage.getItem('callit.liveAt') || 0) < 15 * 60 * 1000; } catch (e) {}
     if (!isLive() && !recent) return baseShare && baseShare(blob);
     const f = blob instanceof File ? blob : new File([blob], 'capture.jpg', { type: blob.type || 'image/jpeg' });
-    if (!isLive()) location.hash = '#/live';
+    if (!isLive()) ADR.hash = '#/live';
     let n = 0;
     (function go() { if (!root) { if (++n < 50) setTimeout(go, 100); return; } fileToImage(f).then(img => readImage(img, null)).catch(() => toast('Image illisible')); })();
   };
 
   /* ---------- Branchement dans l'appli ---------- */
-  const isLive = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'live');
+  const isLive = () => (ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'live');
   BESOINS.push(h => /^#\/live\b/.test(h) && sealedMode() && !SEALED && loadSealed()); // ouvert sur « Scellés » : tout arrive ensemble (app/scelles.js)
   // Lu par maj.js et app/indices.js : pas de rechargement automatique (nouvelle version du site) pendant un live
   window.callitBusy = () => !!(pipWin || scr || isLive());
@@ -2975,7 +2974,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     if (root && !pipWin) root = null;
     return () => { // une fois l'écran dessiné
       // Accès au mode Live : un bouton « Live » dans l'en-tête de l'accueil et de la recherche
-      const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+      const r = ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
       if (DB && S.face && (r === '' || r === 'recherche')) {
         // Sur l'accueil, le Mode Live est dans le menu (17/12/2026, test avec 6 profils)
         const bar = r === 'recherche' && app.querySelector('.top .row'); if (bar && !bar.querySelector('.lv-entry')) bar.insertAdjacentHTML('afterbegin', `<a class="chip lv-entry" href="#/live" title="Mode Live : la cote en une seconde pendant un live">${LIVE_ICON}Live</a>`);

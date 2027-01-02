@@ -15,13 +15,13 @@
   const R = () => window.CallItRedresse;
   let attente = false; // une photo partagée attend sa mesure pour ouvrir la fenêtre
 
-  const surCentrage = () => /^#\/centrage(\?|$)/.test(location.hash) || /^#\/analyse(\?|$)/.test(location.hash) || location.hash === '#/analysis';
+  const surCentrage = () => /^#\/centrage(\?|$)/.test(ADR.hash) || /^#\/analyse(\?|$)/.test(ADR.hash) || ADR.hash === '#/analysis';
 
   function recevoir(blob) {
     if (!blob) return;
     const file = blob instanceof File ? blob : new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });
     if (!R() || !R().chargerDroit) { ctrLoad(file); return; } // calage indisponible : l'écran du centrage habituel
-    if (location.hash.split('?')[0] !== '#/centrage') location.hash = '#/centrage';
+    if (ADR.hash.split('?')[0] !== '#/centrage') ADR.hash = '#/centrage';
     if (typeof ctrRepart === 'function') ctrRepart(); // une autre carte : pas le verso ni la carte d'avant
     CTR.key = ''; CTR.link = null;
     attente = false; // pas avant la fin du calage automatique : son affichage passe déjà par render()

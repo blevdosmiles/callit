@@ -81,7 +81,7 @@ const pose = async (o = {}) => {
   await page.evaluate(async o => {
     if ('offertes' in o) await CallItCredits.statut(true);
     CallItAttente.fermer(); document.querySelectorAll('dialog').forEach(d => d.remove()); document.querySelectorAll('.toast').forEach(d => d.remove()); localStorage.removeItem('callit.corr'); localStorage.removeItem('callit.iaLu'); if (o.memoire) localStorage.setItem('callit.iaLu', __iaLu);
-    if (location.hash !== '#/scanner') { location.hash = '#/scanner'; await new Promise(r => setTimeout(r, 60)); }
+    if (ADR.hash !== '#/scanner') { location.hash = '#/scanner'; await new Promise(r => setTimeout(r, 60)); }
     CallItScanner.neuf(o.sans ? undefined : __cle); const copie = x => JSON.parse(JSON.stringify(x)), L = () => __L.slice();
     CTR.side = 'recto'; CTR.img = __img.recto; CTR.L = L(); CTR.faces = o.verso ? { verso: { img: __img.verso, L: L() } } : {}; CTR.iaAll = {}; CTR.ia = null; CTR.vu = new Set([__img.recto, __img.verso]); CTR.okd = new Set([__img.recto, __img.verso]); CTR.scan = true;
     for (const f of o.lues || []) { const r = { img: __img[f], ...copie(__lues[f]) }; CTR.iaAll[__img[f]] = r; if (f === 'recto') CTR.ia = r; else CTR.faces.verso.ia = r; }
@@ -96,11 +96,11 @@ const bouton = () => page.evaluate(() => { const b = document.querySelector('.sc
 const lance = async (fois = 1) => {
   S.lectures = []; S.achats = [];
   await page.evaluate(async fois => { window.__mots = []; const t0 = toast; if (!window.__toast) { window.__toast = true; toast = (...a) => { __mots.push(String(a[0])); return t0(...a); }; } document.querySelector('[data-sc="relance"]').click(); while (--fois > 0) CallItScanner.lancer(); }, fois);
-  await page.waitForFunction(() => !CallItScanner.SC.busy && (__mots.length || (CallItAttente.ouvert() ? document.querySelector('.aa.fin') : location.hash !== '#/scanner' && !document.querySelector('.lum-spin'))), null, { timeout: 30000, polling: 60 }).catch(() => {});
+  await page.waitForFunction(() => !CallItScanner.SC.busy && (__mots.length || (CallItAttente.ouvert() ? document.querySelector('.aa.fin') : ADR.hash !== '#/scanner' && !document.querySelector('.lum-spin'))), null, { timeout: 30000, polling: 60 }).catch(() => {});
   await page.waitForTimeout(250);
   return page.evaluate(() => {
     CallItAttente.fermer(); const face = f => { const r = (CTR.iaAll || {})[__img[f]]; return r && r.j ? { psa: (r.j.psa || []).join('-'), types: (r.j.zones || []).map(z => z.critere).sort().join(), photos: ((r.j.zones_lues || {}).comptes || {}).photos || 1, L: !!r.L, lus: !!r.j.bords_lus } : null; };
-    return { recto: face('recto'), verso: face('verso'), page: location.hash.split('?')[0], mots: __mots.slice(), fait: ['recto', 'verso'].map(f => { const d = CallItLumiere.etat(f).fait; return d ? d.ids.split('-').length : 0; }) };
+    return { recto: face('recto'), verso: face('verso'), page: ADR.hash.split('?')[0], mots: __mots.slice(), fait: ['recto', 'verso'].map(f => { const d = CallItLumiere.etat(f).fait; return d ? d.ids.split('-').length : 0; }) };
   });
 };
 const sortes = () => S.lectures.map(l => l.sorte).sort().join(), bonAgent = () => S.lectures.every(l => l.ticket && l.modele === 'claude-sonnet-5-5' && !l.refus), achat = () => S.achats.map(a => `${a.offerte ? 'offerte' : a.cout} ${a.mode} ${a.photos}/${a.faces}`).join();
@@ -116,7 +116,7 @@ t('première analyse, avant et arrière : 2 questions par face, offerte par le j
 await cas('la même photo relancée : le même résultat, sa page s\'ouvre, rien de relu ni de payé', async () => {
   await pose({ verso: true, memoire: true }); S.rep = { bords: NET30({ 12: 'marque 9' }), zones: COIN };
   await page.evaluate(() => { CallItScanner.lancer(); }); await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some(x => /déjà analysée/.test(x.textContent)) || document.querySelector('.aa.fin'), null, { timeout: 30000 }); await page.waitForTimeout(600);
-  const r = await page.evaluate(() => ({ psa: [__img.recto, __img.verso].map(i => { const r = (CTR.iaAll || {})[i]; return r && r.j ? r.j.psa.join('-') : ''; }).join(), page: location.hash.split('?')[0], attente: CallItAttente.ouvert() }));
+  const r = await page.evaluate(() => ({ psa: [__img.recto, __img.verso].map(i => { const r = (CTR.iaAll || {})[i]; return r && r.j ? r.j.psa.join('-') : ''; }).join(), page: ADR.hash.split('?')[0], attente: CallItAttente.ouvert() }));
   return [r.psa === '5-6,5-6' && r.page === '#/centrage' && !r.attente && !S.lectures.length && !S.achats.length, { r, l: S.lectures, a: S.achats }];
 });
 

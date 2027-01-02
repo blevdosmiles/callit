@@ -81,7 +81,7 @@
       e.preventDefault(); const t = ta.value.trim(), im = shot; if (envoi || !(t || im)) return;
       const m = { texte: t, capture: im || null, cree: new Date().toISOString() };
       envoi = true; rate = false; l = (l || []).concat(m); ta.value = ''; brouillon = ''; shot = ''; grandit(ta); apercu(); dessine(); // affiché tout de suite
-      const commun = { page: location.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) };
+      const commun = { page: ADR.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) };
       try {
         try { await rpc('aide_ecrire', { p_cle: cle(true), p_texte: t, p_capture: im || null, p_page: commun.page, p_langue: commun.langue, p_appareil: commun.appareil }); prevenir(); }
         catch (er) {
@@ -116,7 +116,7 @@
 
   /* ---------- Côté équipe : #/messages (en français, comme #/stats) ---------- */
   const BX = { l: null, id: null, conv: null, qui: null, err: '', charge: false };
-  const ici = () => /^#\/messages\b/.test(location.hash);
+  const ici = () => /^#\/messages\b/.test(ADR.hash);
   const refus = e => e && e.code === '42501' ? 'Cette page est réservée.' : pasInstalle(e) ? 'Pas encore installée : lance outils/supabase/nous-ecrire.sql dans Supabase.' : 'Chargement impossible. Réessaie plus tard.';
   const redessine = () => { // le texte en cours de frappe reste
     const a = document.querySelector('#app .ne-saisie textarea'), v = a ? a.value : '', foc = a && document.activeElement === a;
@@ -161,7 +161,7 @@
     if (!BX.l.length) return mot('Aucun message pour le moment.');
     return `${tete('Messages')}<div class="pad"><div class="so-blk so-cv-l">${BX.l.map(x => `<a class="so-cv${x.n ? ' nv' : ''}" href="#/messages/${+x.id}">${visage(x, 'g')}<span class="grow so-cv-t" data-noi18n><b>${esc(nomDe(x))}</b><span>${x.nous ? 'Toi : ' : ''}${esc(x.texte || 'Capture d’écran')}</span></span><span class="ne-cote"><span class="so-cv-h" data-noi18n>${esc(quandBoite(x.cree))}</span>${x.n ? `<span class="ne-n">${+x.n}</span>` : ''}</span></a>`).join('')}</div></div>`;
   }
-  const relire = () => { if (!ici() || !me || !sb) return; charger(+location.hash.split('/')[2] || 0); };
+  const relire = () => { if (!ici() || !me || !sb) return; charger(+ADR.hash.split('/')[2] || 0); };
   window.addEventListener('hashchange', () => { BX.err = ''; relire(); });
   setInterval(() => { if (document.visibilityState === 'visible') relire(); }, 20000);
   document.addEventListener('submit', async e => {
@@ -176,11 +176,11 @@
     d.innerHTML = '<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Effacer cette conversation ?</b><div class="small">Elle disparaît aussi pour la personne qui a écrit.</div><div class="btns"><button class="btn" value="">Annuler</button><button class="btn primary" value="ok">Effacer</button></div></form>';
     document.body.appendChild(d); d.showModal();
     d.addEventListener('close', async () => { d.remove(); if (d.returnValue !== 'ok') return;
-      try { await rpc('aide_effacer', { p_fil: +b.dataset.id }); BX.id = null; BX.l = null; location.hash = '#/messages'; } catch (er) { toast('Pas effacé. Réessaie dans un moment.'); } });
+      try { await rpc('aide_effacer', { p_fil: +b.dataset.id }); BX.id = null; BX.l = null; ADR.hash = '#/messages'; } catch (er) { toast('Pas effacé. Réessaie dans un moment.'); } });
   });
   // Un message écrit par un formulaire de l'appli (« Ajoute ta boutique », voyage.js) : il rejoint la même conversation. Il faut un compte.
   async function envoyer(texte) {
-    const commun = { page: location.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) };
+    const commun = { page: ADR.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) };
     try { await rpc('aide_ecrire', { p_cle: cle(true), p_texte: texte, p_capture: null, p_page: commun.page, p_langue: commun.langue, p_appareil: commun.appareil }); prevenir(); }
     catch (er) { if (!pasInstalle(er)) throw er; const c = await supa(), { error } = await c.from('retours').insert({ kind: 'idee', texte, capture: null, ...commun }); if (error) throw error; }
   }

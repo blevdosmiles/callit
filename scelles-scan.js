@@ -10,7 +10,7 @@
   'use strict';
   if (typeof render !== 'function' || typeof loadSealed !== 'function') return;
 
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const ici = () => route() === 'scanner-scelle';
   const V = { vue: 'cam', stream: null, err: '', occupe: false, res: null, photo: '', choix: 0, lang: '' };
   let root = null, CAT = null, catCharge = null, codes = null;
@@ -321,7 +321,7 @@
   ecran(function () {
     if (DB && S.face && ici()) {
       document.title = tr('Scanner un scellé') + ' · CallIt!';
-      if (!PKM) { location.hash = '#/'; return true; } // le catalogue des scellés est celui de Pokémon
+      if (!PKM) { ADR.hash = '#/'; return true; } // le catalogue des scellés est celui de Pokémon
       if (root && app.contains(root)) { dessiner(); return true; }
       V.vue = 'cam'; V.res = null; V.err = '';
       monter();

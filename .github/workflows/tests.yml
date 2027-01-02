@@ -25,6 +25,8 @@ on:
       - app.js
       - app/**
       - index.html
+      - adresses.js
+      - outils/test_adresses.mjs
       - outils/test_synchro.mjs
       - outils/recoller.mjs
       - data/cards.json
@@ -105,6 +107,7 @@ jobs:
             /app
             /app.js
             /index.html
+            /*.js
             .github/workflows
             outils
             data/prix.json
@@ -130,6 +133,9 @@ jobs:
       - name: Une fusion est toujours mise en ligne, une seule fois
         if: ${{ !cancelled() }}
         run: node outils/test_mise_en_ligne.mjs
+      - name: Adresses des écrans en anglais, anciens liens acceptés
+        if: ${{ !cancelled() }}
+        run: node outils/test_adresses.mjs
       - name: Classeurs, ventes, enchères et collection d'un appareil à l'autre
         if: ${{ !cancelled() }}
         run: node outils/test_synchro.mjs

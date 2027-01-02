@@ -7,7 +7,7 @@
 let statsAdmin = false, STATS = null, STATS_ACT = null, statsLoading = false, statsErr = '';
 async function checkStatsAdmin() {
   try { const { data, error } = await sb.rpc('stats_suis_je_admin'); statsAdmin = !error && data === true; } catch (e) { statsAdmin = false; }
-  if (statsAdmin && /^#\/(reglages|stats)/.test(location.hash)) render();
+  if (statsAdmin && /^#\/(reglages|stats)/.test(ADR.hash)) render();
 }
 async function loadStats() {
   if (statsLoading) return; statsLoading = true; statsErr = '';

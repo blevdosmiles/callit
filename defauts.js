@@ -783,7 +783,7 @@
   /* #/defauts?lien=zu42g : les défauts d'une analyse partagée, avec les photos du lien. « Envoyer mon avis » rapporte les réponses à la
      page du lien (lien-avis.js, retourDefauts), qui les envoie ; la flèche y revient sans rien envoyer. */
   const M = 4; let lienLu = '';
-  addEventListener('hashchange', () => { if (!/^#\/defauts/.test(location.hash)) lienLu = ''; }); // quitté : le même défaut se rouvre
+  addEventListener('hashchange', () => { if (!/^#\/defauts/.test(ADR.hash)) lienLu = ''; }); // quitté : le même défaut se rouvre
   // Places en % de la carte → en % de la photo du lien, qui montre m % autour ; et les traits qui vont avec
   const surPhoto = m => { const pp = v => (v + m) / (100 + 2 * m) * 100; return { pp, L: [pp(0), pp(6), pp(94), pp(100), pp(0), pp(5), pp(95), pp(100)] }; };
   /* Les défauts pointés par les visiteurs (01/01/2027 : « cliquer sur le défaut ne zoome pas assez dessus ») : ce même écran, un
@@ -803,13 +803,13 @@
     const page = lienPage(code), rate = () => { toast(F('Lecture impossible. Vérifie ta connexion.')); setTimeout(() => lienRetour(page, true), 1800); };
     if (q.get('vis')) { // un défaut pointé par un visiteur, touché sur la page du lien ; la sortie y revient au même endroit
       const r = await fetch(`${SHARE_API}/api/analyse/${code}/avis`).then(x => x.ok ? x.json() : null).catch(() => null), vient = document.referrer.startsWith(location.origin + '/' + code) && history.length > 1;
-      if (!r || !await avis({ code, marge: r.marge, defauts: r.defauts, id: q.get('vis'), pret: () => location.hash.indexOf('#/defauts') === 0, sortie: () => { if (vient) history.back(); else lienRetour(page); } })) { if (location.hash.indexOf('#/defauts') === 0) rate(); }
+      if (!r || !await avis({ code, marge: r.marge, defauts: r.defauts, id: q.get('vis'), pret: () => ADR.hash.indexOf('#/defauts') === 0, sortie: () => { if (vient) history.back(); else lienRetour(page); } })) { if (ADR.hash.indexOf('#/defauts') === 0) rate(); }
       return;
     }
     const r = await fetch(`${SHARE_API}/api/analyse/${code}/defauts`).then(x => x.ok ? x.json() : null).catch(() => null);
     if (!r || !Array.isArray(r.defs)) { rate(); return; }
     const ph = {}; await Promise.all(['recto', 'verso'].map(async f => { if ((r.faces || []).includes(f)) ph[f] = await lienPhoto(code, f); }));
-    if (location.hash.indexOf('#/defauts') !== 0) return; // parti ailleurs entre-temps
+    if (ADR.hash.indexOf('#/defauts') !== 0) return; // parti ailleurs entre-temps
     const vues = ['recto', 'verso'].filter(f => ph[f]); if (!vues.length) { rate(); return; }
     const m = r.marge ? M : 0, { pp, L } = surPhoto(m), pc = v => v * (100 + 2 * m) / 100 - m;
     ctrRepart(); CTR.key = ''; CTR.side = vues[0]; CTR.img = ph[vues[0]]; CTR.L = L; CTR.faces = vues[1] ? { [vues[1]]: { img: ph[vues[1]], L } } : {}; CTR.iaAll = {};
@@ -829,7 +829,7 @@
     if (!ouvrir(it ? it.f : vues[0], it ? it.n : null, { pres: !!it, ajout: !lecture && q.get('ajout') === '1' })) { VIS = null; lienRetour(page, true); }
   }
   const kDe = (x, y) => { const a = Math.min(x, 100 - x) < 10, b = Math.min(y, 100 - y) < 8; return a && b ? 'coins' : a || b ? 'bords' : 'surface'; };
-  const vueLien = q => { if (lienLu !== location.hash) { lienLu = location.hash; lienOuvre(q); } return `<div class="top top-start"><h1 class="title">${F('Défauts')}</h1></div><div class="pad small">${F('Chargement…')}</div>`; };
+  const vueLien = q => { if (lienLu !== ADR.hash) { lienLu = ADR.hash; lienOuvre(q); } return `<div class="top top-start"><h1 class="title">${F('Défauts')}</h1></div><div class="pad small">${F('Chargement…')}</div>`; };
 
   window.CallItDefauts = { vueLien, avis, surPhoto, corrige, suivre, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _garder: garder, _lire: lire };
 })();

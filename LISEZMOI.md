@@ -6,7 +6,10 @@ Aucune installation : ce sont des fichiers statiques, hébergés sur Cloudflare 
 ## Ce qu'il y a dedans
 - `index.html`, `styles.css`, les `*.js` et `*.css` de la racine : l'appli (voir « Plan du code »).
 - `sw.js`, `manifest.webmanifest`, `icons/` : installation sur le téléphone et mode hors connexion.
-- `demarrage.js` : premier script de la page ; lance tout de suite le téléchargement des cartes, met le thème et remet
+- `adresses.js` : adresses des écrans. On voit et on partage l'anglais (`#/binders`), le code garde ses noms français (`#/classeurs`) et lit
+  l'adresse par `ADR.hash`, jamais par `location.hash`. Les anciennes adresses marchent toujours. Nouvel écran : ajouter son mot dans ce
+  fichier. Contrôle : `node outils/test_adresses.mjs`.
+- `demarrage.js` : premier script de la page, juste après ; lance tout de suite le téléchargement des cartes, met le thème et remet
   l'accueil de la dernière visite le temps que les cartes soient prêtes (voir « Ouverture rapide »).
 - `polices/` : la police de l'appli, Fraunces (Geist n'y reste que pour les mails déjà envoyés ; licence SIL OFL), servies par le site lui-même (`outils/polices.py`).
 - `data/cards.json` : environ 50 000 cartes (TCGdex + guide de prix public Cardmarket). Ses prix datent du jour où la base a été faite.

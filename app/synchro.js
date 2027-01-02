@@ -62,7 +62,7 @@ function clEcrire(g, liste, brut) {
 }
 // La salle 3D garde sa copie en mémoire et la réécrit : on ne touche pas aux classeurs tant qu'elle est ouverte. En la quittant, un classeur
 // qui y était à l'ouverture et n'y est plus a été supprimé là-bas.
-const syDansSalle = () => !NATIF && (/^#\/salle(\?|$)/.test(location.hash) || !!load('salleAvant', null)); // appli du téléphone : la salle vient du site et range les siens ailleurs
+const syDansSalle = () => !NATIF && (/^#\/salle(\?|$)/.test(ADR.hash) || !!load('salleAvant', null)); // appli du téléphone : la salle vient du site et range les siens ailleurs
 const salleOuverte = g => { salleFermee(); save('salleAvant', { g, ids: clLire(g).map(x => x.id) }); };
 function salleFermee() {
   const a = load('salleAvant', null); if (!a) return;
@@ -327,14 +327,14 @@ async function syncNow(full, discret) {
     if (!ids) syPlein = Date.now(); lastSync = maj; save('lastSync', lastSync);
   } catch (e) { if (!discret) toast('Synchronisation impossible pour le moment'); }
   finally { syncing = false; }
-  if (change || /^#\/reglages/.test(location.hash)) render();
+  if (change || /^#\/reglages/.test(ADR.hash)) render();
   if (syEncore) { const f = syEncore > 1; syEncore = 0; syncNow(f, discret); }
 }
 function synchroBientot() { if (me) { clearTimeout(syncT); syncT = setTimeout(() => syncNow(false), 1500); } }
 synchroSuit.cles = new Set(['sold', 'encheres', 'settings', ...Object.keys(SY_DOCS)]); // save() (app/reglages.js) prévient quand une de ces clés change
 // CallIt! resté ouvert sur l'ordinateur : en y revenant, on reprend ce que le téléphone a changé
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me && Date.now() - syPlein > 10 * 6e4) syncNow(true, true); });
-if (load('salleAvant', null) && !/^#\/salle(\?|$)/.test(location.hash)) setTimeout(salleFermee, 0); // appli fermée dans la salle
+if (load('salleAvant', null) && !/^#\/salle(\?|$)/.test(ADR.hash)) setTimeout(salleFermee, 0); // appli fermée dans la salle
 
 /* ---------- Le fichier de « Sauvegarder » ---------- */
 const sauvegardeSuivie = () => [...syIci(true)].map(([id, x]) => [id, x.d]);

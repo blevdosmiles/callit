@@ -30,7 +30,7 @@ const SYNCHRO = lire('app/synchro.js').replace('catch (e) { if (!discret)', 'cat
 const NETTOYER = bout(REG, 'const SAFE_ID', 'const LANGS');
 function appareil(srv, uid = 'u1', garde = {}) {
   const ls = new Map(Object.entries(garde)), dits = [];
-  const ctx = { Date: FDate, console, JSON, Math, setTimeout: () => 0, clearTimeout: () => {}, dispatchEvent: () => {}, Event: class {}, location: { hash: '#/' }, document: { addEventListener() {}, hidden: false },
+  const ctx = { Date: FDate, console, JSON, Math, setTimeout: () => 0, clearTimeout: () => {}, dispatchEvent: () => {}, Event: class {}, ADR: { hash: '#/' }, document: { addEventListener() {}, hidden: false },
     localStorage: { getItem: k => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => { if (ctx.plein && String(v).length > ctx.plein) throw new Error('quota'); ls.set(k, String(v)); }, removeItem: k => ls.delete(k) },
     toast: x => dits.push(x), sb: { from: k => srv.from(ctx.uid)(k) }, uid };
   ctx.window = ctx; vm.createContext(ctx);
@@ -80,10 +80,10 @@ const noms = a => a.classeurs().map(x => x.nom).sort().join();
 }
 { // Salle 3D ouverte : elle réécrit sa copie
   const [a, b] = deux(); a.classeur('m1', 'Un'); a.classeur('m2', 'Deux'); await a.sync(); await b.sync();
-  a.ctx.location.hash = '#/salle'; a.faire("salleOuverte('pkm')"); b.classeur('m3', 'Trois'); await b.sync(false); await a.sync();
+  a.ctx.ADR.hash = '#/salle'; a.faire("salleOuverte('pkm')"); b.classeur('m3', 'Trois'); await b.sync(false); await a.sync();
   t('salle ouverte : ses classeurs ne bougent pas', noms(a) === 'Deux,Un', noms(a));
   a.ls.set('callit-salle-3d-appli', JSON.stringify({ mesClasseurs: a.classeurs().filter(x => x.id !== 'm1'), mur: 'vert' })); passe();
-  a.ctx.location.hash = '#/'; a.faire('salleFermee()'); await a.sync(false); await b.sync();
+  a.ctx.ADR.hash = '#/'; a.faire('salleFermee()'); await a.sync(false); await b.sync();
   t('en sortant : le supprimé part partout, celui de l’autre appareil arrive', noms(a) === 'Deux,Trois' && noms(b) === 'Deux,Trois', [noms(a), noms(b)]);
   t('la décoration de la salle n’est pas touchée', JSON.parse(a.ls.get('callit-salle-3d-appli')).mur === 'vert');
 }

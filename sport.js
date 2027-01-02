@@ -360,7 +360,7 @@
     for (const side of ['r', 'v']) if (dr[side] && dr[side].url) URL.revokeObjectURL(dr[side].url);
     PH.draft = { for: null, id: null, r: null, v: null }; st.sugg = null;
     toast(F(old ? 'Modifié' : 'Ajoutée à ta collection'));
-    location.hash = '#/sport/carte/' + encodeURIComponent(id);
+    ADR.hash = '#/sport/carte/' + encodeURIComponent(id);
     if (old) render();
   }
   async function takePhoto(side, file) {
@@ -443,7 +443,7 @@
       EBPH.set(c.id, a);
     }
     const box = document.getElementById('spbimg'), cap = document.getElementById('spebph');
-    if (!a || !box || !cap || location.hash !== '#/sport/base/' + encodeURIComponent(c.id)) return;
+    if (!a || !box || !cap || ADR.hash !== '#/sport/base/' + encodeURIComponent(c.id)) return;
     box.insertAdjacentHTML('afterbegin', `<img src="${esc(a.image)}" alt="${esc(c.nom)}" referrerpolicy="no-referrer">`);
     const ph = box.querySelector('.ph'); if (ph) ph.remove();
     cap.innerHTML = `<a href="${esc(a.url)}" target="_blank" rel="sponsored noopener">${F('Photo d’une annonce eBay')}</a> · ${F('lien partenaire')}`;
@@ -565,7 +565,7 @@
     if (faces.r) { CTR.img = faces.r.img; CTR.L = faces.r.L; CTR.asp = faces.r.asp; CTR.sel = 0; if (faces.v) CTR.faces.verso = { img: faces.v.img, L: faces.v.L, sel: 0 }; }
     else if (faces.v) { CTR.side = 'verso'; CTR.img = faces.v.img; CTR.L = faces.v.L; CTR.asp = faces.v.asp; CTR.sel = 0; }
     else { CTR.img = null; CTR.L = null; }
-    location.hash = '#/centrage';
+    ADR.hash = '#/centrage';
   }
   // Pour app/ : la carte de sport choisie pour le centrage et « À grader ? »
   function agInfo(key) {
@@ -606,7 +606,7 @@
     else if (a === 'ctr') startCentrage(b.dataset.v);
     else if (a === 'ocr') readPhoto();
     else if (a === 'find') findCards();
-    else if (a === 'addbase') { const c = SEEN.get(b.dataset.v); if (c) { st.prefill = c; st.find = null; location.hash = '#/sport/ajout'; } }
+    else if (a === 'addbase') { const c = SEEN.get(b.dataset.v); if (c) { st.prefill = c; st.find = null; ADR.hash = '#/sport/ajout'; } }
     else if (a === 'pick') pickCard(st.find && st.find.list && st.find.list[+b.dataset.v]);
     else if (a === 'fill' || a === 'fillall') {
       const f = document.querySelector('form[data-sp-form="card"]'); if (!f) return;
@@ -618,7 +618,7 @@
       const it = byId(b.dataset.v); if (!it) return;
       ask(F('Retirer cette carte de ta collection ?'), F('Retirer'), () => {
         collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); saveCol(); phDel([it.id + ':r', it.id + ':v']).catch(() => {});
-        toast(F('Retirée de ta collection')); location.hash = '#/collection';
+        toast(F('Retirée de ta collection')); ADR.hash = '#/collection';
       });
     }
     else if (a === 'zoom') { const u = b.getAttribute('src'); if (u) window.open(u, '_blank'); }
@@ -650,7 +650,7 @@
       if (v == null || Number.isNaN(v) || v <= 0) { toast(F('Ta valeur doit être un nombre, par exemple 40.')); return; }
       it.val = v; if (!it.cur) it.cur = userCur(); st.editVal = false; saveCol(); toast(F('Valeur enregistrée')); render();
     }
-    else if (f.dataset.spForm === 'base') { const q = (f.elements.q || document.getElementById('spq') || {}).value || ''; if (route().parts[0] !== 'recherche') { st.q = q; location.hash = '#/recherche'; setTimeout(() => baseSearch(q), 0); } else baseSearch(q); }
+    else if (f.dataset.spForm === 'base') { const q = (f.elements.q || document.getElementById('spq') || {}).value || ''; if (route().parts[0] !== 'recherche') { st.q = q; ADR.hash = '#/recherche'; setTimeout(() => baseSearch(q), 0); } else baseSearch(q); }
     else if (f.dataset.spForm === 'ebay') { const q = String(f.elements.q.value || '').trim(); if (!q) return; window.open(ebayLink(q, f.elements.sold.checked).url, '_blank', 'noopener'); }
   });
 
