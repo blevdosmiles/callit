@@ -131,7 +131,8 @@
       const g = Math.sign(v ? b[0] - a[0] : b[1] - a[1]) * 6, l = v ? [[a[0] - g, a[1]], [+b[0] + g, b[1]]] : [[a[0], a[1] - g], [b[0], +b[1] + g]]; // le tiret passe un peu les deux traits, comme sur une règle : un rond donnait envie de le déplacer
       return `<path class="e" d="M${l[0].join(' ')}L${l[1].join(' ')}"/><text x="${v ? x : x + 8}" y="${v ? y - 8 : y + 5}"${v ? ' text-anchor="middle"' : ''}>${nb(e)}</text>`; }).join('');
     if (!w) return; const c = svg(w, 'vc-tr'); c.setAttribute('viewBox', '0 0 100 100'); c.setAttribute('preserveAspectRatio', 'none');
-    c.innerHTML = CTR.L.map((_, i) => `<path class="${cl(i)}" d="${ch(PTS(i, 20).map(q => q.map(x => x.toFixed(3)).join(' ')))}"/>`).join('');
+    c.innerHTML = CTR.L.map((_, i) => `<path class="${cl(i)}" d="${ch(PTS(i, 20).map(q => q.map(x => x.toFixed(3)).join(' ')))}"/>`).join('') + // les cinq endroits mesurés de chaque côté : un tiret du bord au cadre, comme les graduations d'une règle
+      [[0, 1], [3, 2], [4, 5], [7, 6]].map(([b, q]) => T.map((_, k) => `<path class="pt" d="M${[repere(b, k), repere(q, k)].map(x => x.map(z => z.toFixed(3)).join(' ')).join('L')}"/>`).join('')).join('');
   }
 
   /* Chaque photo est regardée une fois, traits posés, et les traits suivent le bord qu'elle montre, courbé ou non (« la courbure, elle est naturellement calculée »,
