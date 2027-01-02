@@ -1,5 +1,7 @@
 /* CallIt! · Vendre sur eBay */
 .vd-copy { border: 1px solid var(--field-line); background: var(--field); border-radius: var(--r-s); padding: 10px 12px; font-size: var(--t-m); overflow-wrap: anywhere; user-select: all; }
+.vd-h { margin: 0 0 8px; } /* « Quelle carte ? » (02/01/2027) */
+#vd-choix > :first-child { margin-top: 12px; }
 .vd-shots { gap: 10px; flex-wrap: wrap; }
 .vd-shot { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; }
 .vd-shot img { width: 110px; border-radius: 8px; display: block; }

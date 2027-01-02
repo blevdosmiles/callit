@@ -16,6 +16,7 @@
 .vr-pts li { display: flex; gap: 8px; align-items: center; }
 .vr-pts svg { color: var(--gain); flex: none; }
 .vr-acts { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 6px; }
+.vr-acts:empty { display: none; }
 .vr-acts .btn { flex: none; }
 @media (min-width: 900px) { .vr { display: grid; grid-template-columns: 300px 1fr; max-width: 760px; } .vr-art { height: auto; min-height: 220px; } .vr-tx { justify-content: center; padding: 24px 28px; } }
 @media (prefers-reduced-motion: reduce) { .vr-c { animation: none; } }
