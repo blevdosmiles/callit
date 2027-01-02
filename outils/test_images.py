@@ -447,5 +447,31 @@ if os.path.exists(os.path.join(racine, 'data', 'cards.json')):
     verifie('rééditions : %d cartes sur %d reliées à leur carte d’origine' % (len(liens_r), attendues), len(liens_r) == attendues)
     verifie('rééditions : une carte qui a sa propre image garde la sienne', V.liens_reeditions(base, [True] * len(base['cards'])) == {})
 
+# ---------- Panne à la source (02/01/2027) : rien ne doit être enregistré ----------
+def refuse(f, *x):
+    try:
+        f(*x)
+    except SystemExit:
+        return True
+    return False
+
+
+PB = {'generated': 'x', 'imageBase': 'https://a/{lang}/{serie}/{set}/{num}/high.webp', 'sets': [{'id': 's', 'serie': 'z', 'reg': 'en'}],
+      'cards': [{'s': 0, 'num': str(i), 'n': {}} for i in range(300)]}
+ecrit = lambda m: ''.join(V.D36[x // 36] + V.D36[x % 36] for x in m)
+PA = {'cards': 'x', 'mask': ecrit([3] * 300), 'ptcg': {}, 'cc': {}, 'alt': {}, 'url': {}}
+V.print = lambda *x, **k: None
+vraie_exists = V.exists
+V.exists = lambda u: False
+verifie('panne : des images connues toutes en 404 arrêtent le contrôle avant le relevé', refuse(V.sonde_tcgdex, PB, PA))
+V.exists = lambda u: True
+verifie('source en marche : le contrôle continue', not refuse(V.sonde_tcgdex, PB, PA))
+V.exists = vraie_exists
+verifie('panne pendant le relevé : refusé', refuse(V.garde_tcgdex, [3] * 200 + [0] * 100, PA))
+verifie('quelques images retirées : accepté', not refuse(V.garde_tcgdex, [3] * 295 + [1] * 5, PA))
+verifie('premier relevé, sans fichier : accepté', not refuse(V.garde_tcgdex, [0] * 300, {}) and not refuse(V.garde_cartes, dict(PA), {}))
+verifie('trop de cartes sans plus aucune image : refusé', refuse(V.garde_cartes, dict(PA, mask=ecrit([3] * 290 + [0] * 10)), PA))
+verifie('image reprise par une autre source : accepté', not refuse(V.garde_cartes, dict(PA, mask=ecrit([3] * 290 + [0] * 10), cc={str(i): 'a' for i in range(290, 300)}), PA))
+
 print('%d OK, %d échec%s' % (ok, bad, '' if bad < 2 else 's'))
 sys.exit(1 if bad else 0)

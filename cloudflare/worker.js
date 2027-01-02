@@ -86,7 +86,11 @@ async function copieImage(url, ctx) {
   let r = await cache.match(cle);
   if (r && !TYPES_IMAGES.has(typeDe(r))) r = null; // copie gardée avant le contrôle du type (06/12/2026)
   if (!r) {
-    const o = await lireImage(u, { cf: { cacheEverything: true, cacheTtl: 2592000 }, headers: { 'user-agent': 'CallIt/1.0 (+https://callitcards.com)', accept: 'image/*' } });
+    const headers = { 'user-agent': 'CallIt/1.0 (+https://callitcards.com)', accept: 'image/*' };
+    // Seule une vraie image est gardée 30 jours ; un refus, une minute (panne de TCGdex du 02/01/2027 : un 404 gardé 30 jours aurait
+    // laissé l'image absente longtemps après). En cas de refus, une seconde demande sans copie passe outre un 404 gardé avant ce jour.
+    const o = await lireImage(u, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 2592000, '300-599': 60 } }, headers })
+      || await lireImage(u, { cache: 'no-store', headers });
     if (!o) return new Response('Image introuvable', { status: 404 });
     r = new Response(o.body, { headers: { 'content-type': typeDe(o), 'cache-control': 'public, max-age=2592000', 'access-control-allow-origin': '*' } });
     ctx.waitUntil(cache.put(cle, r.clone()));

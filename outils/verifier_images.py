@@ -27,7 +27,7 @@ Usage :
   python3 outils/verifier_images.py --bilan                 n'écrit rien : ce que les sources annoncent pour les cartes sans image
 catalogue = catalogue-cardmarket.json.gz (release « catalogue ») ; sans lui, les liens « alt » du fichier sont gardés.
 """
-import collections, gzip, json, os, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
+import collections, gzip, json, os, random, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 import concurrent.futures as cf
 
 UA = {'User-Agent': 'CallIt-images-check'}
@@ -108,6 +108,51 @@ def lire_masque(texte, n):
     if len(texte) != 2 * n:
         sys.exit('ERREUR : le relevé de %s ne va pas avec data/cards.json. Lancer le contrôle complet.' % FICHIER)
     return [D36.index(texte[2 * i]) * 36 + D36.index(texte[2 * i + 1]) for i in range(n)]
+
+
+# ---------- Panne à la source ----------
+# Le 02/01/2027, assets.tcgdex.net répondait 404 à toutes les adresses : lu comme « pas d'image », ce relevé aurait retiré
+# leur image à environ 30 000 cartes, et l'index du scan (outils/empreintes.mjs) aurait suivi. Une baisse brutale est une
+# panne, pas un vrai retrait : le relevé s'arrête et le fichier précédent reste.
+GARDE_MIN = .95     # part des images TCGdex du relevé précédent qu'il faut retrouver
+PERTE_MAX = .01     # part des cartes qui peuvent perdre leur dernière image d'un relevé à l'autre
+ESSAI = 200         # images déjà connues, redemandées avant de tout relever
+
+
+def sonde_tcgdex(d, ancien):
+    """Avant le relevé complet : des images déjà connues, prises au hasard, répondent-elles encore ? Sinon, on s'arrête."""
+    if ancien.get('cards') != d['generated']:
+        return  # base refaite : les rangs ne correspondent plus, garde_tcgdex compare les totaux à la fin
+    mask = lire_masque(ancien['mask'], len(d['cards']))
+    connues = [(i, l) for i, c in enumerate(d['cards']) for b, l in enumerate(BASE[d['sets'][c['s']]['reg']]) if mask[i] & (1 << b)]
+    connues = random.sample(connues, min(ESSAI, len(connues)))
+    with cf.ThreadPoolExecutor(16) as ex:
+        ok = sum(ex.map(lambda j: exists(tcg(d, d['cards'][j[0]], j[1])), connues))
+    print('images TCGdex déjà connues, redemandées : %d sur %d répondent' % (ok, len(connues)))
+    if ok < .9 * len(connues):
+        sys.exit('ERREUR : TCGdex semble en panne. Rien enregistré, les images du relevé précédent restent.')
+
+
+def garde_tcgdex(mask, ancien):
+    """Refuse un relevé TCGdex qui a perdu trop d'images d'un coup (panne arrivée pendant le relevé)."""
+    avant = ancien.get('mask') or ''
+    avant = sum(bin(m).count('1') for m in lire_masque(avant, len(avant) // 2))
+    apres = sum(bin(m).count('1') for m in mask)
+    if apres < GARDE_MIN * avant:
+        sys.exit('ERREUR : %d images TCGdex, contre %d au relevé précédent. Panne probable : rien enregistré.' % (apres, avant))
+
+
+def garde_cartes(out, ancien):
+    """Refuse un relevé où trop de cartes perdent leur dernière image, quelle que soit la source en panne."""
+    def sans(j):
+        m = lire_masque(j['mask'], len(j['mask']) // 2)
+        return {i for i, x in enumerate(m) if not x and not any(str(i) in (j.get(k) or {}) for k in ('ptcg', 'cc', 'alt', 'url'))}, len(m)
+    if not ancien.get('mask'):
+        return
+    (a, _), (b, n) = sans(ancien), sans(out)
+    perdues = len(b - a) if ancien.get('cards') == out['cards'] else len(b) - len(a)
+    if perdues > PERTE_MAX * n:
+        sys.exit('ERREUR : %d cartes perdraient leur image. Panne probable d’une source : rien enregistré.' % perdues)
 
 
 # ---------- Images fausses à la source ----------
@@ -1141,9 +1186,11 @@ def main():
             sys.exit('ERREUR : %s ne correspond pas à data/cards.json. Lancer le contrôle complet.' % FICHIER)
         mask = lire_masque(ancien['mask'], len(d['cards']))
     else:
+        sonde_tcgdex(d, ancien)
         mask = releve_tcgdex(d)
         if MUETTES[0] > 0.01 * 6 * len(mask):
             sys.exit('ERREUR : %d adresses de TCGdex sans réponse nette (%s). Rien enregistré.' % (MUETTES[0], dict(REPONSES)))
+        garde_tcgdex(mask, ancien)
     ecartees = ecarte_fausses(d, mask)
     coupees = ecarte_coupees(d, mask) if mode in ('', '--coupees') else [x for x in ancien.get('coupees') or []]
     print('cartes sans aucune image TCGdex :', sum(1 for m in mask if not m), 'sur', len(mask), '(dont %d images écartées car fausses à la source)' % ecartees)
@@ -1168,6 +1215,7 @@ def main():
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
     url = images_manuelles(d, [a or str(i) in alt for i, a in enumerate(a_image)])
     out = {'cards': d['generated'], 'coupees': coupees, 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'url': url, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
+    garde_cartes(out, ancien)
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
     hb = images_hors_base()
     if hb:  # CardCorpus a répondu : sinon le fichier précédent reste

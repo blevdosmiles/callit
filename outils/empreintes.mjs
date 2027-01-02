@@ -43,11 +43,11 @@ const ver = 'v1'; // à changer si empreinte.js change de calcul : tout le cache
 
 async function hashOf(url) {
   const k = ver + ' ' + url;
-  if (cache[k] !== undefined) return cache[k];
+  if (cache[k]) return cache[k];
   for (let t = 0; t < 3; t++) {
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
-      if (r.status === 404) { cache[k] = null; return null; }
+      if (r.status === 404) return null; // pas gardé : pendant une panne de la source, la carte aurait été écartée pour toujours (02/01/2027)
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const buf = Buffer.from(await r.arrayBuffer());
       const { data, info } = await sharp(buf).flatten({ background: '#808080' }).resize({ width: 240 }).raw().toBuffer({ resolveWithObject: true });
