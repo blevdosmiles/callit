@@ -152,14 +152,6 @@
 @keyframes vx-plus { 0%, 76% { opacity: 0; transform: translateY(4px) scale(.8); } 80%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 /* Classeurs : une vraie page de classeur (anneaux, pochettes qui brillent), la carte se glisse au centre */
-.vx-page { left: 50%; top: 8px; margin-left: -2px; width: 100px; height: 112px; padding: 7px 7px 7px 15px; border-radius: 3px 8px 8px 3px; background: linear-gradient(135deg, #2a2f45, #1b1f30); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 16px 26px -14px rgba(0, 0, 0, .85); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; animation-name: vx-page; }
-.vx-page > i { border-radius: 2px; background: linear-gradient(160deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05) 50%, rgba(255, 255, 255, .1)); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .25); }
-.vx-page > i:nth-of-type(5) { animation: inherit; }
-.vx-anneaux { position: absolute; left: 4px; top: 14px; bottom: 14px; display: flex; flex-direction: column; justify-content: space-between; }
-.vx-anneaux i { width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #e8e8ee, #8a8d99); }
-@keyframes vx-page { 0%, 4% { opacity: 0; transform: translateX(16px); } 12%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.vx-classeurs .vx-k { animation-name: vx-cl-k; }
-.vx-classeurs .vx-reflet { animation-name: vx-reflet-cl; }
 
 /* Envies : on touche le cœur, prix max en verre, petite pastille de notification */
 .vx-envies .vx-k, .vx-grader .vx-k, .vx-vendre .vx-k { margin-left: -66px; }
@@ -182,7 +174,7 @@
 /* Vendre */
 .vx-vendre .vx-b1 { top: 10px; } .vx-vendre .vx-b2 { top: 66px; }
 
-@media (min-width: 900px) { .vx-k, .vx-tel, .vx-bulle, .vx-tuile, .vx-page, .vx-coeur, .vx-reg { translate: 0 22px; } }
+@media (min-width: 900px) { .vx-k, .vx-tel, .vx-bulle, .vx-tuile, .vx-coeur, .vx-reg { translate: 0 22px; } }
 @media (prefers-reduced-motion: reduce) { .vx > *, .vx > * > *, .vx-cap > span, .vx-traits i::after, .vx-k .vx-reflet { animation-play-state: paused !important; animation-delay: calc(var(--d) * -.88) !important; } }
 .att-marque .call { color: #fff; }
 .att-acts { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
@@ -229,16 +221,11 @@
 @keyframes vr-entre { from { transform: perspective(600px) translateX(0) translateY(18px) rotate(0deg) scale(.9) rotateY(90deg); } }
 @keyframes vx-k { 0% { transform: perspective(600px) translateY(10px) scale(.95) rotateY(90deg); } 6%, 94% { transform: perspective(600px) translateY(0) scale(1) rotateY(0deg); } 100% { transform: perspective(600px) translateY(0) scale(1) rotateY(-90deg); } }
 @keyframes vx-col-k { 0% { transform: perspective(600px) translateX(-52px) translateY(10px) scale(1) rotate(0deg) rotateY(90deg); } 5%, 63% { transform: perspective(600px) translateX(-52px) translateY(0) scale(1) rotate(0deg) rotateY(0deg); } 75% { transform: perspective(600px) translateX(78px) translateY(18px) scale(.28) rotate(6deg) rotateY(0deg); } 79%, 100% { transform: perspective(600px) translateX(78px) translateY(18px) scale(0) rotate(6deg) rotateY(0deg); } }
-@keyframes vx-cl-k { 0% { transform: perspective(600px) translateX(-90px) translateY(0) rotate(0deg) scale(1) rotateY(90deg); } 6%, 32% { transform: perspective(600px) translateX(-72px) translateY(0) rotate(-4deg) scale(1) rotateY(0deg); } 56%, 94% { transform: perspective(600px) translateX(50px) translateY(1px) rotate(0deg) scale(.355) rotateY(0deg); } 100% { transform: perspective(600px) translateX(50px) translateY(1px) rotate(0deg) scale(.355) rotateY(-90deg); } }
 /* Reflet qui passe sur la carte : la bande glisse (transform) au lieu de déplacer son fond */
 .vx-reflet { inset: 0 auto 0 0; width: 260%; background-size: 100% 100%; background-position: 0 0; transform: translateX(-80%); }
 @keyframes vx-reflet { 0%, 34% { transform: translateX(-80%); } 48%, 100% { transform: translateX(24.6%); } }
-@keyframes vx-reflet-cl { 0%, 56% { transform: translateX(-80%); } 70%, 100% { transform: translateX(24.6%); } }
 @keyframes vx-reflet-gr { 0%, 68% { transform: translateX(-80%); } 82%, 100% { transform: translateX(24.6%); } }
 /* Case du classeur qui s'allume, cœur qui devient rouge, partage qui devient vert, point du chrono : un calque qui apparaît */
-.vx-page > i:nth-of-type(5) { position: relative; animation-name: none; }
-.vx-page > i:nth-of-type(5)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px var(--vert), 0 0 10px rgba(76, 201, 138, .5); opacity: 0; animation: inherit; animation-name: vx-case; }
-@keyframes vx-case { 0%, 50% { opacity: 0; } 56%, 64% { opacity: 1; } 72%, 100% { opacity: 0; } }
 .vx-coeur::before, .vx-share::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; background: #e5484d; opacity: 0; z-index: -1; animation: inherit; animation-name: vx-fond-rouge; }
 .vx-share::before { background: var(--vert); animation-name: vx-fond-vert; }
 .vx-coeur, .vx-share { isolation: isolate; }

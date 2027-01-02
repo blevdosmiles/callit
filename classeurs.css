@@ -288,3 +288,47 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .qr-vu > span:first-child { font-weight: 600; white-space: nowrap; }
 .qr-vu select { border: 0; background: transparent; font-weight: 600; min-height: 44px; }
 .qr-cote { margin: 16px 0 0; }
+
+/* Classeurs encore vides : le classeur s'ouvre et se remplit une fois, puis reste ouvert (vrClasseur, app/morceaux.js, 02/01/2027).
+   Tout se mesure en --u, pour grandir d'un bloc sur ordinateur. Sans animation (appareil réglé ainsi), on voit tout de suite la fin. */
+.klr { --u: 1px; --cuir: #1d5a43; position: absolute; inset: 0; display: grid; place-items: center; perspective: calc(900 * var(--u)); perspective-origin: 50% 20%; }
+@media (min-width: 900px) { .klr { --u: 1.1px; } }
+.klr span, .klr i { display: block; }
+.klr-s { position: relative; width: calc(236 * var(--u)); height: calc(140 * var(--u)); transform-style: preserve-3d; transform: rotateX(14deg); animation: klr-pose .95s calc(.45s + var(--t, 0s)) cubic-bezier(.45, .05, .2, 1) backwards, klr-incline 1.7s calc(2.65s + var(--t, 0s)) cubic-bezier(.45, 0, .3, 1); }
+/* Les deux plats : cuir vert, grain, tranche claire, couture */
+.klr-d, .klr-in, .klr-ex { position: absolute; inset: 0; border-radius: 0 calc(8 * var(--u)) calc(8 * var(--u)) 0; background: radial-gradient(120% 90% at 70% 0, rgba(255, 255, 255, .16), transparent 60%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 0 -.32'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E") 0 0 / 90px, var(--cuir); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.klr-d { left: 50%; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(0, 0, 0, .25), 0 calc(2 * var(--u)) 0 #0f3325, 0 calc(20 * var(--u)) calc(24 * var(--u)) calc(-8 * var(--u)) rgba(0, 0, 0, .8); }
+.klr-g { position: absolute; inset: 0 50% 0 0; transform-style: preserve-3d; transform-origin: 100% 50%; animation: klr-ouvre .95s calc(.45s + var(--t, 0s)) cubic-bezier(.45, .05, .2, 1) backwards; }
+.klr-in, .klr-ex { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.klr-in { border-radius: calc(8 * var(--u)) 0 0 calc(8 * var(--u)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(0, 0, 0, .25), 0 calc(2 * var(--u)) 0 #0f3325, 0 calc(20 * var(--u)) calc(24 * var(--u)) calc(-8 * var(--u)) rgba(0, 0, 0, .8); }
+/* Le dessus, comme les couvertures de l'appli : le dos plus sombre et une carte en fenêtre */
+.klr-ex { transform: rotateY(180deg); }
+.klr-ex::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(12 * var(--u)); border-radius: inherit; background: linear-gradient(90deg, rgba(0, 0, 0, .15), rgba(0, 0, 0, .42) 80%, rgba(255, 255, 255, .12)); }
+.klr-ex::after { content: ""; position: absolute; inset: calc(5 * var(--u)) calc(5 * var(--u)) calc(5 * var(--u)) calc(17 * var(--u)); border: 1px dashed rgba(255, 255, 255, .3); border-radius: calc(5 * var(--u)); }
+.klr-f { position: absolute; left: calc(33 * var(--u)); top: calc(28 * var(--u)); width: calc(60 * var(--u)); height: calc(84 * var(--u)); border-radius: 4.8% / 3.4%; box-shadow: 0 0 0 calc(3 * var(--u)) rgba(0, 0, 0, .32), 0 calc(3 * var(--u)) 0 calc(3 * var(--u)) rgba(255, 255, 255, .14); }
+/* Une page : quatre pochettes, un pli d'ombre vers les anneaux */
+.klr-p { position: absolute; inset: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(5 * var(--u)); display: grid !important; grid-template-columns: repeat(2, calc(44 * var(--u))); grid-template-rows: repeat(2, calc(61.5 * var(--u))); gap: calc(3 * var(--u)); place-content: center; border-radius: calc(4 * var(--u)); background: linear-gradient(90deg, #23262b 70%, #121417); box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.klr-pd { left: calc(50% + 12 * var(--u)); right: calc(5 * var(--u)); background: linear-gradient(270deg, #23262b 70%, #121417); }
+.klr-po { position: relative; border-radius: calc(2 * var(--u)); background: #191b1f; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .22); }
+.klr-po::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border-top: 1px solid rgba(255, 255, 255, .5); background: linear-gradient(118deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .03) 34%, transparent 60%, rgba(255, 255, 255, .08)); }
+.klr-c { position: absolute; inset: calc(1 * var(--u)); border-radius: 4.8% / 3.4%; overflow: hidden; }
+.klr-f .klr-c { inset: 0; }
+.klr-151 { background: url(img/classeurs/151.webp) calc(var(--i) * 12.5%) 0 / 900% 100%; }
+.klr-c .cimg { width: 100%; height: 100%; padding: 0 !important; aspect-ratio: auto; border-radius: inherit; background: none; }
+.klr-c .cimg img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.klr-c .ph, .klr-c .fallback, .klr-c .badge { display: none; }
+/* Les cartes arrivent d'au-dessus du cadre et passent derrière le bord de leur pochette */
+.klr-pd .klr-c { box-shadow: 0 1px 2px rgba(0, 0, 0, .5); animation: klr-glisse .62s calc(1.35s + var(--k) * .26s + var(--t, 0s)) cubic-bezier(.2, .75, .25, 1) backwards; }
+/* La fin : on incline le classeur, la lumière traverse les deux pages d'un seul trait */
+.klr-lu { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.klr-lu::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 90%; background: linear-gradient(100deg, transparent 12%, rgba(255, 255, 255, .16) 34%, rgba(255, 255, 255, .62) 50%, rgba(255, 255, 255, .16) 62%, transparent 86%); transform: translateX(-120%); animation: klr-lumiere .85s calc(2.85s + var(--t, 0s)) linear; }
+.klr-pd .klr-lu::before { animation-delay: calc(3.27s + var(--t, 0s)); }
+.klr-an { position: absolute; left: 50%; top: calc(16 * var(--u)); bottom: calc(16 * var(--u)); width: calc(18 * var(--u)); margin-left: calc(-9 * var(--u)); display: flex !important; flex-direction: column; justify-content: space-between; animation: klr-an .95s calc(.45s + var(--t, 0s)) linear backwards; }
+.klr-an i { height: calc(5 * var(--u)); border-radius: 99px; background: linear-gradient(#fff, #b9bec6 35%, #6c727c 75%, #a5abb4); box-shadow: 0 calc(3 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, .6); }
+@keyframes klr-pose { from { transform: translateX(calc(-59 * var(--u))) rotateX(14deg); } }
+@keyframes klr-incline { 0%, 100% { transform: rotateX(14deg); } 32% { transform: rotateX(8deg) rotateY(-15deg); } 70% { transform: rotateX(8deg) rotateY(13deg); } }
+@keyframes klr-lumiere { from { transform: translateX(-120%); } to { transform: translateX(130%); } }
+@keyframes klr-ouvre { from { transform: rotateY(179.5deg); } }
+@keyframes klr-an { 0%, 50% { clip-path: inset(-4px -4px -4px 50%); } 65%, 100% { clip-path: inset(-4px); } } /* les anneaux ne dépassent pas du classeur fermé */
+@keyframes klr-glisse { from { transform: translateY(calc(-170 * var(--u))) rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .klr-s, .klr-g, .klr-an, .klr-pd .klr-c, .klr-lu::before { animation: none; } }
