@@ -4,11 +4,11 @@
    (recherches, filtres) et sans les identifiants personnels (decks, dossiers). */
 (function () {
   function screenPath() {
-    const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    const parts = ADR.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (!parts.length) return '/app';
     // Les pages de cartes et d'illustrateurs sont publiques : on garde lesquelles sont vues
     if ((parts[0] === 'carte' || parts[0] === 'illustrateur') && parts[1]) return '/app/' + parts[0] + '/' + parts[1];
-    if (parts[0] === 'guide' && parts[2]) return '/' + parts.slice(1).join('/') + (/\.html$/.test(location.hash) ? '' : '/'); // guide lu dans l'appli : compté comme sa page du site
+    if (parts[0] === 'guide' && parts[2]) return '/' + parts.slice(1).join('/') + (/\.html$/.test(ADR.hash) ? '' : '/'); // guide lu dans l'appli : compté comme sa page du site
     return '/app/' + parts[0];
   }
   let last = null;
@@ -24,7 +24,7 @@
   // Visiteurs envoyés vers le site ou les réseaux d'un illustrateur : un compteur par artiste et par réseau, rien d'autre
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a.netchip'); if (!a || !window.goatcounter || !window.goatcounter.count) return;
-    const who = (location.hash.split('/')[2] || '').split('?')[0];
+    const who = (ADR.hash.split('/')[2] || '').split('?')[0];
     window.goatcounter.count({ path: 'sortie-artiste/' + who + '/' + (a.dataset.net || 'lien'), title: '', event: true });
   });
   // Clics vers un site partenaire (liens « sponsored » : eBay, Amazon, Etsy…) : un compteur par site et par écran, rien d'autre

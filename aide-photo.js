@@ -130,5 +130,5 @@
   });
   addEventListener('hashchange', () => { etat = null; }, true); // avant que l'écran suivant se dessine
   window.CallItAidePhoto = { ligne, bloc, passage };
-  if (/^#\/(centrage|testeur)\b/.test(location.hash)) render(); // réseau lent : la page a pu se dessiner avant ce fichier
+  if (/^#\/(centrage|testeur)\b/.test(ADR.hash)) render(); // réseau lent : la page a pu se dessiner avant ce fichier
 })();

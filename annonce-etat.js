@@ -101,7 +101,7 @@
     const At = window.CallItAttente; let P = null, lus = [];
     // La carte part en analyse dès le toucher (24/12/2026 : « je ne vois pas bien l'étape de l'analyse ») : avant, la page
     // restait figée pendant le tri des photos. Refermé entre-temps : l'analyse continue, l'écran ne se rouvre pas.
-    const ici = () => location.hash.startsWith('#/annonce'), ecran = (ks, plus) => At.ouvrir(Object.assign({ devant: ks[0], hors: true, cle: c.key, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L, lr: R[f].lr, tb: R[f].tb, ec: !!R[f].ec }])) }, plus));
+    const ici = () => ADR.hash.startsWith('#/annonce'), ecran = (ks, plus) => At.ouvrir(Object.assign({ devant: ks[0], hors: true, cle: c.key, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L, lr: R[f].lr, tb: R[f].tb, ec: !!R[f].ec }])) }, plus));
     let tot = false;
     try {
       if (At && ici() && pretes(R).length) { tot = true; ecran(pretes(R), { pre: true, dit: 'Lecture des photos…' }); await At.parti(); }
@@ -310,7 +310,7 @@
     const pose = !!R && R !== 'wait'; // le centrage d'abord, l'analyse ensuite : la place du bouton est déjà prise
     const e = ETATS.get(cle(a, c)) || {};
     if (!e.faces) {
-      if (inconnu() && attendu !== me.id) { attendu = me.id; droits().then(() => { if (location.hash.startsWith('#/annonce')) render(); }); }
+      if (inconnu() && attendu !== me.id) { attendu = me.id; droits().then(() => { if (ADR.hash.startsWith('#/annonce')) render(); }); }
       const ok = membre(), cr = ok && relais() ? CallItCredits.cout('rapide', demande(a).photos) : 0;
       return `<div class="ae-go"><button type="button" class="btn small primary" data-ae-go="1"${e.wait || !pose ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F(a.photos.length > 1 ? 'Sur les {0} photos : coins, bords, surface' : 'Coins, bords, surface', Math.min(a.photos.length, PLUS + 2))}</span></div>`;
     }

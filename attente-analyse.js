@@ -207,7 +207,7 @@
   // Dans la page : l'écran suit le cadre de la photo (fenêtre redimensionnée, page qui change)
   function placeIci(me) { if (!me.ici.isConnected) me.ici = document.querySelector('.av-hero') || me.ici; if (!me.el || !me.ici.isConnected) return; const r = me.ici.getBoundingClientRect(), c = getComputedStyle(me.ici, '::before'); Object.assign(me.el.style, { left: r.left + scrollX + parseFloat(c.left) + 'px', top: r.top + scrollY + parseFloat(c.top) + 'px', width: c.width, height: c.height }); }
   window.addEventListener('resize', () => { if (!S || !S.ici) return; if (innerWidth < 900) fermer(); else placeIci(S); });
-  window.addEventListener('hashchange', () => { if (S && S.ici && !location.hash.startsWith('#/annonce')) fermer(); });
+  window.addEventListener('hashchange', () => { if (S && S.ici && !(window.ADR || location).hash.startsWith('#/annonce')) fermer(); });
   // Résultat affiché à côté : toucher une face ou les traits rend la photo de la page
   document.addEventListener('click', e => { if (!S || !S.ici || !S.pret) return; const b = e.target.closest && e.target.closest('[data-av-face], [data-av-ajuster], [data-en-chk]'); if (!b) return;
     // La page se dessine d'abord sous l'écran (sans son propre retournement), puis la carte y rentre

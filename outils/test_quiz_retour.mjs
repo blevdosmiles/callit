@@ -10,7 +10,7 @@ page.on('pageerror', e => errs.push(e.message));
 await page.route(/goatcounter|supabase/, r => r.abort());
 await page.addInitScript(() => { if (localStorage.getItem('onboarded')) return; localStorage.setItem('onboarded', '1'); localStorage.setItem('callit.v1.settings', JSON.stringify({ face: 'galerie', langsSet: true, game: 'pkm' })); });
 const pret = () => page.waitForFunction(() => typeof CARDS !== 'undefined' && CARDS.length > 1000 && window.CallItQuiz, null, { timeout: 60000 });
-const etat = () => page.evaluate(() => { const b = document.querySelector('[data-qz="defi"]'); return { h: location.hash || '#/', q: !!document.querySelector('.qz-q'), n: document.querySelectorAll('.qz-etapes i.ok, .qz-etapes i.ko').length, defi: b ? b.textContent : '', fin: !!document.querySelector('.qz-res'), dlg: !!document.querySelector('dialog[open]') }; });
+const etat = () => page.evaluate(() => { const b = document.querySelector('[data-qz="defi"]'); return { h: ADR.hash || '#/', q: !!document.querySelector('.qz-q'), n: document.querySelectorAll('.qz-etapes i.ok, .qz-etapes i.ko').length, defi: b ? b.textContent : '', fin: !!document.querySelector('.qz-res'), dlg: !!document.querySelector('dialog[open]') }; });
 const verifie = async (nom, veut) => { await page.waitForTimeout(800); const e = await etat(), mal = Object.keys(veut).filter(k => e[k] !== veut[k]); if (mal.length) ko++; console.log(mal.length ? 'RATÉ' : 'ok', nom, mal.length ? JSON.stringify(e) : ''); };
 const clic = s => page.click(s), photo = n => IMG && page.screenshot({ path: `${IMG}/${ordi ? 'ordi' : 'tel'}${process.env.SOMBRE ? '-sombre' : ''}-${n}.png` });
 const repond = async () => { await page.waitForTimeout(700); await clic('[data-qz="rep"]'); await page.waitForTimeout(600); };

@@ -3,7 +3,7 @@
 
 /* ---------- Recherche ---------- */
 function parseHash() {
-  const h = location.hash.replace(/^#\/?/, '');
+  const h = ADR.hash.replace(/^#\/?/, '');
   const [path, qs] = h.split('?');
   return { parts: path.split('/').filter(Boolean).map(decodeURIComponent), q: new URLSearchParams(qs || '') };
 }
