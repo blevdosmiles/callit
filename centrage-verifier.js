@@ -81,10 +81,12 @@
      ou deux doigts dessus. Agrandie, elle suit le trait choisi quand les deux n'y tiennent plus. */
   let LZ = 1; const LZMAX = 6;
   function zoomLoupe(n) { LZ = Math.max(1, Math.min(LZMAX, n)); if (LZ < 1.08) LZ = 1; WIN = null; loupe(); const o = document.querySelector('.vg-lz'); if (o) { o.children[0].disabled = LZ <= 1; o.children[1].disabled = LZ >= LZMAX; } }
+  // Carte courbée (centrage-courbe.js) : la position des traits à l'endroit montré par la loupe, sinon CTR.L
+  const traits = sd => { const L = CTR.L, v = sd === 'l' || sd === 'r', [a, b] = v ? [L[5], L[6]] : [L[1], L[2]]; return window.CallItCourbe ? CallItCourbe.ici(v, a + (b - a) * ouT(sd)) : L; };
   function loupe() {
-    const lp = document.getElementById('vcloupe'), L = CTR.L; if (!lp || !L || !CTR.img) return;
+    const lp = document.getElementById('vcloupe'); if (!lp || !CTR.L || !CTR.img) return;
     clignote();
-    const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd];
+    const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd], L = traits(sd);
     const im = document.querySelector('#ctrwrap img'), w = lp.clientWidth, h = lp.clientHeight;
     const asp = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.716;
     const ecart = Math.abs(L[ib] - L[ic]), mil = (L[ib] + L[ic]) / 2, borne = (z, x) => Math.max(0, Math.min(100 - z, x));
@@ -124,6 +126,7 @@
     eb.style[v ? 'left' : 'top'] = pos(ib); ec.style[v ? 'left' : 'top'] = pos(ic);
     eb.style[v ? 'top' : 'left'] = ''; ec.style[v ? 'top' : 'left'] = ''; // sinon, après Gauche → Haut, le trait commençait au milieu
     eb.classList.toggle('sel', CTR.sel === ib); ec.classList.toggle('sel', CTR.sel === ic);
+    if (window.CallItCourbe && CallItCourbe.trace(lp, W, H, px, py)) { WIN = null; loupe(); }
   }
   // Pendant le glisser et les petites flèches : la mesure, les notes et la loupe suivent sans refaire la page
   let attente = 0;
@@ -142,7 +145,7 @@
     // Grande loupe (30/12/2026, son choix entre trois maquettes) : la carte en petit à gauche, l'endroit réglé en grand à droite
     return `<div class="vg-fin" data-sd="${sd}">${ph}<div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i><span class="vg-lz" role="group" aria-label="${F('Zoom')}"><button type="button" data-vc="lz" data-v="-1" aria-label="${F('Dézoomer')}"${LZ <= 1 ? ' disabled' : ''}>−</button><button type="button" data-vc="lz" data-v="1" aria-label="${F('Zoomer')}"${LZ >= LZMAX ? ' disabled' : ''}>+</button></span></div>
       <div class="face vg-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button type="button" data-vc="cote" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div>
-      <div class="vg-pas">${fleche(-1)}<button class="btn soft vc-undo2" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button>${fleche(1)}</div></div>`;
+      <div class="vg-pas">${fleche(-1)}<button class="btn soft vc-undo2" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button>${fleche(1)}</div><div class="small vc-dit"></div></div>`;
   }
   /* Zone montrée dans la loupe : claire sur la petite carte, le reste un peu assombri (30/12/2026 : « gros cadre blanc, pas
      très beau »). Le doigt sur la petite carte y amène la loupe, tout autour ; les traits se règlent dans la loupe, en grand. */
@@ -478,10 +481,10 @@
   document.addEventListener('pointerup', lpFin, true); document.addEventListener('pointercancel', lpFin, true);
   document.addEventListener('pointerdown', e => {
     const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !CTR.L || !lp._win || LP || e.target.closest('.vg-lz') || (LD && LD.id !== e.pointerId)) return;
-    const sd = lp._win.sd, v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd], R = lp.getBoundingClientRect(), size = v ? R.width : R.height;
+    const sd = lp._win.sd, v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd], R = lp.getBoundingClientRect(), size = v ? R.width : R.height, L = traits(sd);
     const at = (v ? e.clientX - R.left : e.clientY - R.top) / size * lp._win.z + lp._win.x0;
     // Le trait le plus proche ; entre les deux, celui qui est déjà choisi
-    const loin = i => Math.abs(CTR.L[i] - at) / lp._win.z * size, px = i => loin(i) * (i === CTR.sel ? 0.6 : 1), i = px(ib) <= px(ic) ? ib : ic;
+    const loin = i => Math.abs(L[i] - at) / lp._win.z * size, px = i => loin(i) * (i === CTR.sel ? 0.6 : 1), i = px(ib) <= px(ic) ? ib : ic;
     const touch = e.pointerType === 'touch', pris = loin(i) <= LD_PRISE;
     LD = { id: e.pointerId, sd, v, i, v0: CTR.L[i], z: lp._win.z, x0: lp._win.x0, size, p: v ? e.clientX : e.clientY, x: e.clientX, y: e.clientY, t0: e.timeStamp, armed: !touch, tap: touch, pris };
     if (!touch) { e.preventDefault(); try { lp.setPointerCapture(e.pointerId); } catch (er) {} CTR.sel = i; ctrSoft(); }

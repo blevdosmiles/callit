@@ -1572,7 +1572,7 @@
   // Un appui sans effet (toucher une loupe pour la choisir) n'allume pas « Annuler »
   const peutDefaire = k => { const cur = k === 'm' ? snapM() : snapC(); return UNDO[k].some(st => st !== cur); };
   function undoBtn(k) { return `<button class="btn small" data-rd="undo" data-k="${k}"${peutDefaire(k) ? '' : ' disabled'}>↶ ${motDefaire()}</button>`; }
-  const snapM = () => JSON.stringify({ L: CTR.L, sel: CTR.sel });
+  const snapM = () => JSON.stringify({ L: CTR.L, sel: CTR.sel, arc: window.CallItCourbe ? CallItCourbe.etat() : null });
   const snapC = () => JSON.stringify(FR);
   function push(k) {
     const st = k === 'm' ? snapM() : snapC(), u = UNDO[k];
@@ -1584,7 +1584,7 @@
     while (st === cur && u.length) st = u.pop(); // un geste sans effet ne compte pas
     if (st === cur) return;
     const o = JSON.parse(st);
-    if (k === 'm') { CTR.L = o.L; CTR.sel = o.sel; } else Object.assign(FR, o);
+    if (k === 'm') { CTR.L = o.L; CTR.sel = o.sel; if (window.CallItCourbe) CallItCourbe.remet(o.arc); } else Object.assign(FR, o);
     render(); saveSoon();
   }
   // Avant chaque geste, on garde l'état (phase de capture : avant que le geste ne change quoi que ce soit)
@@ -1592,7 +1592,7 @@
     if (route() !== 'centrage' || !e.target.closest) return;
     // Un geste à la main sur le cadre : l'image partagée ne dira plus « Photo redressée automatiquement » (vu sur la Mew, 29/11/2026)
     if (RD.open) { if (e.target.closest('[data-rn], [data-rc], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
-    else if (CTR.L && e.target.closest('#ctrwrap, #vcloupe, [data-act="ctrnudge"]')) push('m');
+    else if (CTR.L && e.target.closest('#ctrwrap, #vcloupe, [data-act="ctrnudge"], .vc-regle input')) push('m');
   }, true);
   document.addEventListener('keydown', e => { if (RD.open && e.target.closest && e.target.closest('.rd-slider input')) push('c'); }, true);
   const refreshUndo = () => { document.querySelectorAll('[data-rd="undo"]').forEach(b => { b.disabled = !peutDefaire(b.dataset.k); }); if (RD.open) eclaire(); };

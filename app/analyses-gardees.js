@@ -29,6 +29,8 @@ function ctrNoteGarde() {
   const N = ctrNote(), n = { n: N.hi, sn: ['ctr', 'coins', 'bords', 'surface'].map(k => { const l = N.rows.find(q => q[0] === k); return l && l[2] != null ? l[2] : null; }) };
   if (JSON.stringify(it.ana || null) !== JSON.stringify(n)) { it.ana = n; saveCol(); }
 }
+// Carte courbée : ses traits courbes restent avec ses photos (centrage-courbe.js)
+const courbeGarde = img => window.CallItCourbe ? CallItCourbe.garde(img) : {};
 function ctrGarde() {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c) return;
   const it = ctrExemplaire(c); if (!it) return;
@@ -38,7 +40,7 @@ function ctrGarde() {
   it.ctr = { r: rr ? [rr.lr, rr.tb] : null, v: rv ? [rv.lr, rv.tb] : null, e: rr && rr.ecard ? 1 : 0, psa: G.psa, d: new Date().toISOString().slice(0, 10), traits: it.ctr && it.ctr.traits === false ? false : true };
   saveCol();
   ctrNoteGarde();
-  const face = k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k]; return f && f.img && f.L && CTR.okd.has(f.img) ? { img: f.img, L: f.L.slice() } : null; };
+  const face = k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k]; return f && f.img && f.L && CTR.okd.has(f.img) ? { img: f.img, L: f.L.slice(), ...courbeGarde(f.img) } : null; };
   // L'analyse complète de chaque face part aussi avec l'exemplaire (17/12/2026 : elle se perdait en revenant en arrière),
   // pour la revoir et la partager depuis sa collection (« Voir l'analyse »). Seulement une vraie réponse, telle quelle.
   const lue = k => { const f = face(k), r = f && (CTR.iaAll || {})[f.img]; if (!r || !r.j || r.err || r.j.visible === false) return null; const { img, ...reste } = r; return reste; };
@@ -61,6 +63,7 @@ function ctrRestaure(rec, key, id, voir) {
   const first = rec.recto ? 'recto' : 'verso', other = first === 'recto' ? 'verso' : 'recto';
   CTR.side = first; CTR.img = rec[first].img; CTR.L = rec[first].L.slice(); CTR.okd.add(CTR.img);
   if (rec[other]) { CTR.faces[other] = { img: rec[other].img, L: rec[other].L.slice() }; CTR.okd.add(rec[other].img); }
+  if (window.CallItCourbe) [first, other].forEach(k => CallItCourbe.rend(rec[k]));
   // Analyse gardée avec l'exemplaire : « Voir l'analyse » ouvre son résultat, tel qu'il était
   const ia = voir && rec.ia && (rec.ia.recto || rec.ia.verso) ? rec.ia : null, q = key ? '?carte=' + encodeURIComponent(key) : ''; CTR.iaAll = CTR.iaAll || {};
   if (ia) for (const k of [first, other]) { const r = ia[k], f = rec[k]; if (!r || !f) continue; CTR.iaAll[f.img] = { img: f.img, ...r }; if (k === first) CTR.ia = { img: f.img, ...r }; else CTR.faces[k].ia = { img: f.img, ...r }; }
@@ -73,7 +76,7 @@ function ctrRestaure(rec, key, id, voir) {
    (base « callit-centrages », clés « _sauve: ») et part toute seule dès que la personne est connectée. */
 let sauveBusy = false, sauveEnvoi = false;
 function sauveRec() {
-  const face = k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k]; return f && f.img && f.L && CTR.okd.has(f.img) ? { img: f.img, L: f.L.slice() } : null; };
+  const face = k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k]; return f && f.img && f.L && CTR.okd.has(f.img) ? { img: f.img, L: f.L.slice(), ...courbeGarde(f.img) } : null; };
   const recto = face('recto'), verso = face('verso'); if (!recto && !verso) return null;
   const lue = f => { const r = f && ((CTR.iaAll || {})[f.img] || (CTR.ia && CTR.ia.img === f.img ? CTR.ia : null)); if (!r || !r.j || r.err || r.j.visible === false) return null; const { img, ...reste } = r; return reste; };
   const cor = f => { const c = f && window.CallItDefauts && CallItDefauts._lire(f.img); return c && (Object.keys(c.z).length || c.add.length) ? c : null; };
