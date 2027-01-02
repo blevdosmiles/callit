@@ -250,7 +250,7 @@ const ajoutBtn = (c, on) => `<button class="btn fc-ajout${on ? ' on' : ''}" data
 // Les deux boutons sont dans le bloc du prix, à droite (demande du 24/12/2026 : gagner une ligne). Sur téléphone : « Ajouter » et le cœur seul.
 // Sur ordinateur (demande du 29/12/2026 : combler le creux sous la carte), ils passent sous la nébuleuse, et « Premier prix par langue » dessous.
 const FICHE_PC = window.matchMedia ? matchMedia('(min-width: 900px)') : { matches: false };
-if (FICHE_PC.addEventListener) FICHE_PC.addEventListener('change', () => { if (/^#\/carte\//.test(location.hash)) render(); });
+if (FICHE_PC.addEventListener) FICHE_PC.addEventListener('change', () => { if (/^#\/carte\//.test(ADR.hash)) render(); });
 // Hauteur de la colonne de gauche, pour qu'elle s'arrête sur son bas quand la page défile (.fiche-g, styles.css) : pas de creux à côté des offres
 const ficheCol = window.ResizeObserver ? new ResizeObserver(l => l.forEach(x => x.target.style.setProperty('--hg', Math.ceil(x.target.offsetHeight) + 'px'))) : null;
 function ficheColonne() { const g = app.querySelector('.fiche-g'); if (ficheCol) { ficheCol.disconnect(); if (g && FICHE_PC.matches) ficheCol.observe(g); } }

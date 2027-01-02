@@ -142,7 +142,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond, rev } proposés (e
   // Un autre exemplaire de la même carte : ce qui vient d'être saisi est gardé aussi
   { const b = f.querySelector('[data-autre]'); if (b) b.onclick = () => { d.addEventListener('close', () => openItemSheet(key), { once: true }); d.close('ok'); }; }
   // « Créer une annonce » : ce qui vient d'être saisi est gardé, la fenêtre se ferme, puis l'annonce s'ouvre
-  f.addEventListener('click', e => { const a = e.target.closest('a[href^="#/vendre/"]'); if (!a) return; e.preventDefault(); const h = a.getAttribute('href'); d.close('ok'); location.hash = h; });
+  f.addEventListener('click', e => { const a = e.target.closest('a[href^="#/vendre/"]'); if (!a) return; e.preventDefault(); const h = a.getAttribute('href'); d.close('ok'); ADR.hash = h; });
   d.addEventListener('close', () => {
     const v = d.returnValue;
     if (v === 'ok') {
@@ -163,7 +163,7 @@ function openVoileSheet() {
   d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Cartes grisées')}</b><div class="sub">${F('Elles sont dans une langue que tu ne collectionnes pas.')}</div><div class="btns"><button class="btn primary" value="langues">${F('Choisir mes langues')}</button><button class="btn" value="">${F('Fermer')}</button></div></form>`;
   document.body.appendChild(d);
   d.addEventListener('click', e => { if (e.target === d) d.close(''); });
-  d.addEventListener('close', () => { if (d.returnValue === 'langues') location.hash = '#/langues'; d.remove(); });
+  d.addEventListener('close', () => { if (d.returnValue === 'langues') ADR.hash = '#/langues'; d.remove(); });
   d.showModal();
 }
 function openCondSheet() {

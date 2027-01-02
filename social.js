@@ -14,7 +14,7 @@
   'use strict';
   if (typeof render !== 'function') return;
 
-  const parts = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
+  const parts = () => ADR.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const isHere = () => DB && S.face && parts()[0] === 'salles' && parts()[1] !== 'moderation';
   const PHOTO_URL = p => typeof p === 'string' && /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p) ? `${SUPA.url}/storage/v1/object/public/social/${p}` : '';
   const COORD = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|https?:\/\/|www\./i;
@@ -105,7 +105,7 @@
       d.querySelector('form').addEventListener('submit', async e => {
         e.preventDefault();
         const em = d.querySelector('[name=e]').value.trim(), err = d.querySelector('.cpt-err'), x = e.submitter; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = tr('Vérifie ton adresse e-mail.'); return; }
-        if (x) { x.disabled = true; acctMode = x.value; } err.textContent = ''; save('retourConnexion', o.retour || location.hash);
+        if (x) { x.disabled = true; acctMode = x.value; } err.textContent = ''; save('retourConnexion', o.retour || ADR.hash);
         const r = await sendMagicLink(em, acctMode === 'connecter').catch(() => 'rate'); if (!d.isConnected) return;
         if (r) { if (x) x.disabled = false; err.textContent = compteErreur(r, em); return; }
         const t = e.target.testeur; acctTesteur = t && t.checked ? testerOsAppareil() : ''; if (acctTesteur) inscrireTesteur(em.toLowerCase(), acctTesteur);
@@ -606,7 +606,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const ph = photosDe(p), titre = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '';
     const sous = p.kind === 'salle' ? tr(QUOI.salle) : titre || tr(QUOI[p.kind] || '');
     const moi = me && p.user_id === me.id;
-    const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi || p.suivi || location.hash.startsWith('#/salles/u/' + p.user_id) ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
+    const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi || p.suivi || ADR.hash.startsWith('#/salles/u/' + p.user_id) ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
     let corps = '';
     if (p.kind === 'salle') {
       const v = PHOTO_URL(p.vignette);
@@ -1394,7 +1394,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const p0 = trouve(id); if (p0) p0.mon_vote = { oui, note };
       if (oui == null || simple) { toast(tr(oui == null ? 'Merci pour ta note !' : 'Merci pour ton vote !')); rafraichir(id); return true; }
       const suiv = fil.posts.find(p => p.a_grader && !p.mon_vote && !(me && p.user_id === me.id) && String(p.id) !== String(id));
-      if (suiv) toastAction(tr('Merci pour ton vote !'), tr('Carte suivante'), () => { const el = document.querySelector(`[data-pid="${suiv.id}"]`); if (el && !parts()[1]) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.hash = '#/salles/p/' + suiv.id; });
+      if (suiv) toastAction(tr('Merci pour ton vote !'), tr('Carte suivante'), () => { const el = document.querySelector(`[data-pid="${suiv.id}"]`); if (el && !parts()[1]) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else ADR.hash = '#/salles/p/' + suiv.id; });
       else toast(tr('Merci pour ton vote !'));
       rafraichir(id); return true;
     } catch (e) { toast(tr('Vote impossible. Réessaie plus tard.')); return false; }
@@ -1492,8 +1492,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (me && GR.mes === null) chargerGroupes(); // pour proposer « Dans un groupe » dans la feuille suivante
     const salle = !g && window.CallItSalle && CallItSalle.dispo();
     feuilleActions(g ? F('Publier dans {0}', g.nom) : tr('Publier'), [['carte', 'carte', tr('Une carte')], ['classeur', 'classeur', tr('Un classeur')], !g && ['analyse', 'loupe', tr('Une analyse')], salle && ['salle', 'salle', tr('Ma salle 3D')]], k => {
-      if (k === 'analyse') location.hash = '#/analyse';
-      else if (k === 'salle') location.hash = '#/salle?publier=1';
+      if (k === 'analyse') ADR.hash = '#/analyse';
+      else if (k === 'salle') ADR.hash = '#/salle?publier=1';
       else feuillePublier({ kind: k, jeu: GAME, groupe: g ? g.id : null }, []);
     });
   }
@@ -1584,7 +1584,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         if (error && /question/.test(error.message || '')) { delete ligne.question; if (ligne.texte) ligne.texte = ligne.texte.slice(0, 500); ({ data, error } = await c.from('sl_posts').insert(ligne).select('id,a_valider').single()); }
         if (error) throw error;
         if (data.a_valider) setTimeout(() => toast(tr('Ta publication est en vérification : les autres la verront après un contrôle rapide.')), 400);
-        d.close(); fil.cle = ''; if (ligne.groupe_id) { cache.delete('g' + ligne.groupe_id); GR.t = 0; } location.hash = '#/salles/p/' + data.id;
+        d.close(); fil.cle = ''; if (ligne.groupe_id) { cache.delete('g' + ligne.groupe_id); GR.t = 0; } ADR.hash = '#/salles/p/' + data.id;
         const url = lienLangue('https://callitcards.com/#/salles/p/' + data.id);
         if (!data.a_valider) setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
       } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : /pas membre du groupe/.test(er && er.message) ? tr('Rejoins le groupe pour y publier.') : tr('Envoi impossible. Réessaie plus tard.')); }
@@ -1627,7 +1627,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const c = await client();
       const { data } = await c.from('sl_posts').select('id,carte,grade').eq('user_id', me.id).eq('a_grader', true).not('grade', 'is', null).limit(50);
       const p = (data || []).find(x => x.grade && x.grade.etat === 'envoyee' && Date.now() - new Date(x.grade.quand) > 56 * 864e5);
-      if (p && typeof toastAction === 'function') toastAction(F('Ta carte est revenue de chez {0} ?', p.grade.societe || 'PSA'), tr('Note reçue'), () => { location.hash = '#/salles/p/' + p.id; setTimeout(() => feuilleGrade(p.id, 'recue'), 600); });
+      if (p && typeof toastAction === 'function') toastAction(F('Ta carte est revenue de chez {0} ?', p.grade.societe || 'PSA'), tr('Note reçue'), () => { ADR.hash = '#/salles/p/' + p.id; setTimeout(() => feuilleGrade(p.id, 'recue'), 600); });
     } catch (e) { /* plus tard */ }
   }
 
@@ -1663,7 +1663,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
           const { error } = await c.from('sl_posts').delete().eq('id', p.id); if (error) throw error;
           const noms = tab(p.carte && p.carte.photos).filter(x => PHOTO_URL(x)); if (noms.length) await c.storage.from('social').remove(noms);
           if (p.kind === 'salle') { await c.from('sl_salles').delete().eq('user_id', me.id); }
-          fil.posts = fil.posts.filter(x => x.id !== p.id); toast(tr('Supprimé')); if (parts()[1] === 'p') location.hash = '#/salles'; else dessiner();
+          fil.posts = fil.posts.filter(x => x.id !== p.id); toast(tr('Supprimé')); if (parts()[1] === 'p') ADR.hash = '#/salles'; else dessiner();
         } catch (e) { toast(tr('Suppression impossible. Réessaie plus tard.')); }
       }
     });
@@ -1671,7 +1671,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   async function bloquer(uid, pseudo) {
     if (!(await pret()) || !confirm(F('Bloquer {0} ? Vous ne verrez plus vos publications, l’un comme l’autre.', pseudo || ''))) return;
     try { const c = await client(); await c.from('sl_abonnements').delete().eq('suiveur', me.id).eq('suivi', uid); const { error } = await c.from('sl_blocages').insert({ bloque: uid }); if (error && error.code !== '23505') throw error;
-      fil.posts = fil.posts.filter(x => x.user_id !== uid); toast(tr('Bloqué')); if (parts()[1] === 'u') location.hash = '#/salles'; else dessiner(); }
+      fil.posts = fil.posts.filter(x => x.user_id !== uid); toast(tr('Bloqué')); if (parts()[1] === 'u') ADR.hash = '#/salles'; else dessiner(); }
     catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
   }
 
@@ -1853,7 +1853,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         if (r.error) throw r.error;
         d.close(); GR.t = 0; cache.delete('g' + r.data.id); chargerGroupes(true);
         if (edit) { toast(tr('Enregistré')); chargerGroupe(r.data.id); }
-        else { location.hash = '#/salles/g/' + r.data.id; setTimeout(() => toast(tr('Ton groupe est créé. Publie la première carte !')), 300); }
+        else { ADR.hash = '#/salles/g/' + r.data.id; setTimeout(() => toast(tr('Ton groupe est créé. Publie la première carte !')), 300); }
       } catch (er) {
         envoi = false; e.submitter.disabled = false;
         const m = String(er && (er.message || er.code) || '');
@@ -1892,7 +1892,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       else if (v === 'sig') { if (await pret()) signaler('groupe', g.id); }
       else if (v === 'fermer' && confirm(tr('Fermer ce groupe ? Les publications restent sur le profil de leurs auteurs.'))) {
         try { const c = await client(); const { error } = await c.from('sl_groupes').delete().eq('id', g.id); if (error) throw error;
-          cache.delete('g' + g.id); GR.t = 0; chargerGroupes(true); toast(tr('Groupe fermé')); location.hash = '#/salles'; }
+          cache.delete('g' + g.id); GR.t = 0; chargerGroupes(true); toast(tr('Groupe fermé')); ADR.hash = '#/salles'; }
         catch (er) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
       }
     });
@@ -1933,7 +1933,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'avatar') { if (me && await pret()) choisirAvatar(); return; }
     if (k === 'vend') { if (me && await pret()) feuilleVend(); return; }
     if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' && !FIL_SEUL ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
-    if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
+    if (k === 'sallepub') { ADR.hash = '#/salle?publier=1'; return; }
     if (k === 'pubcarte') { const c = BYKEY.get(b.dataset.k); if (await pret({ k: 'publier' })) feuillePublier({ kind: 'carte', jeu: GAME, nom: c ? cardName(c) : '' }, []); return; }
     if (k === 'monpseudo' && V.onglet === 'moi' && !parts()[1]) { if (me && await pret()) dessiner(); else if (!me) pret({ k: 'publier' }); return; }
     if (k === 'monpseudo') { if (me && await pret()) chargerProfil(me.id); return; }
@@ -2058,14 +2058,14 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
 
   window.CallItSalles = { quand, depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil, ecrireVend, aCoord, vend: () => profil ? profil.vend : undefined };
   // social.js arrive après le premier dessin de l'accueil : on y ajoute le bloc
-  if (/^#?\/?$/.test(location.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
+  if (/^#?\/?$/.test(ADR.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
   let derniere = '';
   const retours = new Map(); // { h, y, t } : on part du Social vers une fiche, un profil ou un post (retour au même endroit)
-  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-carte-l, a[href^="#/salles/u/"], a[href^="#/salles/p/"], a[href^="#/carte/"]'); if (l && isHere()) retours.set(location.hash, { h: location.hash, y: scrollY, t: Date.now() }); }, true);
+  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-carte-l, a[href^="#/salles/u/"], a[href^="#/salles/p/"], a[href^="#/carte/"]'); if (l && isHere()) retours.set(ADR.hash, { h: ADR.hash, y: scrollY, t: Date.now() }); }, true);
   ecran(function () {
     if (isHere()) {
       document.title = tr('Social') + ' · CallIt!';
-      const h = location.hash;
+      const h = ADR.hash;
       // « Mon profil » : redessiné à chaque fois, pour suivre la connexion (le compte peut arriver après l'ouverture)
       if (parts()[1] === 'moi') { derniere = h; dessiner(); return true; }
       // Retour depuis la fiche d'une carte (05/12/2026 : « pouvoir faire retour ») : même fil, même endroit, sans recharger

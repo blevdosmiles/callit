@@ -34,7 +34,7 @@
   let items = load('encheres', []); // [{id, url, title, end, max, cur, okAt, remind:[min], done:{min:true}}]
   const saveItems = () => save('encheres', items);
   const st = { edit: null }; // 13/12/2026 : liste vide = présentation + bouton, plus le formulaire brut à l'arrivée
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isHere = () => DB && S.face && route() === 'encheres';
   const itemId = u => { const m = /\/itm\/(?:[^/?#]*\/)?(\d{9,15})/.exec(u || ''); return m ? m[1] : null; };
   /* Lien reçu par « Partager » (appli eBay, navigateur) : #/encheres?lien=…&titre=…
@@ -313,7 +313,7 @@
   // Nouvelle annonce : on oublie tout ce qui venait de la précédente (photos, centrage, annonces eBay de la carte)
   const neuve = o => Object.assign(chk, { price: '', max: null, maxEd: false, maxT: '%', pAuto: false, prixVu: false, ref: null, editing: false, corrige: false, nums: null, a: undefined, ctr: undefined, ctrK: '', adj: null, phK: '', phE: '', face: 'recto', m: undefined, mK: '', g: undefined, gK: '', h: undefined, hK: '' }, o);
   function takeCheck() {
-    const h = location.hash, i = h.indexOf('?'); if (i < 0) return;
+    const h = ADR.hash, i = h.indexOf('?'); if (i < 0) return;
     const q = new URLSearchParams(h.slice(i + 1)); if (!q.has('lien') && !q.has('texte')) return;
     history.replaceState(null, '', location.pathname + location.search + '#/annonce');
     const got = fromShare([q.get('lien'), q.get('texte')].filter(Boolean).join(' '), q.get('titre'));
@@ -904,7 +904,7 @@
     if (a === 'edit' && it) { st.edit = st.edit === it.id ? null : it.id; draw(); }
     else if (a === 'del' && it) { items = items.filter(x => x !== it); saveItems(); toast(F('Enchère retirée')); draw(); }
     else if (a === 'suivre') { const x = (PROP.l || []).find(y => itemId(y.e.url) === b.dataset.v); if (x) { b.disabled = true; suivreEnchere(x.e.url, x.e.titre, x.e.encheres); } }
-    else if (a === 'analyser' && it) location.hash = versAnnonce(it.url, it.title);
+    else if (a === 'analyser' && it) ADR.hash = versAnnonce(it.url, it.title);
     else if (a === 'ics' && it) downloadIcs(it);
   });
   // Langue, état ou autre carte choisis ; titre modifié dans le formulaire : on recherche la carte à nouveau
@@ -993,9 +993,9 @@
   /* ---------- Branchement dans l'appli ---------- */
   ecran(function () {
     // Un lien partagé arrive dans « Vérifier une annonce » (ancienne adresse #/encheres?texte=… comprise)
-    if (DB && S.face && route() === 'encheres' && /[?&](lien|texte)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + location.hash.replace('#/encheres', '#/annonce'));
+    if (DB && S.face && route() === 'encheres' && /[?&](lien|texte)=/.test(ADR.hash)) history.replaceState(null, '', location.pathname + location.search + ADR.hash.replace('#/encheres', '#/annonce'));
     if (isCheck()) {
-      if (/[?&](lien|texte)=/.test(location.hash)) { takeCheck(); window.scrollTo(0, 0); }
+      if (/[?&](lien|texte)=/.test(ADR.hash)) { takeCheck(); window.scrollTo(0, 0); }
       charger(null); // l'annonce se lit avant le premier dessin : la page arrive tout de suite dans sa forme
       CallItPage.poser(app, checkView() + tabs('')); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée

@@ -23,6 +23,8 @@ on:
       - app.js
       - app/**
       - index.html
+      - adresses.js
+      - outils/test_adresses.mjs
       - outils/recoller.mjs
       - data/cards.json
       - outils/releve_prix.py
@@ -94,8 +96,12 @@ jobs:
             /app
             /app.js
             /index.html
+            /*.js
             outils/recoller.mjs
+            outils/test_adresses.mjs
           sparse-checkout-cone-mode: false
+      - name: Adresses des écrans en anglais, anciens liens acceptés
+        run: node outils/test_adresses.mjs
       - name: Les fichiers de app/ se recollent en un seul app.js, comme à la mise en ligne
         run: node outils/recoller.mjs
   cote:

@@ -10,8 +10,8 @@
   'use strict';
   if (typeof render !== 'function') return;
   const SITE = 'https://callitcards.com', DOSSIER = /^(fr\/guides|it\/guide|en\/guides|de\/ratgeber|es\/guias)(\/[a-z0-9-]+\.html)?\/?$/;
-  const isHere = () => DB && S.face && /^#\/?guide(?=$|[/?])/.test(location.hash);
-  const chemin = () => { const p = location.hash.replace(/^#\/?guide\/?/, '').split('?')[0].replace(/\/$/, ''); return DOSSIER.test(p) ? p : GUIDES_DIR[UI] || 'fr/guides'; };
+  const isHere = () => DB && S.face && /^#\/?guide(?=$|[/?])/.test(ADR.hash);
+  const chemin = () => { const p = ADR.hash.replace(/^#\/?guide\/?/, '').split('?')[0].replace(/\/$/, ''); return DOSSIER.test(p) ? p : GUIDES_DIR[UI] || 'fr/guides'; };
   const adresse = p => '/' + p + (/\.html$/.test(p) ? '' : '/');
 
   // Page du site → écran de l'appli ; '' : l'appli n'a pas cette page, elle s'ouvre dehors
@@ -94,7 +94,7 @@
     try { u = new URL(brut, SITE); } catch (x) { return; }
     if (!/^https?:$/.test(u.protocol)) { location.href = u.href; return; } // mailto:
     const ici = u.origin === SITE ? ecranDuSite(u) : '';
-    if (ici) { location.hash = ici; return; }
+    if (ici) { ADR.hash = ici; return; }
     const part = /\bsponsored\b/.test(a.rel) && /(ebay|amazon)\./.exec(u.hostname);
     if (part && window.CallItEtape) CallItEtape('sortie-partenaire/' + part[1] + '/guide'); // même compteur que stats.js
     window.open(u.href, '_blank', 'noopener');
@@ -107,8 +107,8 @@
     const a = !e.defaultPrevented && !e.button && e.target.closest && e.target.closest('a[href^="http"]'); if (!a || a.hasAttribute('download')) return;
     let u; try { u = new URL(a.href); } catch (x) { return; }
     const h = /^(www\.)?callitcards\.com$/.test(u.hostname) ? ecranDuSite(u) : '', nu = x => x.split('?')[0].replace(/\/$/, '');
-    if (!h || nu(h) === nu(location.hash)) return;
-    e.preventDefault(); e.stopPropagation(); const d = a.closest('dialog[open]'); if (d) d.close(); location.hash = h;
+    if (!h || nu(h) === nu(ADR.hash)) return;
+    e.preventDefault(); e.stopPropagation(); const d = a.closest('dialog[open]'); if (d) d.close(); ADR.hash = h;
   }, true);
 
   ecran(function () {

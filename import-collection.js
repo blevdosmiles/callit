@@ -419,7 +419,7 @@
     try { localStorage.setItem(cleImports(), JSON.stringify(liste.slice(0, 30))); } catch (er) { /* la liste sert seulement à annuler */ }
     const n = nbCartes(xs), np = nbProduits(), nom = E.nom; reset();
     toast(np ? T('{0} cartes et {1} produits scellés importés dans « {2} »', n, np, nom) : T('{0} cartes importées dans « {1} »', n, nom));
-    location.hash = !xs.length && np ? '#/collection' : cls.length === 1 ? '#/classeurs/' + cls[0] : cls.length ? '#/classeurs' : '#/collection';
+    ADR.hash = !xs.length && np ? '#/collection' : cls.length === 1 ? '#/classeurs/' + cls[0] : cls.length ? '#/classeurs' : '#/collection';
   }
   function imports() { try { const l = JSON.parse(localStorage.getItem(cleImports()) || '[]'); return Array.isArray(l) ? l.filter(x => x && /^i[0-9a-z]+$/.test(x.id)) : []; } catch (er) { return []; } }
   function annuler(id) {

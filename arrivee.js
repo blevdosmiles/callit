@@ -179,7 +179,7 @@
       if (ch.has('jeu') && !(avant && avant.ch && avant.ch.includes('jeu')) && typeof S === 'object') { S.joue = true; saveS(); }
       d.close();
       const f = load('favs', {}) || {};
-      if (ch.has('pkm') && !(Array.isArray(f.pkm) && f.pkm.some(x => x && x.t === 'dex'))) location.hash = '#/preferes';
+      if (ch.has('pkm') && !(Array.isArray(f.pkm) && f.pkm.some(x => x && x.t === 'dex'))) ADR.hash = '#/preferes';
       else render();
     };
     d.addEventListener('click', e => {
@@ -218,7 +218,7 @@
   }, true);
   // Retour de l'import (#/importer → collection ou classeurs) : les plus belles cartes, une seule fois par import
   window.addEventListener('hashchange', e => {
-    const de = String(e.oldURL || '').split('#')[1] || '', vers = location.hash;
+    const de = ADR.fr(e.oldURL || '').split('#')[1] || '', vers = ADR.hash;
     if (/^\/importer/.test(de) && /^#\/(collection|classeurs)/.test(vers)) depuisImport = true;
     if (depuisImport) { depuisImport = false; setTimeout(() => { try { hits(); } catch (er) { /* jamais bloquant */ } }, 500); }
     if (!/^#\/(collection|classeurs)/.test(vers)) fermerHits();

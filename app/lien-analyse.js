@@ -180,7 +180,7 @@ async function avisRattacher() {
     let gain = 0, joint = false;
     for (const code of faits) { const r = await env(code, '', { app }); if (r.status === 429 || r.status >= 500) break; if (r.ok) gain += (await r.json()).gain || 0; save('avisSansCompte', load('avisSansCompte', []).filter(x => x !== code)); }
     for (const l of liens) { const r = await env(l.code, '?cle=' + encodeURIComponent(l.cle), {}); if (r.status === 429 || r.status >= 500) break; if (!r.ok) continue; const L = load('liensAvis', []), o = L.find(x => x.code === l.code); if (o) { o.garde = true; save('liensAvis', L); joint = true; } }
-    if (joint) { MESA = null; if (location.hash.startsWith('#/analyses')) render(); }
+    if (joint) { MESA = null; if (ADR.hash.startsWith('#/analyses')) render(); }
     if (gain) toast(F('Première participation : +{0} points de grader', gain));
   } catch (e) { /* sans réseau : au prochain démarrage */ } finally { rattacheEnCours = false; }
 }
@@ -198,8 +198,8 @@ let lienPart = ''; // l'écran Défauts prévient deux fois qu'il se ferme (fen�
 addEventListener('hashchange', () => { lienPart = ''; });
 function lienRetour(page, remplace) {
   if (!NATIF) { if (remplace) location.replace(page); else location.href = page; return; }
-  if (lienPart === location.hash || !/^#\/(defauts|centrage)/.test(location.hash)) return;
-  lienPart = location.hash;
+  if (lienPart === ADR.hash || !/^#\/(defauts|centrage)/.test(ADR.hash)) return;
+  lienPart = ADR.hash;
   if (navDepth > 0) { goingBack = true; history.back(); }
   else location.replace(page);
 }
@@ -214,11 +214,11 @@ async function avisReprendre(l, face, traits) {
   ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = sur(traits); CTR.asp = 63 / 88; CTR.repris = true; // repris : venu d'un lien, pas du Scanner
   if (img2) { CTR.faces[autre] = { img: img2, L: sur(app2) }; CTR.okd.add(img2); }
   // Lien d'un centrage seul dont on a la clé : l'écran ne sert qu'à le mettre à jour (centrage-verifier.js, lienMaj)
-  if (l.cle && l.marge && l.mes) { CTR.lien = { code: l.code, M: 4, page: lienPage(l.code), mien: l }; location.hash = '#/centrage?lien=' + l.code; return; }
-  location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+  if (l.cle && l.marge && l.mes) { CTR.lien = { code: l.code, M: 4, page: lienPage(l.code), mien: l }; ADR.hash = '#/centrage?lien=' + l.code; return; }
+  ADR.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
 }
 function avisReprendreLien() { // depuis la page du lien : #/analyses?reprendre=<code>&face=recto&l=0_4.2_…
-  const q = new URLSearchParams(location.hash.split('?')[1] || ''), c = q.get('reprendre'), f = q.get('face') === 'verso' ? 'verso' : 'recto', t = (q.get('l') || '').split('_').map(Number);
+  const q = new URLSearchParams(ADR.hash.split('?')[1] || ''), c = q.get('reprendre'), f = q.get('face') === 'verso' ? 'verso' : 'recto', t = (q.get('l') || '').split('_').map(Number);
   history.replaceState(null, '', location.pathname + location.search + '#/analyses');
   const l = load('liensAvis', []).find(x => x.code === c); if (l) setTimeout(() => avisReprendre(l, f, t), 0);
 }
@@ -261,7 +261,7 @@ async function avisDirect(c, id) {
   if (!/^[a-z2-9]{5}$/.test(c)) return;
   if (!me && hadSession()) await supa().catch(() => null);
   for (let i = 0; i < 40 && me && !MESA && !mesaErr; i++) { if (!mesaBusy) mesaCharger(); await new Promise(r => setTimeout(r, 100)); } // la note et la carte viennent de la liste
-  if (location.hash.startsWith('#/analyses')) ctrAvisVisiteurs(avisLigne(c), id);
+  if (ADR.hash.startsWith('#/analyses')) ctrAvisVisiteurs(avisLigne(c), id);
 }
 function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défaut à ouvrir tout de suite, '' le dernier pointé
   if (!l) return;
@@ -296,7 +296,7 @@ function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défau
       ${R && (opt || !me) ? `<div class="ctr-sh-bloc">${ligne('partager', F('Partager'))}${me && D.length ? ligne('nette', F('Remplacer la photo'), F('Par ta photo d’origine, plus nette de près.')) : ''}</div>` : ''}
       <div class="btns">${R && me ? `<button class="linkbtn" type="button" data-av="options" aria-expanded="${opt}">${F(opt ? 'Retour' : 'Options')}</button>` : ''}<button class="btn" value="cancel">${tr('Fermer')}</button></div></form>`;
   };
-  const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
+  const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (ADR.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'zoom') { b.disabled = true; const ok = await zoom(b.dataset.id, () => d.open); b.disabled = false; if (!ok && d.open) toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
@@ -327,7 +327,7 @@ function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défau
     }
   });
   d.addEventListener('close', () => d.remove());
-  const ouvre = () => { if (d.open) return true; if (!location.hash.startsWith('#/analyses')) { d.remove(); return false; } d.showModal(); return true; };
+  const ouvre = () => { if (d.open) return true; if (!ADR.hash.startsWith('#/analyses')) { d.remove(); return false; } d.showModal(); return true; };
   if (direct == null) { draw(); d.showModal(); charger(); return; }
   const vise = () => R && me && ((R.defauts || []).find(y => y.id === direct) || (R.defauts || []).reduce((p, y) => !p || (y.quand || 0) > (p.quand || 0) ? y : p, null));
   if (!direct) { draw(); d.showModal(); charger().then(() => { const x = vise(); if (x && d.open) zoom(x.id, () => d.open); }); return; } // touché dans la liste : l'écran répond tout de suite

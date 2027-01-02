@@ -89,7 +89,7 @@
     if (!noms.some(n => n.length > 1 && (m.includes(n) || n === m || (PKM && c.dex && m.length > 3 && n.includes(m))))) return;
     attendu = { jeu: GAME, c }; minuteur = setTimeout(envoie, 2500);
   }
-  window.addEventListener('hashchange', () => { if (/^#\/carte\//.test(location.hash)) envoie(); else if (!/^#\/recherche/.test(location.hash)) { clearTimeout(minuteur); attendu = null; } });
+  window.addEventListener('hashchange', () => { if (/^#\/carte\//.test(ADR.hash)) envoie(); else if (!/^#\/recherche/.test(ADR.hash)) { clearTimeout(minuteur); attendu = null; } });
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.tdc a[href], .ex-tile'); if (a) touche = new URLSearchParams(a.getAttribute('href').split('?')[1] || '').get('q') || ''; }, true);
   document.addEventListener('input', e => { if (e.target.id === 'q') touche = ''; }, true);
 

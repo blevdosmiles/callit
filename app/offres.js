@@ -235,7 +235,7 @@ async function loadEbayEnvies() {
       if (d === null && !document.querySelector('.tile, .line')) return;
       EBAY_ANN.set(e.k, d);
     }
-    if (run !== enviesRun || location.hash.split('?')[0] !== '#/envies') return;
+    if (run !== enviesRun || ADR.hash.split('?')[0] !== '#/envies') return;
     if (e.c && d) lues.push([e.c, d]);
     const t = document.querySelector(`.wish-ebay[data-id="${CSS.escape(e.x.id)}"]`); if (t) t.outerHTML = ligneEbay(e);
   }

@@ -22,11 +22,11 @@
   if (typeof render !== 'function') return;
 
   const SITE = 'https://callitcards.com';
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   // Visite de la salle publique d'un autre collectionneur (« Salles », social.js) : #/salle/v/<son id>
   // Un lien de visite mal écrit rend « x » : on dit que la salle n'est pas publique, au lieu de montrer la sienne
-  const visiteDe = () => { const m = /^#\/salle\/v\/([^/?]*)/.exec(location.hash); return m ? (/^[0-9a-f-]{36}$/.test(m[1]) ? m[1] : 'x') : ''; };
-  const veutPublier = () => /^#\/salle\?(.*&)?publier=1/.test(location.hash);
+  const visiteDe = () => { const m = /^#\/salle\/v\/([^/?]*)/.exec(ADR.hash); return m ? (/^[0-9a-f-]{36}$/.test(m[1]) ? m[1] : 'x') : ''; };
+  const veutPublier = () => /^#\/salle\?(.*&)?publier=1/.test(ADR.hash);
   const isHere = () => DB && S.face && route() === 'salle';
   const CSP = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
   const CADRE_OK = !NATIF || /frame-src[^;]*https:\/\/callitcards\.com/.test(CSP);
@@ -203,7 +203,7 @@
     // une carte qu'on n'a pas, dans un classeur à soi : la fenêtre « Voir les offres » s'ouvre par-dessus la salle
     else if (m.type === 'callit-salle-offres' && !visite && typeof m.cle === 'string' && BYKEY.has(m.cle) && typeof openCmSheet === 'function') openCmSheet(m.cle);
     // une carte de sa collection, touchée dans un classeur : sa fiche (le retour ramène à la salle)
-    else if (m.type === 'callit-salle-fiche' && !visite && typeof m.cle === 'string' && BYKEY.has(m.cle)) location.hash = '#/carte/' + encodeURIComponent(m.cle);
+    else if (m.type === 'callit-salle-fiche' && !visite && typeof m.cle === 'string' && BYKEY.has(m.cle)) ADR.hash = '#/carte/' + encodeURIComponent(m.cle);
   });
 
   /* ---------- Classeurs à soi : « Toutes les cartes » (28/11/2026) ----------
@@ -273,7 +273,7 @@
         if (error) throw error;
         const r = await c.from('sl_posts').insert({ kind: 'salle', texte: t || null }).select('id').single();
         if (r.error) throw r.error;
-        d.close(); toast(tr('Ta salle est publique !')); location.hash = '#/salles';
+        d.close(); toast(tr('Ta salle est publique !')); ADR.hash = '#/salles';
       } catch (er) { e.submitter.disabled = false; err(tr('Envoi impossible. Réessaie plus tard.')); }
     });
     d.addEventListener('close', () => d.remove());
@@ -343,7 +343,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="back"]'); if (!b || !root || !root.contains(b) || !marqueSalle) return;
     e.stopImmediatePropagation(); e.preventDefault(); marqueSalle = false;
-    if (navDepth > 0) { goingBack = true; history.go(-2); } else location.hash = b.dataset.to || '#/';
+    if (navDepth > 0) { goingBack = true; history.go(-2); } else ADR.hash = b.dataset.to || '#/';
   }, true);
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-sl]'); if (!b || !root || !root.contains(b)) return;

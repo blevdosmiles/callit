@@ -11,7 +11,7 @@
   'use strict';
   if (typeof render !== 'function' || typeof CTR === 'undefined') return;
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s.replace(/\{(\d)\}/g, (m, i) => a[+i]));
-  const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const route = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const FACES = ['recto', 'verso'];
   const imgOf = f => f === CTR.side ? CTR.img : (CTR.faces[f] || {}).img;
   const LOf = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
@@ -132,7 +132,7 @@
   function retour() {
     LUM.retour = LUM.retour || 'analyser';
     if (LUM.depuis && typeof navDepth !== 'undefined' && navDepth > 0) { LUM.depuis = false; goingBack = true; history.back(); }
-    else { LUM.depuis = false; location.hash = '#/centrage'; }
+    else { LUM.depuis = false; ADR.hash = '#/centrage'; }
   }
   /* o : les photos, et ce qu'on retient de leur lecture (scanner-carte.js, lot). La lecture et son prix sont ceux de toutes les analyses
      (ctrIaRun, 1/1/2027) : avant, elle se faisait ici à part, avec un autre prix et parfois un autre agent. Ici, ce
