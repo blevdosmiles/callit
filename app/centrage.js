@@ -215,7 +215,22 @@ function ctrDetect(img, hint, type = CTR.type) {
     for (let i = k; i + k <= n; i++) { const h = (oy[1] - y0 - i) / pm; if (h < 4.6 || h > 9) continue; const v = Math.hypot(...[0, 1, 2].map(j => (2 * S[i][j] - S[i - k][j] - S[i + k][j]) / k)); if (v > mx) { mx = v; best = i; } }
     return best == null ? null : y0 + best - 1; // dernier rang du dessin, comme holo
   };
-  const pair = (p, P, n, o, B, ec, P2, P1, sous) => {
+  /* Dos sous plastique (02/01/2027, dos d'un Pikachu-ex en toploader : 85/15 au lieu de 51/49) : bordure dans l'ombre et dessin sombre à côté,
+     le saut le plus franc était le tourbillon blanc, 4 mm plus loin. Le dessin du dos est toujours le même : ses bordures gauche et droite
+     font ensemble 6,2 mm, celles du haut et du bas 7 mm (mesuré sur l'image entière du dos). Quand les deux traits trouvés s'écartent de
+     cette somme de plus de 0,8 mm, l'un des deux est faux : on cherche la paire de sauts, même faibles, qui la respecte, vue par les
+     6 bandes. Sinon rien ne bouge. a, b : bordures trouvées, en px ; renvoie les deux bordures ou null. */
+  const dosPaire = (B, o1, o2, a, b, vert) => {
+    const span = o2 - o1, mm = span / (vert ? 63 : 88), but = (vert ? 6.2 : 7) * mm; if (!(mm > 3) || Math.abs(a + b - but) <= 0.8 * mm) return null;
+    const w = Math.max(2, Math.round(0.35 * mm)), k0 = Math.round(0.8 * mm), k1 = Math.round(6.2 * mm);
+    const notes = [[o1, 1], [o2 - 1, -1]].map(([o, dir]) => { const S = []; for (let k = k0; k <= k1; k++) { let v = 0;
+      for (const P of B) { let g = 0; for (let c = 0; c < 3; c++) { let x = 0, y = 0; for (let j = 0; j < w; j++) { x += P[(o + dir * (k - 1 - j)) * 3 + c]; y += P[(o + dir * (k + j)) * 3 + c]; } g += ((x - y) / w) ** 2; } v += Math.min(1, Math.sqrt(g) / 24); }
+      S.push(v / B.length); } return S; });
+    let best = null;
+    for (let i = 0; i < notes[0].length; i++) for (let j = 0; j < notes[1].length; j++) { const e = Math.abs(i + j + 2 * k0 - but) / mm; if (e > 0.6 || Math.min(notes[0][i], notes[1][j]) < 0.4) continue; const v = notes[0][i] + notes[1][j] - e * 1.5; if (!best || v > best.v) best = { v, r: [i + k0, j + k0] }; }
+    return best && best.r;
+  };
+  const pair = (p, P, n, o, B, ec, P2, P1, sous, vert) => {
     const [o1, o2] = o, span = o2 - o1;
     if (ec) { const e1 = P1 ? holo(P1, o1, 1, span, 1, ec[0][0], ec[0][1]) : holo(P, o1, 1, span, 0.6, ec[0][0], ec[0][1]); let e2 = holo(P2, o2 - 1, -1, span, 0.6, ec[1][0], ec[1][1]);
       // Bas : la ligne du dessus (près du coin droit) est nette ; celle sous l'illustrateur est 1,2 à 2,7 mm plus bas
@@ -224,10 +239,11 @@ function ctrDetect(img, hint, type = CTR.type) {
       if (e1 != null && e2 != null) return [o1, e1, e2 + 1, o2].map(v => v / n * 100); }
     const i1 = (B ? med(B.map(Q => holo(Q, o1, 1, span, 0.4))) ?? holo(P, o1, 1, span) : nette ? holo(P, o1, 1, span) : inner(P, o1, 1, span)) ?? first(p, o1 + span * 0.02, o1 + span * 0.14, 1);
     const i2 = (B ? med(B.map(Q => holo(Q, o2 - 1, -1, span, 0.4))) ?? holo(P, o2 - 1, -1, span) : nette ? holo(P, o2 - 1, -1, span) : inner(P, o2 - 1, -1, span)) ?? first(p, o2 - span * 0.14, o2 - span * 0.02, -1);
+    const d = B && dosPaire(B, o1, o2, i1 - o1, o2 - 1 - i2, vert); if (d) return [o1, o1 + d[0], o2 - d[1], o2].map(v => v / n * 100);
     return [o1, i1, i2 + 1, o2].map(v => v / n * 100);
   };
   const ec = type === 'ecard' && !dos ? EC : null;
-  const Lc = [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x), ec && ec.x, ec && profEC(W, H, oy, 0.58, 0.84, (x, y) => y * W + x), ec && profEC(W, H, oy, 0.24, 0.40, (x, y) => y * W + x)), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x), ec && ec.y, ec && profEC(H, W, ox, 0.9, 0.955, (y, x) => y * W + x), null, ec && profEC(H, W, ox, 0.56, 0.82, (y, x) => y * W + x))];
+  const Lc = [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x), ec && ec.x, ec && profEC(W, H, oy, 0.58, 0.84, (x, y) => y * W + x), ec && profEC(W, H, oy, 0.24, 0.40, (x, y) => y * W + x), null, true), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x), ec && ec.y, ec && profEC(H, W, ox, 0.9, 0.955, (y, x) => y * W + x), null, ec && profEC(H, W, ox, 0.56, 0.82, (y, x) => y * W + x))];
   /* 29/12/2026 (revue, 60 photos de vendeurs) : sur une bordure classique, le profil moyen se trompe de trois façons. Trop court :
      une bordure usée ou pliée le long du bord arrête le trait dans la bordure (Tortank Set de Base : bas à 1,7 mm au lieu de 3,2 ;
      Florizarre : droite à 1,1 au lieu de 3,5). Trop long : une illustration qui passe sur le cadre, ou une ligne de texte, lui
