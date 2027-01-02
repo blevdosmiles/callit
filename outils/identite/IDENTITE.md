@@ -105,6 +105,7 @@ Repris du skill Impeccable le 01/01/2027, à sa demande, pour ce qui manquait ic
 | Fenêtre, petit message | `<dialog class="sheet">` + `.sheet-in` ; `toast()` |
 | Menu « … », liste d'actions | `feuilleActions(titre, lignes, fait)` (app/fenetres.js) : le nom de ce qu'on a touché, une ligne par action avec son picto, rouge pour supprimer ou bloquer ; la croix ferme, pas de bouton « Annuler ». Jamais une pile de boutons étirés |
 | Écran vide | `videRiche()` (app/morceaux.js) |
+| Rien trouvé, erreur | `impasse()` : la carte KO au drapeau blanc et un bouton ; adresse inconnue : `viewIntrouvable()` (#/404), où elle fait le zéro |
 | État d'une carte | `etatH()` (app/reglages.js) : toujours sa pastille de couleur, jamais « NM » seul |
 | Groupe de cartes | `.ce-s` (collection-ecran.css) : boîte du set, nom et valeur sur une ligne, barre fine, cartes, puis la case « + » avec « 1 sur 237 » |
 | Limite de prix | `.cimg-max` : une étiquette en relief sur l'image (`max` de `tile()`), pas un texte gris dessous |
@@ -156,6 +157,7 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 - Listes et sélecteurs du téléphone laissés bruts ; boutons ovales ou à coins carrés ; menus en plus alors qu'une ligne suffit.
 - Dessins plats ou géométriques, halos et dégradés « néon » gratuits, badges brillants : vrai volume, vraies cartes, courbes travaillées.
 - Un premier jet trop peu détaillé (01/01/2027) : un objet en couleur unie. Le carton a son scotch, ses plis, une couleur qui évolue ; un objet qui entre dans un autre passe derrière son bord, jamais à travers.
+- Un texte court sur deux lignes : **toujours une seule ligne quand c'est possible** (02/01/2027). Trop long : il finit par « … » et se lit en entier quand la souris passe dessus ; le numéro avant la collection (« 28/64  Jungle », `.sc-au-l`, scan-continu.css).
 - Deux chiffres de même couleur côte à côte (mettre le pourcentage en pastille) ; un grand vide à côté d'un bloc ; des noms sur deux lignes.
 - Sur une illustration (01/01/2027) : un nom posé sur un fond flou ou teinté, une bande de couleur dessous, les textes de la carte qui passent derrière. Cadrer le dessin seul, sous le nom et
   au-dessus de la première attaque, sans la bordure ; dessous, sans fond et toujours sur une seule ligne, le nom à gauche et le prix à droite (01/01/2027). Morceau à reprendre : `.set-t` (app/tuiles-set.js) ; un nom trop long finit par « … ».

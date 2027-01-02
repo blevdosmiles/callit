@@ -410,7 +410,7 @@
         const l = FICHES.get(id); if (l) l.annule = true; MIENS = MIENS.filter(x => String(x.id) !== id); if (LISTE) LISTE = LISTE.filter(x => String(x.id) !== id);
         toast(T('Live annulé')); ADR.hash = '#/lives'; }
       catch (e) { toast(T('Pas de connexion : réessaie dans un instant')); }
-    });
+    }, '', T('Garder le live')); // « Annuler » et « Annuler le live » côte à côte faisaient hésiter (02/01/2027)
   }
 
   document.addEventListener('click', e => {
