@@ -278,7 +278,7 @@
       const p = (await g('sl_profils?select=pseudo&user_id=eq.' + s.user_id))[0]; if (!p || !p.pseudo) return '';
       return bloc('salle', tr('Visite une salle 3D'), F('Celle de {0}', p.pseudo), `<div class="acj-ca"><img class="acj-sa" src="${esc(CallItSalles.PHOTO_URL(s.vignette))}" alt=""></div>`, `<a class="acp-go" href="#/salle/v/${s.user_id}">${tr('Visiter')}</a>`);
     },
-    quizpokemon: () => (PKM ? quizSujet('dex', 'quizpokemon') : ''),
+    quizpokemon: async () => (PKM ? quizSujet('dex', 'quizpokemon') : ''), // async comme les autres : choisirJour() attend une promesse
     quizillustrateur: () => quizSujet('ill', 'quizillustrateur'),
     quizserie: () => quizSujet('set', 'quizserie')
   };
@@ -310,7 +310,7 @@
   }
   function jour() {
     const sig = jourSig();
-    if (!J || J.sig !== sig) { const moi = J = { sig, html: null, vieux: J ? '' : jourGarde() }; setTimeout(() => choisirJour().then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = vagTenir(h); suivre(); majVote(); } else e.remove(); } }), 0); }
+    if (!J || J.sig !== sig) { const moi = J = { sig, html: null, vieux: J ? '' : jourGarde() }; setTimeout(() => choisirJour().catch(e => { console.error(e); return ''; }).then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = vagTenir(h); suivre(); majVote(); } else e.remove(); } }), 0); }
     setTimeout(majVote, 0);
     return J.html == null ? J.vieux || '<div class="sk acq acq-att" aria-hidden="true"></div>' : J.html;
   }
