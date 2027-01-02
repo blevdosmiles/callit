@@ -51,7 +51,8 @@
       [ET('o'), 'Illustration rare', 'Illustration rare', 'Character Rare', 'Shiny rare'],
       [ET('a', 'a'), 'Ultra rare', 'Ultra Rare', 'Full Art Trainer', 'Character Super Rare', 'Shiny Ultra Rare', 'Shiny rare V', 'Shiny rare VMAX', 'Rare Holo LV.X', 'Rare PRIME', 'LEGEND', 'Mega Attack Rare'],
       [ET('o', 'o'), 'Illustration spéciale rare', 'Special illustration rare'],
-      [ET('o', 'o', 'o'), 'Hyper rare', 'Hyper rare', 'Secret Rare', 'Mega Hyper Rare', 'Black White Rare', 'RGB Rare', 'Futuristic Rare']],
+      [ET('o', 'o', 'o'), 'Hyper rare', 'Hyper rare', 'Secret Rare', 'Mega Hyper Rare', 'Black White Rare'],
+      [ET('fv'), 'Futuriste rare', 'Futuristic Rare'], [RS_SYMB['RGB Rare'], 'RGB', 'RGB Rare']], // les Mew et Mewtwo du 30e : leur signe à eux, pas trois étoiles
     mtg: ['Commune', 'Peu commune', 'Rare', 'Mythique'],
     op: ['Commune', 'Peu commune', 'Rare', 'Super rare', 'Rare secrète'],
     dg: ['Commune', 'Peu commune', 'Rare', 'Super rare', 'Ultra rare', 'Rare secrète'],
@@ -69,7 +70,9 @@
   function puces(l) {
     const e = echelle(), rs = l.map(y => y.r), la = [...new Set(rs)].filter(Boolean).sort((a, b) => a - b), haut = la[la.length - 1];
     const ch = la.map(k => [k, rs.filter(x => x >= k).length]).filter(([, n]) => n < l.length); if (!ch.length) return '';
-    const puce = (k, n) => { const [sym, nom] = k ? e[k - 1] : ['', 'Toutes'], t = tr(RAR_FR[nom] || nom), dit = k && k < haut ? F('{0} et plus', t) : t, plus = k && k < haut ? ' +' : '';
+    // Le signe imprimé sur les cartes de ce rang quand elles ont toutes le même, sinon celui du rang
+    const signe = k => { const c = l.filter(y => y.r === k).map(y => y.c), un = f => { const t = new Set(c.map(f)); return t.size === 1 ? [...t][0] : ''; }; return [un(rarLogo) || e[k - 1][0], un(c => RAR_FR[rar(c)] || '') || e[k - 1][1]]; };
+    const puce = (k, n) => { const [sym, nom] = k ? signe(k) : ['', 'Toutes'], t = tr(RAR_FR[nom] || nom), dit = k && k < haut ? F('{0} et plus', t) : t, plus = k && k < haut ? ' +' : '';
       return `<button type="button" class="chip${mini === k ? ' on' : ''}" data-qr-r="${k}" aria-pressed="${mini === k}"${k ? ` aria-label="${esc(dit + ' : ' + n)}" title="${esc(dit)}"` : ''}>${sym ? `<span class="rs-s" aria-hidden="true">${sym}</span>` : esc(t)}${plus}${n ? `<span class="st-n">${n}</span>` : ''}</button>`; };
     return `<div class="pad chips scroll st-rar" role="group" aria-label="${esc(tr('Rareté'))}">${[[0, 0], ...ch].map(a => puce(...a)).join('')}</div>`;
   }
