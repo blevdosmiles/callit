@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ouverture_fond">#0c0d0c</color>
+    <color name="ouverture_call">#ededea</color>
+    <color name="ouverture_it">#4cc98a</color>
+    <bool name="ouverture_claire">false</bool>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Écran d'ouverture en clair : fond, encre et vert de styles.css (ciel, ink, gain). En sombre : values-night. -->
+<resources>
+    <color name="ouverture_fond">#f1f0ea</color>
+    <color name="ouverture_call">#16161a</color>
+    <color name="ouverture_it">#0a7a44</color>
+    <bool name="ouverture_claire">true</bool>
+</resources>

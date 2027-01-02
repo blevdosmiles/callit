@@ -24,7 +24,7 @@ for (const css of fichiers.filter(f => f.endsWith('.css')))
     if (!fichiers.includes(ref) && existsSync(join(racine, ref))) fichiers.push(ref);
 for (const f of fichiers) { mkdirSync(dirname(join(www, f)), { recursive: true }); cpSync(join(racine, f), join(www, f)); }
 for (const d of dossiers) if (existsSync(join(racine, d))) cpSync(join(racine, d), join(www, d), { recursive: true });
-cpSync(join(ici, '..', 'natif', 'natif.js'), join(www, 'natif.js'));
+for (const f of ['natif.js', 'theme-ouverture.js']) cpSync(join(ici, '..', 'natif', f), join(www, f));
 const SITE = 'https://callitcards.com';
 
 const page = join(www, 'index.html');
@@ -37,6 +37,10 @@ for (const [, ref] of html.matchAll(/<link rel="stylesheet" href="(?!https?:)([^
 html = html.replace(/<script src="(?!https?:|vendor\/)([^"?]+\.js)"[^>]*><\/script>\n?/g, (_, ref) => { scripts.push(ref); return ''; });
 if (!scripts.includes('app.js')) throw new Error('index.html : app.js introuvable');
 html = html.replace('</body>', '<script src="natif.js"></script>\n<script src="chargeur.js"></script>\n</body>');
+// Fond clair ou sombre avant la première image : juste après la couleur du téléphone (theme-color)
+const avant = html;
+html = html.replace(/<meta name="theme-color"[^>]*>/, m => m + '\n<script src="theme-ouverture.js"></script>');
+if (html === avant) throw new Error('index.html : balise theme-color introuvable');
 writeFileSync(join(www, 'chargeur.js'), 'window.CALLIT_LOCAL = ' + JSON.stringify({ scripts, styles }) + ';\n' + readFileSync(join(ici, '..', 'natif', 'chargeur.js'), 'utf8'));
 // Autoriser le code du site dans la politique de sécurité de la page
 const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/);

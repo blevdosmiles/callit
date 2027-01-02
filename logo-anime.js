@@ -100,14 +100,15 @@
     const t0 = depart || 0; anims.forEach(a => { a.currentTime = t0; });
   }
 
-  const fontePrete = () => { try { return document.fonts.check('700 30px Fraunces'); } catch (e) { return true; } };
+  const POLICE = window.CALLIT_POLICE || 'Fraunces'; // appli du téléphone : sa propre copie (mobile/natif/theme-ouverture.js)
+  const fontePrete = () => { try { return document.fonts.check('700 30px ' + POLICE); } catch (e) { return true; } };
   let attente = null;
   function scan(racine) {
     const els = [...(racine || document).querySelectorAll('.cl-mix:not([data-ok])')];
     if (!els.length) return;
     if (fontePrete()) { els.forEach(el => monter(el, +el.dataset.depart || 0)); return; }
     // la police doit être chargée avant de mesurer les lettres (sinon on mesure la police de secours)
-    attente ??= Promise.race([document.fonts.load('700 30px Fraunces'), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
+    attente ??= Promise.race([document.fonts.load('700 30px ' + POLICE), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
     attente.then(() => { attente = null; scan(racine); });
   }
   window.CallItLogoAnime = { scan };

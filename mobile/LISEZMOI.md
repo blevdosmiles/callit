@@ -32,7 +32,8 @@ Sur un ordinateur (Android Studio / Xcode installés) :
     npm install
     npm run android     # ou : npm run ios (Mac seulement)
 
-Icônes et écran de démarrage : `node outils/images-natives.js && npm run icones`.
+Icônes : `node outils/images-natives.js && npm run icones`.
+Écran d'ouverture (« CallIt! » sur fond clair ou sombre, même taille que `.loading.ouvre` dans styles.css) : `python3 outils/ouverture.py`.
 
 ## Ce qui demandera des comptes (au nom de l'éditeur)
 | Étape | Compte | Coût |

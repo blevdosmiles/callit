@@ -91,7 +91,12 @@
   }
 
   /* 5. Barre d'état : suit la couleur de fond choisie par app/reglages.js (balise theme-color). */
+  var themeDonne = null;
   function barre() {
+    // Android garde ce choix pour son écran d'ouverture (ThemePlugin.java)
+    var choix = 'auto';
+    try { choix = (JSON.parse(localStorage.getItem('callit.v1.settings') || '{}') || {}).theme || 'auto'; } catch (e) {}
+    if (P.Theme && choix !== themeDonne) { themeDonne = choix; P.Theme.choisir({ theme: choix }).catch(function () {}); }
     if (!P.StatusBar) return;
     var sombre = document.documentElement.dataset.theme === 'dark';
     P.StatusBar.setStyle({ style: sombre ? 'DARK' : 'LIGHT' }).catch(function () {});

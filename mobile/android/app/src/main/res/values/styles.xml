@@ -17,6 +17,10 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <!-- « CallIt! » en grand sur le fond de l'appli, clair ou sombre (ouverture.xml, values-night, ThemePlugin) -->
+        <item name="windowSplashScreenBackground">@color/ouverture_fond</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ouverture</item>
+        <item name="android:windowLightStatusBar">@bool/ouverture_claire</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>
