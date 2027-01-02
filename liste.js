@@ -290,17 +290,27 @@
       ${l.some(x => x.of) ? `<p class="lk-sec">${esc(F('Faire une offre demande un compte eBay.'))}</p>` : ''}<div class="lk-tt">${toutes ? `<a href="${esc(toutes.url)}" ${ebayRel(toutes)}>${esc(F('Toutes les annonces'))} ↗</a>` : ''}${am ? `<a href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>` : ''}</div></div>`;
   }
   // La cote (toutes langues ; celle de la version japonaise si on la regarde), pour juger le prix du vendeur
-  const cote = k => { const c = BYKEY.get(k), x = scelle(k), v = c ? price((langDe(k) === 'ja' && versionJa(c)) || c) : x ? sPrice(x) : null; return v ? eur(v) : ''; };
+  const carteDe = k => { const c = BYKEY.get(k); return c ? (langDe(k) === 'ja' && versionJa(c)) || c : null; };
+  const coteDeK = k => { const c = carteDe(k), x = c ? null : scelle(k); return (c ? price(c) : x ? sPrice(x) : null) || 0; };
+  const cote = k => { const v = coteDeK(k); return v ? eur(v) : ''; };
+  // Prévenir un proche qui ne connaît pas les prix (02/01/2027, son idée) : « Cher » quand l'annonce la moins chère, port compris, demande au moins
+  // le double de la cote et 20 € de plus ; sinon « En hausse » quand la cote a pris 30 % en un mois et que l'annonce n'est pas en dessous. Rien si la cote est peu sûre.
+  function alerte(k) {
+    const c = carteDe(k), v = coteDeK(k), m = v && meilleur(k); if (!m || P.offres[k] || (c && PKM && (quote(c) || {}).conf === 0)) return null;
+    const u = toUser(v), h = c ? evolSur(c) : null;
+    if (m.e >= 2 * u && m.e - u >= 20) return { cher: 1, t: F('Cher'), d: F('{0} % plus cher', Math.round((m.e / u - 1) * 100)) };
+    return h >= .3 && v >= 10 && m.e >= u ? { t: F('En hausse'), d: F('{0} sur 30 jours', `+${Math.round(h * 100)} %`) } : null;
+  }
   function ligne(k, cam) {
-    const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = k === 'objet:etb', m = !o && limite() && meilleur(k);
+    const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = k === 'objet:etb', m = !o && limite() && meilleur(k), al = (on || !c) && alerte(k);
     const etq = pris || o ? `<span class="lk-ok">${icon('check', 16)}${esc(pris ? par(k) : F(o === 'achete' ? 'Acheté' : 'Tu l’offres'))}</span>` : prixTxt(k);
-    return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}${on && cote(k) ? ' · ' + esc(F('Cote {0}', cote(k))) : ''}</span>${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
+    return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}${on && cote(k) && !al ? ' · ' + esc(F('Cote {0}', cote(k))) : ''}</span>${al ? `<span class="lk-sb${al.cher ? ' lk-al' : ''}">${esc(F('Cote {0}', cote(k)))} · ${esc(al.d)}</span>` : ''}${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
   }
   // Une carte à offrir, en image : la même vignette dans « Choisi par Lucas » et « Lucas collectionne » ; touchée, elle s'ouvre sur toute la largeur.
   // gd : les cartes gardées, avec leur cœur (« Lucas collectionne » seulement)
   function tuile(x, gd) {
-    const k = x.c.key, o = P.offres[k];
-    return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<div class="lk-tu${o === 'pris' ? ' pris' : ''}" data-b="${esc(k)}"><button type="button" class="lk-tb" ${o === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${o ? `<span class="lk-ok">${esc(o === 'pris' ? par(k) : F('Tu l’offres'))}</span>` : prixTuile(k)}</span></button>${o || !gd ? '' : `<button type="button" class="lk-gd" data-lk="garder" data-k="${esc(k)}" aria-pressed="${gd.has(k)}" aria-label="${esc(F('Garder cette carte'))}">${icon('heart', 16)}</button>`}</div>`;
+    const k = x.c.key, o = P.offres[k], al = alerte(k);
+    return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<div class="lk-tu${o === 'pris' ? ' pris' : ''}" data-b="${esc(k)}"><button type="button" class="lk-tb" ${o === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${al ? `<span class="lk-cam lk-alc${al.cher ? ' ko' : ''}">${esc(al.t)}</span>` : x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${o ? `<span class="lk-ok">${esc(o === 'pris' ? par(k) : F('Tu l’offres'))}</span>` : prixTuile(k)}</span></button>${o || !gd ? '' : `<button type="button" class="lk-gd" data-lk="garder" data-k="${esc(k)}" aria-pressed="${gd.has(k)}" aria-label="${esc(F('Garder cette carte'))}">${icon('heart', 16)}</button>`}</div>`;
   }
   const PLIS = [['cher', 'Au-dessus de ton budget'], ['tard', ''], ['rien', 'Pas d’annonce en ce moment']];
   const ENVIES = () => P.d.envies.map(x => x.k).filter(k => BYKEY.has(k) || scelle(k)), OBJETS = () => (P.d.plus.protections && PKM ? ['objet:etb', 'objet:boite', 'objet:coffre'] : []);
