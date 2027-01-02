@@ -36,13 +36,13 @@ jobs:
         with:
           name: CallIt-android-test
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
+          retention-days: 3
       # Version pour Google Play (.aab), à signer avec la clé d'envoi avant de l'envoyer dans la Play Console
       - uses: actions/upload-artifact@v4
         with:
           name: CallIt-google-play-non-signe
           path: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          retention-days: 30
+          retention-days: 1
       # Même fichier, déposé dans une pré-version GitHub pour être récupéré et signé hors de GitHub
       # (la clé d'envoi n'est jamais sur GitHub ; le .aab non signé ne contient rien de secret).
       - name: Pré-version Android (non signée)

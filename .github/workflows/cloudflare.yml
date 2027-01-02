@@ -7,8 +7,21 @@ name: Mise en ligne sur Cloudflare
 # Un seul secret : CLOUDFLARE_API_TOKEN (enregistré sous le nom CLOUDFARE_API_TOKEN le 27/11, les deux marchent) (jeton Cloudflare avec les droits Workers + R2).
 # Les clés R2 en sont tirées : identifiant = id du jeton, clé secrète = SHA-256 du jeton (règle Cloudflare).
 on:
+  # Une fusion qui ne touche que ces fichiers fait d'abord tourner « Numéro de version du site » (mêmes chemins, version.yml), qui relance la
+  # mise en ligne avec le nouveau numéro : sans ce filtre, chaque fusion mettait le site en ligne deux fois. Garder les deux listes pareilles
+  # (outils/test_mise_en_ligne.mjs).
   push:
     branches: [main]
+    paths-ignore:
+      - '*.js'
+      - 'app/**'
+      - '*.css'
+      - index.html
+      - manifest.webmanifest
+      - 'i18n/**'
+      - 'vendor/**'
+      - 'polices/**'
+      - 'icons/**'
   # Les relevés automatiques enregistrent avec le jeton du dépôt, ce qui ne déclenche pas « push » :
   # on relance donc la mise en ligne quand ils ont fini.
   workflow_run:
@@ -40,9 +53,34 @@ concurrency:
   group: cloudflare
   cancel-in-progress: false
 jobs:
+  # Deux relevés de prix sur trois n'ont rien de nouveau : on regarde d'abord, sur une petite machine, si main a changé depuis leur départ.
+  # « Numéro de version du site » met toujours en ligne, même raté ou annulé : la fusion qui l'a lancé n'a pas d'autre mise en ligne.
+  utile:
+    if: vars.CLOUDFLARE_ACTIF == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.name == 'Numéro de version du site')
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      oui: ${{ steps.voir.outputs.oui }}
+    steps:
+      - id: voir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENEMENT: ${{ github.event_name }}
+          TACHE: ${{ github.event.workflow_run.name }}
+          DEPART: ${{ github.event.workflow_run.created_at }}
+        run: |
+          oui=oui
+          if [ "$EVENEMENT" = workflow_run ] && [ "$TACHE" != "Numéro de version du site" ]; then
+            # Sans réponse de GitHub, on met en ligne
+            n=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&since=$DEPART&per_page=1" --jq length) || n=1
+            [ "$n" = 0 ] && oui=non
+          fi
+          echo "oui=$oui" >> "$GITHUB_OUTPUT"
+          echo "Mise en ligne : $oui"
   deployer:
+    needs: utile
     # Après un relevé, mise en ligne seulement s'il a réussi (un relevé raté n'a rien changé).
-    if: vars.CLOUDFLARE_ACTIF == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: needs.utile.outputs.oui == 'oui'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

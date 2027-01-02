@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   maj:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v4
       - run: python3 outils/maj_taux.py

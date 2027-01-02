@@ -17,6 +17,7 @@ name: Vérifications
 # (sans réseau) ; la boutique publiée correspond à ses sources (outils/boutique-3d/construire.sh --verifier).
 # Les frais de carte par banque dans une autre devise (cloudflare/wise.js, frais-cartes.js) : outils/essai_frais_cartes.mjs (sans réseau).
 # Ce qui suit le compte d'un appareil à l'autre, appli pas à jour comprise (app/synchro.js) : outils/test_synchro.mjs (sans réseau).
+# Une fusion est mise en ligne une seule fois (cloudflare.yml attend version.yml) : outils/test_mise_en_ligne.mjs.
 # Les versions figées de boto3 (outils/boto3.txt), dont la mise en ligne a besoin, s'installent.
 on:
   pull_request:
@@ -84,13 +85,21 @@ on:
       - boutique3d/**
       - data/sealed.json
       - .github/workflows/tests.yml
+      - .github/workflows/version.yml
+      - .github/workflows/cloudflare.yml
+      - outils/test_mise_en_ligne.mjs
   workflow_dispatch:
 permissions:
   contents: read
+# Une seule machine pour tout (02/01/2027) : chaque machine se paie à la minute entamée quand le dépôt est privé, et ces contrôles durent
+# quelques secondes. « if: !cancelled() » : un contrôle raté n'empêche pas les suivants de tourner, la PR reste en échec.
+concurrency:
+  group: verifications-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
-  morceaux:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  verifications:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
@@ -99,178 +108,103 @@ jobs:
             /app.js
             /index.html
             /*.js
-            outils/recoller.mjs
-            outils/test_adresses.mjs
-            outils/test_synchro.mjs
-          sparse-checkout-cone-mode: false
-      - name: Adresses des écrans en anglais, anciens liens acceptés
-        run: node outils/test_adresses.mjs
-      - name: Classeurs, ventes, enchères et collection d'un appareil à l'autre
-        run: node outils/test_synchro.mjs
-      - name: Les fichiers de app/ se recollent en un seul app.js, comme à la mise en ligne
-        run: node outils/recoller.mjs
-  cote:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: |
-            app/prix.js
+            .github/workflows
             outils
             data/prix.json
             data/prix_plus.json
-          sparse-checkout-cone-mode: false
-      - name: La cote de l'appli et celle du relevé sont les mêmes
-        run: python3 outils/test_cote.py
-  base:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: |
-            outils
-            data/cards.json
-          sparse-checkout-cone-mode: false
-      - name: La base de cartes est corrigée
-        run: python3 outils/corriger_base.py --verifier
-  images:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: |
-            outils
             data/cards.json
             data/images.json
-          sparse-checkout-cone-mode: false
-      - name: Une image n'est jamais celle d'une autre carte
-        run: python3 outils/test_images.py
-  donnees:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: |
-            app/base.js
-            outils
-            data/cards.json
-            data/prix.json
             data/jeux
-          sparse-checkout-cone-mode: false
-      - name: L'appli refait exactement les cartes d'origine (data/appli/)
-        run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js
-  evolutions:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: |
-            app/base.js
-            app/courbes.js
-            outils
-            data/cards.json
             data/sealed.json
-            data/prix.json
-            data/jeux
             historique
-          sparse-checkout-cone-mode: false
-      - name: Le « % sur 30 jours » est celui de la courbe de la fiche
-        run: python3 outils/courbes_sets.py && node outils/test_evolutions.js
-  controle-photos:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: |
             controle-images.js
             controle-travail.js
-            outils/test_controle.py
             vendor/nsfw
-          sparse-checkout-cone-mode: false
-      - name: Les fichiers du contrôle des photos du Social sont là
-        run: python3 outils/test_controle.py
-  controle-social:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: |
             cloudflare
             supabase/functions/ia-relais
             supabase/functions/notifier
-            outils/essai_moderation.mjs
-            outils/essai_avis.mjs
-            outils/essai_sauvegardes.mjs
-            outils/essai_equipe.mjs
-            outils/essai_menage.mjs
-            outils/essai_apercu_lien.mjs
-            outils/essai_apercu_testeur.mjs
-            outils/essai_notifications.mjs
-            outils/essai_etats_ebay.mjs
             /encheres.js
-            outils/essai_notes_psa.mjs
-            outils/essai_liste.mjs
-            outils/essai_frais_cartes.mjs
-            outils/boto3.txt
+            ou-acheter.js
+            boutique3d
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Une fusion est toujours mise en ligne, une seule fois
+        if: ${{ !cancelled() }}
+        run: node outils/test_mise_en_ligne.mjs
+      - name: Adresses des écrans en anglais, anciens liens acceptés
+        if: ${{ !cancelled() }}
+        run: node outils/test_adresses.mjs
+      - name: Classeurs, ventes, enchères et collection d'un appareil à l'autre
+        if: ${{ !cancelled() }}
+        run: node outils/test_synchro.mjs
+      - name: La cote de l'appli et celle du relevé sont les mêmes
+        if: ${{ !cancelled() }}
+        run: python3 outils/test_cote.py
+      - name: La base de cartes est corrigée
+        if: ${{ !cancelled() }}
+        run: python3 outils/corriger_base.py --verifier
+      - name: Une image n'est jamais celle d'une autre carte
+        if: ${{ !cancelled() }}
+        run: python3 outils/test_images.py
+      - name: L'appli refait exactement les cartes d'origine (data/appli/)
+        if: ${{ !cancelled() }}
+        run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js
+      - name: Le « % sur 30 jours » est celui de la courbe de la fiche
+        if: ${{ !cancelled() }}
+        run: python3 outils/courbes_sets.py && node outils/test_evolutions.js
+      - name: Les fichiers du contrôle des photos du Social sont là
+        if: ${{ !cancelled() }}
+        run: python3 outils/test_controle.py
       - name: Le contrôle automatique du Social note ce qu'il contrôle
+        if: ${{ !cancelled() }}
         run: node outils/essai_moderation.mjs
       - name: Avis des visiteurs et points
+        if: ${{ !cancelled() }}
         run: node outils/essai_avis.mjs
       - name: Analyses sauvegardées dans le compte
+        if: ${{ !cancelled() }}
         run: node outils/essai_sauvegardes.mjs
       - name: Ce qui attend l'équipe et les liens d'analyse signalés
+        if: ${{ !cancelled() }}
         run: node outils/essai_equipe.mjs
       - name: Ménage de la nuit (ce qui s'efface au bout d'un temps)
+        if: ${{ !cancelled() }}
         run: node outils/essai_menage.mjs
       - name: L'aperçu du lien de l'analyse reste dans la langue partagée
+        if: ${{ !cancelled() }}
         run: node outils/essai_apercu_lien.mjs
       - name: L'aperçu du lien testeur est dans la langue de l'adresse
+        if: ${{ !cancelled() }}
         run: node outils/essai_apercu_testeur.mjs
       - name: Notifications (rappels, annonces, téléphones à retirer)
+        if: ${{ !cancelled() }}
         run: node outils/essai_notifications.mjs
       - name: États écrits et rééditions dans les titres eBay
+        if: ${{ !cancelled() }}
         run: node outils/essai_etats_ebay.mjs
       - name: Prix par note PSA
+        if: ${{ !cancelled() }}
         run: node outils/essai_notes_psa.mjs
       - name: Liste de cadeaux partagée (lien, réservations, annonces)
+        if: ${{ !cancelled() }}
         run: node outils/essai_liste.mjs
       - name: Frais de carte par banque dans une autre devise
+        if: ${{ !cancelled() }}
         run: node outils/essai_frais_cartes.mjs
       - name: Envoi vers R2, versions figées installables
+        if: ${{ !cancelled() }}
         run: |
           pip install -q --require-hashes -r outils/boto3.txt
           python3 -c "import boto3; from botocore.config import Config; boto3.client('s3', endpoint_url='https://exemple.invalid', aws_access_key_id='essai', aws_secret_access_key='essai', region_name='auto', config=Config(retries={'max_attempts': 8, 'mode': 'adaptive'})); print(boto3.__version__)"
-  boutique-3d:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: |
-            app/scelles.js
-            ou-acheter.js
-            cloudflare
-            boutique3d
-            outils/boutique-3d
-            outils/essai_ou_acheter.mjs
-            data/cards.json
-            data/sealed.json
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - name: Où l'acheter reconnaît la bonne boîte
+        if: ${{ !cancelled() }}
         run: node outils/essai_ou_acheter.mjs
       - name: La boutique publiée correspond à ses sources
+        if: ${{ !cancelled() }}
         run: sh outils/boutique-3d/construire.sh --verifier
+      # En dernier : il efface app/, dont les contrôles d'avant ont besoin
+      - name: Les fichiers de app/ se recollent en un seul app.js, comme à la mise en ligne
+        if: ${{ !cancelled() }}
+        run: node outils/recoller.mjs

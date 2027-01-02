@@ -261,7 +261,8 @@ Il applique les corrections ci-dessus. Puis vérifier les liens : une base refai
 Chaque fusion dans `main` met le site à jour toute seule, en une dizaine de minutes :
 1. `.github/workflows/cloudflare.yml` envoie les pages et les images dans R2, fait les bases au format de l'appli, rend le code difficile
    à relire (`outils/rendre_illisible.sh`), le regroupe (`outils/regrouper.mjs`) et met en ligne le Worker (`wrangler.jsonc`) ;
-2. si l'appli a changé, `version.yml` écrit le nouveau numéro de version, ce qui relance une mise en ligne.
+2. si l'appli a changé, `version.yml` passe d'abord : il écrit le nouveau numéro de version, puis lance la mise en ligne. Les deux listes
+   de chemins doivent rester pareilles (`outils/test_mise_en_ligne.mjs`).
 
 Pour essayer une PR avant de la fusionner : lui mettre l'étiquette « copie-de-test » (`cloudflare-test.yml` répond avec l'adresse).
 
