@@ -24,7 +24,9 @@
 /* « Pour bien commencer » (13/12/2026) : trois premiers pas à cocher */
 .dp { margin-top: 14px; background: var(--surface); border-radius: var(--r-m); padding: 14px 14px 6px; box-shadow: 0 1px 0 var(--line); transition: opacity .2s, transform .2s; }
 .dp.dp-sort { opacity: 0; transform: translateY(-6px); }
-.dp-h { display: flex; align-items: center; gap: 10px; }
+/* En-tête : écart de 8 px, et 4 px pris sur la marge de droite quand la place manque. À 360 px de large, « Pour bien commencer »
+   passait sur deux lignes à 4 px près (02/01/2027 : « une ligne quand c'est possible toujours »). */
+.dp-h { display: flex; align-items: center; gap: 8px; margin-right: -4px; }
 .dp-h h2 { margin: 0; font-family: var(--serif); font-size: var(--t-l); font-weight: 600; }
 .dp-c { font-size: var(--t-s); color: var(--muted2); }
 .dp-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 13px; cursor: pointer; }

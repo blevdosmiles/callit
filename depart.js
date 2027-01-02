@@ -13,14 +13,14 @@
   // déjà passé quand l'appli téléphone charge ses scripts (mobile/natif/chargeur.js) : l'étape n'y était jamais cochée.
   // Une carte de la collection qui a déjà son centrage gardé compte aussi : rien à refaire.
   const mesuree = () => !!etat().mesure || collection.some(it => it.ctr && (it.ctr.r || it.ctr.v));
-  // Petites phrases des pas 1 et 2 : courtes, elles tiennent sur une seule ligne au téléphone (dès 320 px de large) et sur ordinateur,
-  // dans les cinq langues (02/01/2027 : « raccourcir pour tenir une ligne »). Celle du pas 3 passe encore à la ligne sur ordinateur
-  // et à 320 px. Avant d'en allonger une, la mesurer dans le vrai bloc.
+  // Titres et petites phrases des pas : courts, chacun tient sur une seule ligne au téléphone (dès 320 px de large) et sur ordinateur
+  // (dès 1 024 px), dans les cinq langues (02/01/2027 : « une ligne quand c'est possible toujours »). Entre 700 et 1 000 px, les trois
+  // colonnes de Pokémon sont trop étroites pour une ligne. Avant d'allonger un texte, le mesurer dans le vrai bloc.
   function pas() {
     return [
       ['carte', tr('Ajouter ma première carte'), tr('Sa cote en une photo'), PKM ? '#/scan' : '#/scanner', collection.length > 0],
       ['mesure', tr('Analyser une carte'), tr('Centrage et état : à grader ?'), '#/scanner', mesuree()],
-      ['prefs', tr('Choisir mes Pokémon préférés'), tr('Leurs cartes et leurs enchères d’abord'), '#/preferes', favs()]
+      ['prefs', tr('Choisir mes Pokémon'), tr('Leurs cartes et enchères d’abord'), '#/preferes', favs()]
     ].filter(x => x[0] !== 'prefs' || PKM); // hors Pokémon (Magic, One Piece…), ce pas n'a pas de sens : il n'est pas affiché (17/12/2026)
   }
   function bloc(o = {}) {
