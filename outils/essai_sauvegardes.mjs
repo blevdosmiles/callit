@@ -81,6 +81,15 @@ t('photo fine sans la clé : le compte du propriétaire oui, un autre ou personn
 t('face remplacée : l’ancienne photo fine part', await met('recto', jpg(5000)) === 200 && !M.has(F8));
 await met('fine-recto', jpg(5000)); await va('DELETE', '/api/compte/analyses/' + c8.code, A);
 t('lien effacé : la photo fine aussi', ![...M.keys()].some(k => k.startsWith('analyses/' + c8.code)), [...M.keys()].filter(k => k.includes(c8.code)));
+// Demande d'avis coupée puis remise (02/01/2027) : même lien, même ligne, et les photos qui arrivent en même temps n'effacent pas le choix
+const C9 = 'cccccccc-3333', trait = { lr: 50, tb: 50, l: [0, 5, 95, 100, 0, 5, 95, 100] }, c9 = (await lien({ jeton: jeton(C9), seul: true, cseul: true, marge: true, recto: trait })).j;
+const fiche9 = () => JSON.parse(M.get('analyses/' + c9.code + '.json').v), met9 = async (quoi, b, cle = c9.cle) => { const url = `https://x/api/analyse/${c9.code}/${quoi}?cle=${cle}`; return (await analyse(new Request(url, { method: 'PUT', body: b }), env, new URL(url))).status; };
+t('avis : pas sans la clé du lien', await met9('pub', '{"pub":false}', 'fausse') === 404 && fiche9().pub === true);
+await Promise.all([met9('recto', jpg(5000)), met9('image', jpg(5000)), met9('pub', '{"pub":false,"seul":true}')]); l = await liste(C9);
+t('avis coupé pendant l’envoi des photos : rien ne se perd', fiche9().pub === false && fiche9().seul === false && !!fiche9().image && !!fiche9().faces.recto && !(await pg(c9.code)).includes('avis-cfg'), fiche9());
+t('avis coupé : toujours une seule ligne', l.length === 1 && l[0].code === c9.code && l[0].pub === false && l[0].seul === true, l);
+await met9('pub', '{"pub":true,"seul":true}'); l = await liste(C9);
+t('avis remis : le vote revient, même ligne', l.length === 1 && l[0].pub === true && fiche9().seul === true && (await pg(c9.code)).includes('avis-cfg'), l);
 // Centrages gardés (31/12/2026) : dits comme tels, et les premiers à laisser leur place au-delà de 50
 const D = 'dddddddd-4444', cen = (x = {}) => corps({ psa: 10, cen: [52, 48], rec: { recto: { img: IMG, L }, ia: { recto: null, verso: null } }, ...x });
 await va('PUT', S + 'centr-1', D, cen()); await va('PUT', S + 'analy-1', D, corps({ cen: [52, 52] })); l = await liste(D);

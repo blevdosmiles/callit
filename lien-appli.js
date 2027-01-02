@@ -21,15 +21,22 @@
     clearTimeout(attente); cadre = null;
     root.querySelector('.pl-c').innerHTML = `<div class="pad"><div class="banner"><span style="flex:1">${esc(tr('Lecture impossible. Vérifie ta connexion.'))}</span><button class="btn small" data-pl="encore">${esc(tr('Réessayer'))}</button></div></div>`;
   }
+  // Lien expiré (02/01/2027) : le serveur renvoyait vers l'accueil du site, montré dans le cadre, puis l'appli accusait la connexion
+  function expire() {
+    clearTimeout(attente); attente = 0; cadre = null;
+    root.querySelector('.pl-c').innerHTML = `<div class="pad"><div class="banner"><span style="flex:1">${esc(tr('Ce lien d’analyse a expiré : il dure 7 jours.'))}</span></div></div>`;
+    root.querySelector('[data-act="ctrshare"]').remove();
+  }
   function monter(c) {
     quitter(); ici = c;
     app.innerHTML = `<div class="pl"><div class="top">${backBtn('#/analyses')}<h1 class="title">${esc(tr('Analyse partagée'))}</h1><button class="iconbtn" data-act="ctrshare" data-c="${c}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div><div class="pl-c"></div></div>`;
     root = app.querySelector('.pl'); app.dataset.r = 'partage'; document.title = tr('Analyse partagée') + ' · CallIt!'; document.body.classList.add('pl-on');
     const o = { theme: document.documentElement.dataset.theme, appareil: appareil(), mien: load('liensAvis', []).some(x => x.code === c && x.cle), defauts: rendu('callit.defautsLien', c), centrage: rendu('callit.centrageLien', c) };
     const f = document.createElement('iframe'); f.title = tr('Analyse partagée'); f.allow = 'fullscreen';
-    f.src = `${SITE}/${c}?l=${UI}#appli=${encodeURIComponent(JSON.stringify(o))}`; cadre = f; root.querySelector('.pl-c').append(f);
+    f.src = `${SITE}/${c}?l=${UI}#appli=${encodeURIComponent(JSON.stringify(o))}`; cadre = f; f.style.visibility = 'hidden'; root.querySelector('.pl-c').append(f); // montré quand la page s'annonce
+    fetch(`${SITE}/api/analyse/${c}/la`, { cache: 'no-store' }).then(r => { if (r.status === 404 && cadre === f && attente) expire(); }, () => {});
     attente = setTimeout(() => { if (cadre === f) rate(); }, 20000);
-    f.addEventListener('load', () => setTimeout(() => { if (cadre === f && attente) rate(); }, 1200)); // chargée sans s'annoncer : pas de réseau, ou lien expiré
+    f.addEventListener('load', () => setTimeout(() => { if (cadre === f && attente) rate(); }, 1200)); // chargée sans s'annoncer : pas de réseau
   }
   // Le compte connecté, donné à la seule page de notre site : sinon elle propose « Se connecter » à quelqu'un qui l'est déjà (01/01/2027)
   async function donnerCompte(page) {
@@ -38,7 +45,7 @@
   }
   addEventListener('message', e => {
     if (!cadre || e.source !== cadre.contentWindow || e.origin !== SITE) return; const m = e.data || {};
-    if (m.type === 'callit-lien-pret') { clearTimeout(attente); attente = 0; donnerCompte(e.source); return; }
+    if (m.type === 'callit-lien-pret') { clearTimeout(attente); attente = 0; cadre.style.visibility = ''; donnerCompte(e.source); return; }
     if (m.type !== 'callit-lien-aller') return;
     let u; try { u = new URL(m.href); } catch (x) { return; }
     if (!/^https?:$/.test(u.protocol)) return;
