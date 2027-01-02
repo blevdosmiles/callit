@@ -1,4 +1,4 @@
-/* CallIt! · une carte courbée, sur l'écran « Centrage » (02/01/2027, essai) : « c'est le même outil de centrage, y a rien qui change, c'est juste qu'on le rend plus
+/* CallIt! · une carte courbée, sur l'écran « Centrage » (02/01/2027) : « c'est le même outil de centrage, y a rien qui change, c'est juste qu'on le rend plus
    précis ». La petite carte, la loupe, le zoom, les languettes et les flèches sont ceux de centrage-verifier.js ; ici, les traits suivent le bord au lieu d'être droits,
    avec cinq repères par côté et l'écart en mm à chacun. Un repère ne se déplace pas seul : le trait bouge d'un bloc, la réglette « Courbure » creuse ou aplatit les bords.
    Une droite ou un arc, jamais de vague, jamais grossi ni posé sur une photo déformée (les deux refusés).
@@ -22,8 +22,8 @@
   const val = (A, t) => { const x = X(t); return A.a * x * x + A.b * x + A.c; }, moyenne = A => A.c + A.a * R2;
   // Les points au quart se posent toujours sur l'arc
   const pose = o => { const A = arc(o); [1, 3].forEach(k => { o.p[k] = val(A, T[k]); }); return A; };
-  function trait(i) { // un trait déplacé d'ailleurs (annulation, type de carte) emporte son arc
-    const o = face()[i], e = CTR.L[i] - moyenne(arc(o)); if (Math.abs(e) > 1e-6) o.p = o.p.map(v => v + e); return o;
+  function trait(i, o = face()[i], L = CTR.L) { // un trait déplacé d'ailleurs (annulation, type de carte) emporte son arc
+    const e = L[i] - moyenne(arc(o)); if (Math.abs(e) > 1e-6) o.p = o.p.map(v => v + e); return o;
   }
 
   // La taille de la carte sur la photo, pour dire les écarts en mm
@@ -112,8 +112,8 @@
     BORD.forEach(i => { R[i] = bordLu(S, i, L, p(i)); }); [[1, 0], [2, 3], [5, 4], [6, 7]].forEach(([c, b]) => { R[c] = bordLu(S, c, L, p(c), R[b] ? R[b].a : 0); }); return R; } // le cadre est imprimé sur la même carte : même courbe que le bord
 
   /* ---------- Le dessin ---------- */
-  const PTS = (i, n) => { const A = arc(trait(i)), v = i < 4, L = CTR.L, [a, b] = v ? [L[4], L[7]] : [L[0], L[3]]; // le trait dépasse les coins, d'un bord de la photo à l'autre, comme un trait droit
-    return Array.from({ length: n + 1 }, (_, k) => { const m = 100 * k / n, u = val(A, (m - a) / (b - a)); return v ? [u, m] : [m, u]; }); };
+  const PTS = (i, n, o, L = CTR.L, m0 = 0, m1 = 100) => { const A = arc(trait(i, o, L)), v = i < 4, [a, b] = v ? [L[4], L[7]] : [L[0], L[3]]; // le trait dépasse les coins, d'un bord de la photo à l'autre, comme un trait droit
+    return Array.from({ length: n + 1 }, (_, k) => { const m = m0 + (m1 - m0) * k / n, u = val(A, (m - a) / (b - a)); return v ? [u, m] : [m, u]; }); };
   const repere = (i, k) => { const v = i < 4, L = CTR.L, [a, b] = v ? [L[4], L[7]] : [L[0], L[3]], m = a + T[k] * (b - a), u = trait(i).p[k]; return v ? [u, m] : [m, u]; };
   const svg = (o, c) => { let s = o.querySelector('svg.' + c); if (!s) { s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', c); s.setAttribute('aria-hidden', 'true'); o.prepend(s); } return s; };
   // Les positions des 8 traits à l'endroit que montre la loupe (m, en % de la photo le long du côté) : elle s'y cale comme sur des traits droits
@@ -138,12 +138,19 @@
   const VUS = new Set();
   function image(src) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; }); }
   async function regarde() {
-    const src = CTR.img; if (!src || !CTR.L || VUS.has(src)) return; VUS.add(src);
+    const src = CTR.img; if (!src || !CTR.L || CTR.lien || VUS.has(src)) return; // CTR.lien : un visiteur juge les traits du lien, tels quels
+    VUS.add(src);
     try { await new Promise(r => setTimeout(r, 60)); const im = await image(ctrSrc(src)); if (CTR.img !== src || !CTR.L) { VUS.delete(src); return; }
       const r = propose(im, CTR.L); if (!r.ok || on() || CTR.okd.has(src)) return;
       (CTR.courbes = CTR.courbes || {})[src] = r.arcs; r.arcs.forEach((o, i) => { CTR.L[i] = moyenne(pose(o)); }); AXES.delete(src); ctrSoft(); document.dispatchEvent(new Event('change'));
     } catch (e) { /* photo illisible : les traits droits restent */ }
   }
   document.addEventListener('callit-ctr-repart', () => { CTR.courbes = null; VUS.clear(); AXES.clear(); });
-  window.CallItCourbe = { on, ici, trace, lit, propose, etat: () => face() || null, remet: o => { const C = CTR.courbes = CTR.courbes || {}; if (o) C[CTR.img] = o; else delete C[CTR.img]; } };
+  /* Hors de l'écran : les arcs d'une face, avec la photo gardée (app/analyses-gardees.js) et sur l'image partagée (centrage-image.js). Sans arc, des traits droits. */
+  const copie = img => { const o = img && CTR.courbes && CTR.courbes[img]; return o ? o.map(({ p }) => ({ p: p.map(v => Math.round(v * 1e4) / 1e4) })) : null; };
+  const garde = img => { const c = copie(img); return c ? { courbe: c.map(o => o.p) } : {}; };
+  const rend = f => { const c = f && f.courbe; if (Array.isArray(c) && c.length === 8 && c.every(p => Array.isArray(p) && p.length === 5 && p.every(Number.isFinite))) (CTR.courbes = CTR.courbes || {})[f.img] = c.map(p => ({ p: p.slice() })); };
+  // Le trait i de la face, de m0 à m1 (en % de la photo, le long du côté)
+  const points = (C, L, i, m0, m1) => C ? PTS(i, 40, C[i], L, m0, m1) : [m0, m1].map(m => i < 4 ? [L[i], m] : [m, L[i]]);
+  window.CallItCourbe = { copie, garde, rend, points, on, ici, trace, lit, propose, etat: () => face() || null, remet: o => { const C = CTR.courbes = CTR.courbes || {}; if (o) C[CTR.img] = o; else delete C[CTR.img]; } };
 })();

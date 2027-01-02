@@ -13,7 +13,7 @@
   window.ctrImageCentrage = async function (lang, rr, rv, link, type) {
     // Photos et traits pris tout de suite : l'écran peut passer à la suite pendant que l'image se dessine
     const src = k => k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {};
-    const f = [['recto', rr], ['verso', rv]].filter(x => x[1]).map(([k, r]) => ({ k, r, img: src(k).img, L: (src(k).L || []).slice() }));
+    const f = [['recto', rr], ['verso', rv]].filter(x => x[1]).map(([k, r]) => ({ k, r, img: src(k).img, L: (src(k).L || []).slice(), C: window.CallItCourbe ? CallItCourbe.copie(src(k).img) : null }));
     if (!f.length) return null;
     const G = ctrGrades(rr, rv), cle = CTR.key, premiere = CTR.first, sansBord = CTR.type === 'full';
     const lue = ctrIaFaces().length, usure = window.CallItUsure && !lue ? CallItUsure.attend().catch(() => []) : []; // usure repérée sur les bordures (usure.js) ; carte analysée : c'est l'analyse qui en parle
@@ -45,10 +45,13 @@
     g.fillStyle = 'rgba(12,10,20,.38)'; g.fillRect(0, Y, W, S);
     const deux = f.length > 1, cw = deux ? 452 : 466, ch = cw * 88 / 63, y0 = Y + (S - ch - 230) / 2 + 30;
     const n1 = v => (Math.round(Math.max(0, v) * 10) / 10).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mm';
-    f.forEach(({ k, r, L }, n) => {
+    f.forEach(({ k, r, L, C }, n) => {
       const i = pics[n], nw = i.naturalWidth, nh = i.naturalHeight, cx = deux ? (n ? W - 44 - cw / 2 : 44 + cw / 2) : W / 2;
       const a = [L[0] / 100 * nw, L[3] / 100 * nw, L[4] / 100 * nh, L[7] / 100 * nh], e = Math.min(cw / (a[1] - a[0]), ch / (a[3] - a[2])), w = (a[1] - a[0]) * e, h = (a[3] - a[2]) * e;
-      const X = cx - w / 2, yc = y0 + 16 + 48, Yc = yc + (ch - h) / 2, px = j => X + (L[j] / 100 * nw - a[0]) * e, py = j => Yc + (L[j] / 100 * nh - a[2]) * e;
+      const X = cx - w / 2, yc = y0 + 16 + 48, Yc = yc + (ch - h) / 2;
+      // Un trait, droit ou courbé comme sur l'écran (centrage-courbe.js), de d0 à d1 (en % de la photo)
+      const ligne = (j, d0, d1) => (window.CallItCourbe ? CallItCourbe.points(C, L, j, d0, d1) : [d0, d1].map(m => j < 4 ? [L[j], m] : [m, L[j]])).map(([x, y]) => [X + (x / 100 * nw - a[0]) * e, Yc + (y / 100 * nh - a[2]) * e]);
+      const contour = (g0, d0, h0, b0) => { [...ligne(h0, L[g0], L[d0]), ...ligne(d0, L[h0], L[b0]), ...ligne(b0, L[d0], L[g0]), ...ligne(g0, L[b0], L[h0])].forEach(([x, y], q) => q ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
       g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 34px ${serif}`; g.fillText(T(k === 'recto' ? 'Avant' : 'Arrière'), cx, y0);
       // La carte seule, un filet de photo autour pour voir que le trait est bien sur son bord
       const m = 8, sx0 = Math.max(0, a[0] - m / e), sy0 = Math.max(0, a[2] - m / e), sx1 = Math.min(nw, a[1] + m / e), sy1 = Math.min(nh, a[3] + m / e);
@@ -58,12 +61,12 @@
       // Hachures foncées sur une bordure claire, claires sur une bordure foncée (dos bleu), pour les voir partout
       let clair = true; try { const t = document.createElement('canvas'); t.width = t.height = 1; const q = t.getContext('2d'); q.drawImage(i, a[0], a[2] + (a[3] - a[2]) * .3, Math.max(1, (L[1] - L[0]) / 100 * nw), (a[3] - a[2]) * .4, 0, 0, 1, 1); const o = q.getImageData(0, 0, 1, 1).data; clair = o[0] * .3 + o[1] * .59 + o[2] * .11 > 110; } catch (e) {}
       // Bordures : hachures vertes entre le bord de la carte et la fin de la bordure
-      g.beginPath(); g.rect(X, Yc, w, h); g.rect(px(1), py(5), px(2) - px(1), py(6) - py(5)); g.clip('evenodd');
-      g.fillStyle = 'rgba(31,163,92,.16)'; g.fillRect(X, Yc, w, h); g.strokeStyle = clair ? 'rgba(6,84,44,.6)' : 'rgba(110,235,165,.6)'; g.lineWidth = 1.5; g.beginPath();
-      for (let d = -h; d < w; d += 11) { g.moveTo(X + d, Yc + h); g.lineTo(X + d + h, Yc); } g.stroke(); g.restore();
+      g.beginPath(); contour(0, 3, 4, 7); contour(1, 2, 5, 6); g.clip('evenodd');
+      g.fillStyle = 'rgba(31,163,92,.16)'; g.fillRect(X - 8, Yc - 8, w + 16, h + 16); g.strokeStyle = clair ? 'rgba(6,84,44,.6)' : 'rgba(110,235,165,.6)'; g.lineWidth = 1.5; g.beginPath();
+      for (let d = -h - 11; d < w + 11; d += 11) { g.moveTo(X + d - 8, Yc + h + 8); g.lineTo(X + d + h + 8, Yc - 8); } g.stroke(); g.restore();
       // Les 8 traits, fins et en pointillé comme dans l'appli (styles.css, .ctr-line), qui dépassent un peu comme sur un plan
-      const dep = 14; g.setLineDash([14, 8]); L.forEach((v, j) => { const bord = j % 4 === 0 || j % 4 === 3, p = j < 4 ? px(j) : py(j);
-        const trace = () => { g.beginPath(); if (j < 4) { g.moveTo(p, Yc - dep); g.lineTo(p, Yc + h + dep); } else { g.moveTo(X - dep, p); g.lineTo(X + w + dep, p); } g.stroke(); };
+      const dep = 14; g.setLineDash([14, 8]); L.forEach((v, j) => { const bord = j % 4 === 0 || j % 4 === 3, dm = dep / e / (j < 4 ? nh : nw) * 100, l = j < 4 ? ligne(j, L[4] - dm, L[7] + dm) : ligne(j, L[0] - dm, L[3] + dm);
+        const trace = () => { g.beginPath(); l.forEach(([x, y], q) => q ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
         g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; trace(); g.strokeStyle = bord ? '#fff' : '#3fe08a'; g.lineWidth = 2; trace(); }); g.setLineDash([]);
       // La largeur de chaque bordure, à côté d'elle
       const M = mm(L); g.fillStyle = '#fff'; g.font = `600 28px ${sans}`;
