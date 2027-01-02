@@ -43,6 +43,8 @@ function finitionIA(c, side) {
   const f = side === 'recto' && finitionCarte(c); if (!f || !(f.cristal || f.holo || f.texture || f.ecard)) return ''; // carte simple : rien à préciser, la lecture reste la même
   const t = [`Carte reconnue par l'appli : ${f.nom}, ${f.set}${f.annee ? ' (' + f.annee + ')' : ''}, n° ${f.num}${f.rarete && f.rarete !== 'None' ? ', rareté ' + f.rarete : ''}.`];
   if (f.cristal) t.push("C'est une carte « Cristal » de l'époque e-Card : tout le recto, cadre et bordures compris, est recouvert d'un holo cristal en relief, avec des paillettes, des reflets en éclats et un motif régulier qui scintille. Ce motif et ses reflets sont l'impression normale de la carte : ce ne sont ni des rayures, ni des points blancs, ni des plis, ni des taches. Un défaut doit casser ce motif (trait isolé qui le coupe, creux, bosse, blanc sur l'arête).");
+  // Les 30 réimpressions du 30ᵉ : paillettes et étoiles jusque dans la bordure dorée (02/01/2027), que l'image officielle montre unie.
+  else if (c.set.id === '30th-c') t.push("Tout le recto, cadre et bordure dorée compris, est recouvert de paillettes et d'étoiles brillantes imprimées, de toutes les couleurs. Leurs éclats, clairs ou colorés, ne sont pas des défauts.");
   else if (f.holo) t.push("L'illustration est holographique : ses reflets et son motif brillant ne sont pas des défauts.");
   if (f.texture && !f.cristal) t.push('Cette rareté a souvent une surface texturée en relief : voir la règle des foils texturés.');
   if (f.ecard) t.push("Carte de l'époque e-Card : la bordure gauche et la bordure du bas sont plus larges par design (ce n'est ni un défaut ni un décentrage).");
