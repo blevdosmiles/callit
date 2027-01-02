@@ -141,6 +141,9 @@
 .lk-tu .p { display: block; min-height: 20px; font-size: var(--t-m); line-height: 20px; }
 .lk-tu .lk-att { margin-top: 4px; }
 .lk-cam { position: absolute; left: 5px; bottom: 5px; background: rgba(22, 22, 26, .86); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.4; border-radius: 99px; padding: 2px 8px; }
+.lk-cam.lk-alc { font-size: 13px; }
+.lk-cam.ko { background: #b4232a; }
+.lk-al { color: var(--loss); }
 .lk-large { grid-column: 1 / -1; }
 .lk-plus { display: block; margin: 8px 0 0; font-weight: 600; font-size: var(--t-s); text-decoration: none; }
 
