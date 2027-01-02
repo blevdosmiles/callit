@@ -56,6 +56,7 @@ Règles pour que ça reste rangé :
 - L'appli téléphone n'a que `index.html`, ses scripts, ses feuilles de style et `data/`, `historique/`, `i18n/`, `icons/`, `polices/`,
   `vendor/`. Le reste (une image de `img/`, une page, un script chargé au besoin) se demande par `surSite('…')` : sinon il manque
   seulement là-bas, et rien ne le montre sur le site.
+  Android déplie les `.gz` en fabriquant l'appli (`OCR_GZ`, app/scan-lecture.js) : essayer avec le contenu du vrai fichier `.aab`, pas seulement avec `mobile/www`.
 - Un fichier qui a son écran l'inscrit par `ecran(f)` (`app.js`, « Rendu ») ; `f` rend `true` quand l'écran affiché est le sien. Ne jamais
   remplacer `render()`, ni aucune fonction d'un autre fichier.
 - Un seul outil par usage, le même partout : trouver, redresser et cadrer une carte, régler le centrage, scanner. Un écran l'appelle avec
