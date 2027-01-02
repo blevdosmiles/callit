@@ -95,14 +95,15 @@ function vxTraits(t, w) {
   const un = (cls, v, k) => `<i class="${k % 4 < 2 ? 'v' : 'h'} ${cls}" style="${k % 4 < 2 ? 'left' : 'top'}:${v}%"></i>`;
   return `<span class="vx-traits-c"${w ? ` style="--vxw:${w}px"` : ''}>${t.map((v, k) => un(k < 4 ? 'o' : 'c', v, k)).join('')}</span>`;
 }
-// « Mes classeurs » encore vide (02/01/2027) : un vrai classeur s'ouvre, quatre cartes se glissent dans ses pochettes, puis tout reste en place.
+// « Mes classeurs » encore vide (02/01/2027) : un vrai classeur s'ouvre, quatre cartes se glissent dans ses pochettes, on l'incline
+// pour faire jouer la lumière sur le plastique, puis tout reste en place.
 // Pokémon : neuf cartes 151 gardées chez nous en une seule image, là dès l'ouverture ; les autres jeux prennent leurs propres cartes. Style : classeurs.css, .klr.
 function vrClasseur() {
   const noms = new Set(), pool = PKM || !vrCartes.memo ? [] : vrCartes.memo.pool.filter(c => !noms.has(cardName(c)) && noms.add(cardName(c))), j = Math.floor(Date.now() / 864e5);
   // L'écran se redessine pendant le chargement des données : la scène reprend où elle en était, elle ne redémarre pas
   if (!vrClasseur.t || !document.querySelector('.klr')) vrClasseur.t = Date.now();
   const carte = n => PKM ? `<i class="klr-c klr-151" style="--i:${n}"></i>` : pool.length >= 9 ? `<i class="klr-c">${cimg(pool[(j * 7 + n) % pool.length], { eager: true })}</i>` : '';
-  const page = (cls, de) => `<span class="klr-p ${cls}">${[0, 1, 2, 3].map(k => `<span class="klr-po" style="--k:${k}">${carte(de + k)}</span>`).join('')}</span>`;
+  const page = (cls, de) => `<span class="klr-p ${cls}">${[0, 1, 2, 3].map(k => `<span class="klr-po" style="--k:${k}">${carte(de + k)}</span>`).join('')}<span class="klr-lu"></span></span>`;
   return `<div class="klr" aria-hidden="true" style="--t:-${Date.now() - vrClasseur.t}ms"><div class="klr-s"><span class="klr-d"></span>${page('klr-pd', 5)}<span class="klr-g"><span class="klr-in">${page('', 1)}</span><span class="klr-ex"><span class="klr-f">${carte(0)}</span></span></span><span class="klr-an"><i></i><i></i><i></i></span></div></div>`;
 }
 // Petite scène animée « comment ça se fait » (13/12/2026 : « des petites vidéos explicatives sur comment ça se fait »).
