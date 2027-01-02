@@ -65,14 +65,15 @@
    si l'attente dépasse 1,5 s. Elle avance avec les fichiers de l'appli réellement lus, puis les cartes quand l'écran demandé les attend.
    Cachée tant que la feuille de style du site n'est pas là (hidden, levé par .ouvre-j dans styles.css). */
 (function () {
-  const accueil = /^(#\/?)?$/.test(ADR.hash), lus = new Set(), P = window.CALLIT_PRE;
+  const accueil = /^(#\/?)?$/.test(ADR.hash), lus = new Set(), P = window.CALLIT_PRE, moi = document.currentScript;
   let cartes = accueil, j = null, v = 0;
   if (!accueil && P && P.cards) P.cards.then(() => { cartes = true; }, () => {});
   document.addEventListener('load', e => { if (e.target.tagName === 'SCRIPT') lus.add(e.target); }, true);
   function part() {
     const tous = [...document.querySelectorAll('script[src]')], fin = tous.findIndex(s => /(^|\/)app\.js(\?|$)/.test(s.getAttribute('src')));
     if (fin < 0) return 0; // la page n'est pas encore lue jusqu'au bout
-    const code = tous.slice(0, fin + 1).filter(s => lus.has(s)).length / (fin + 1);
+    // À partir de ce fichier : ceux d'avant sont arrivés sans être vus, et la jauge s'arrêtait à 40 % dans l'appli, à 80 % sur le site
+    const l = tous.slice(Math.max(0, tous.indexOf(moi)), fin + 1), code = l.filter(s => lus.has(s)).length / l.length;
     return accueil ? code : code * .75 + (cartes ? .25 : 0);
   }
   function image() {

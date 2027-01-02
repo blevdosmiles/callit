@@ -35,7 +35,7 @@
     if (!OR || OR.c !== CARDS) OR = { c: CARDS, s: new Set(CARDS.filter(x => x.set && TAMPON_SETS.has(x.set.id)).map(cle)) };
     return !!c.set && !TAMPON_SETS.has(c.set.id) && (c.set.date || '') < '2021' && OR.s.has(cle(c));
   }
-  /* o : { lang, cond, note (« PSA 9 », ou « PSA » pour toutes), ed1, mots (l'édition comme le vendeur l'écrit), sans (Shadowless), rev (reverse) } */
+  /* o : { lang, cond, note (« PSA 9 », ou « PSA » pour toutes), gradee (sans société connue), ed1, mots (l'édition comme le vendeur l'écrit), sans (Shadowless), rev (reverse) } */
   function lien(c, o) {
     o = o || {};
     const l = o.lang || null, ed = o.sans ? 'shadowless' : o.ed1 ? o.mots || ED1[l] || '1st edition' : '';
@@ -45,8 +45,8 @@
     const f = FILTRES[(COUNTRY[S.country] || COUNTRY.FR).ebay], p = [];
     const met = (nom, v) => { if (nom && v) p.push('&' + deux(nom) + '=' + deux(v)); };
     if (f) {
-      met(f.langue[0], f.langue[1][l]); met(f.grade[0], f.grade[o.note ? 2 : 1]);
-      if (!o.note && f.etat) met(f.etat[0], f.etat[RANG[o.cond]]);
+      met(f.langue[0], f.langue[1][l]); met(f.grade[0], f.grade[o.note || o.gradee ? 2 : 1]);
+      if (!o.note && !o.gradee && f.etat) met(f.etat[0], f.etat[RANG[o.cond]]);
       if (c.set.id === 'base1') met(f.base[0], f.base[1]);
     }
     return ebayLink(`${ebayHome()}/sch/183454/i.html?_nkw=${encodeURIComponent(q)}&_dcat=183454&LH_Sold=1&LH_Complete=1${p.join('')}`);

@@ -24,8 +24,27 @@ const app = document.getElementById('app');
    « c'est à toi ? ». f rend true (il a dessiné, ou il n'y a rien à dessiner : on s'arrête là), une fonction (à faire une fois l'écran
    dessiné), ou rien (pas pour lui). Personne ne répond true : dessineEcran() montre les écrans de app/. */
 const ECRANS = [], ecran = f => { ECRANS.unshift(f); };
+// Bienvenue d'abord, sauf pour une fiche carte, le centrage (ouverts depuis un lien partagé : on va droit au but) ou l'écran testeur
+// Pages ouvertes exprès (30/11/2026) : le compte (Réglages), le scanner et ses suites passent avant Bienvenue. Avant, « Créer mon
+// compte » (page du lien partagé, « Ma carte », Mes analyses) montrait Bienvenue puis l'accueil : le formulaire n'apparaissait jamais.
+// Les autres pages (ex. #/scan, qui a besoin du profil) gardent Bienvenue, puis « C'est parti » y mène (wdone).
+// Première visite (demande du 30/11/2026) : plus d'écrans de réglages avant l'accueil. Pokémon, Galerie, langues
+// de départ (la sienne, anglais, japonais) ; tout se change dans Réglages. Les 3 visiteurs sur 4 qui partaient voient tout de suite l'accueil.
+// Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Sauf pour une page ouverte exprès (lien partagé,
+// compte, scanner…) : on va droit au but, avec Pokémon et les langues de départ, comme depuis le 30/11.
+// Les liens du Social, des lives, du quiz, d'un scellé et d'une analyse vont droit au but aussi (02/01/2027 : Bienvenue puis « Tes jeux ? » avant
+// la publication envoyée). Regardé avant les écrans des autres fichiers : sans S.face, ils laissaient la place à Bienvenue.
+const DIRECT = ['404', 'carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses', 'lives', 'quiz', 'scelle', 'partage', 'guide'];
+function toutDroit() {
+  if (S.face || !DB) return;
+  if (!ADR.hash && /[?&]ouvrir=centrage\b/.test(location.search)) location.replace('#/centrage'); // lien « Ouvrir dans le navigateur » de Facebook ou Instagram
+  const { parts, q } = parseHash(), r = /^anal(yse|ysis)$/.test(parts[0]) ? 'centrage' : parts[0];
+  if (!(DIRECT.includes(r) || (r === 'salles' && /^[pug]$/.test(parts[1]) && parts[2]) || (r === 'recherche' && q.get('q')))) return; // recherche : une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
+  presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme();
+}
 function render(keepFocus) {
   if (enAttente) return;
+  toutDroit();
   const apres = []; let fait = false;
   for (const f of ECRANS) { const x = f(keepFocus); if (x === true) { fait = true; break; } if (x) apres.unshift(x); }
   if (!fait) dessineEcran(keepFocus);
@@ -40,16 +59,6 @@ function dessineEcran(keepFocus) {
   // Lien « Ouvrir dans le navigateur » depuis Facebook / Instagram (Android) : ?ouvrir=centrage, sans # (pris par l'intent)
   else if (!ADR.hash && /[?&]ouvrir=centrage\b/.test(location.search)) history.replaceState(null, '', location.pathname + '#/centrage');
   const { parts, q } = parseHash();
-  // Bienvenue d'abord, sauf pour une fiche carte, le centrage (ouverts depuis un lien partagé : on va droit au but) ou l'écran testeur
-  // Pages ouvertes exprès (30/11/2026) : le compte (Réglages), le scanner et ses suites passent avant Bienvenue. Avant, « Créer mon
-  // compte » (page du lien partagé, « Ma carte », Mes analyses) montrait Bienvenue puis l'accueil : le formulaire n'apparaissait jamais.
-  // Les autres pages (ex. #/scan, qui a besoin du profil) gardent Bienvenue, puis « C'est parti » y mène (wdone).
-  // Première visite (demande du 30/11/2026) : plus d'écrans de réglages avant l'accueil. Pokémon, Galerie, langues
-  // de départ (la sienne, anglais, japonais) ; tout se change dans Réglages. Les 3 visiteurs sur 4 qui partaient voient tout de suite l'accueil.
-  // Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Sauf pour une page ouverte exprès (lien partagé,
-  // compte, scanner…) : on va droit au but, avec Pokémon et les langues de départ, comme depuis le 30/11.
-  const direct = ['404', 'carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]) || (parts[0] === 'recherche' && !!(parseHash().q || new URLSearchParams(ADR.hash.split('?')[1] || '')).get('q')); // une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
-  if (!S.face && direct) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
   // Un seul visage depuis le 11/12/2026 : qui avait choisi Marché ou Joueur passe à Galerie (les decks sont dans Ma collection > Mes decks)
   if (S.face && S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
   if (!S.face) { app.innerHTML = viewWelcome(); introFit(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }

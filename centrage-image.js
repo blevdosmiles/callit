@@ -93,12 +93,14 @@
     } else { g.textAlign = 'center'; g.fillStyle = gris; g.font = `500 26px ${sans}`; g.fillText(T('L’avant n’est pas mesuré.'), W / 2, yn + hn / 2 + 9); }
 
     // En bas : l'adresse, et ce qu'il faut savoir de la mesure
-    const note = [sansBord && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', rr && !rv ? T('L’arrière n’est pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.')].filter(Boolean).join(' ');
+    // Trop de choses à dire pour une ligne : « L'arrière n'est pas mesuré » part en premier (l'image ne montre qu'une face), jamais une phrase coupée (02/01/2027)
+    const notes = [sansBord && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', T('Avis sur photo, à 1 ou 2 points près.')], dos = rr && !rv ? T('L’arrière n’est pas mesuré.') : '';
+    const note = max => { const tout = [notes[0], notes[1], dos, notes[2]].filter(Boolean).join(' '); return max == null || g.measureText(tout).width <= max ? tout : notes.filter(Boolean).join(' '); };
     const us = await usure;
     if (us.length) {
       const u = T(CallItUsure.phrase(us)) + '.'; g.textAlign = 'left'; g.font = `700 24px ${sans}`; const lu = g.measureText(u + ' ').width; g.font = `500 24px ${sans}`;
-      const s = tient(note, W - 2 * P - lu), x0 = (W - lu - g.measureText(s).width) / 2; g.fillStyle = gris; g.fillText(s, x0 + lu, H - 34); g.fillStyle = brique; g.font = `700 24px ${sans}`; g.fillText(u, x0, H - 34);
-    } else { g.textAlign = 'center'; g.fillStyle = gris; const bas = [bl0, lue ? '' : T('Coins, bords et surface pas vérifiés.'), bl0 ? '' : note].filter(Boolean).join(' '); let c = 24; do g.font = `500 ${c}px ${sans}`; while (g.measureText(bas).width > W - 2 * P && --c >= 20); g.fillText(tient(bas, W - 2 * P), W / 2, H - 34); }
+      const s = tient(note(W - 2 * P - lu), W - 2 * P - lu), x0 = (W - lu - g.measureText(s).width) / 2; g.fillStyle = gris; g.fillText(s, x0 + lu, H - 34); g.fillStyle = brique; g.font = `700 24px ${sans}`; g.fillText(u, x0, H - 34);
+    } else { g.textAlign = 'center'; g.fillStyle = gris; const tete = [bl0, lue ? '' : T('Coins, bords et surface pas vérifiés.')].filter(Boolean).join(' '); g.font = `500 19px ${sans}`; const bas = [tete, bl0 ? '' : note(W - 2 * P - g.measureText(tete + ' ').width)].filter(Boolean).join(' '); let c = 24; do g.font = `500 ${c}px ${sans}`; while (g.measureText(bas).width > W - 2 * P && --c >= 19); g.fillText(tient(bas, W - 2 * P), W / 2, H - 34); }
     return await new Promise(ok => cv.toBlob(ok, type || 'image/jpeg', .92));
   };
 

@@ -2,8 +2,8 @@
    Ce sont des pages du site : leurs liens faisaient sortir de l'appli et ouvraient le navigateur, qui proposait d'« ouvrir dans l'application ».
    Ici la page du site est lue, puis affichée sous l'en-tête de l'appli, dans un cadre à elle (ses styles ne touchent pas l'appli). Un seul
    texte à tenir à jour : un guide changé sur le site l'est aussi dans l'appli, sans nouvelle version.
-   - Retiré de la page, l'appli l'a déjà : l'en-tête, le fil d'Ariane, la ligne de liens du bas, l'invitation à ouvrir CallIt!. Un titre court
-     (« Le matériel ») monte dans l'en-tête de l'écran.
+   - Retiré de la page, l'appli l'a déjà : l'en-tête, le fil d'Ariane, la ligne de liens du bas, l'invitation à ouvrir CallIt!. Son titre
+     monte dans l'en-tête de l'écran, court ou long (02/01/2027 : chaque guide s'y appelait « Guides »).
    - Un lien vers un guide ou un écran reste dans l'appli (ecranDuSite) ; eBay, Amazon… s'ouvrent dehors comme partout (mobile/natif/natif.js).
    - Sur le site, les liens mènent toujours à la vraie page : guideHref() dans app/morceaux.js. */
 (function () {
@@ -47,8 +47,8 @@
     // Les styles sont posés dans la page : elle s'affiche d'un coup, et suit le thème de l'appli, pas seulement celui du téléphone
     const css = await Promise.all([...d.querySelectorAll('link[rel="stylesheet"]')].map(l => texte(l.href)));
     const scripts = [...d.querySelectorAll('script[src]')].map(s => s.src).filter(s => s.startsWith(SITE + '/') && !/\/(invitation|count)\.js/.test(s));
-    const h1 = d.querySelector('main h1'), court = h1 && h1.textContent.trim().length <= 24, titre = court ? h1.textContent.trim() : '';
-    if (court) h1.remove();
+    const h1 = d.querySelector('main h1'), titre = h1 ? h1.textContent.trim() : '';
+    if (h1) h1.remove();
     d.querySelectorAll('script, link, header, nav.bc, .inv').forEach(x => x.remove());
     d.querySelectorAll('footer p').forEach(x => { if (x.querySelector('a[href*="/confidentialite"]')) x.remove(); });
     d.querySelectorAll('[style*="url("]').forEach(x => x.setAttribute('style', abs(x.getAttribute('style'))));

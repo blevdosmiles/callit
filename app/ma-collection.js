@@ -179,6 +179,12 @@ function exportCol() {
   const blob = new Blob([JSON.stringify({ app: 'CallIt!', version: 1, exported: new Date().toISOString(), settings: S, collection, sealed: sealedCol, wish, decks: myDecks, anyLang: [...anyLang], suivi: sauvegardeSuivie() }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'callit-collection-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+const manqueUn = (l, ici, cle) => { const s = new Set(ici.map(x => x.id)); return Array.isArray(l) && l.some(x => x && x[cle] && !s.has(x.id)); };
+function enviesManquent(w) {
+  if (!w || typeof w !== 'object') return false;
+  const d = new Set(wish.folders.map(f => f.id)), i = new Set(wish.items.map(x => x.id));
+  return cleanList(w.folders, 'folder').some(f => !d.has(f.id)) || cleanList(w.items, 'wish').some(x => x.key && !i.has(x.id) && !wished(x.key));
+}
 function importEnvies(w, quand) { // les envies étaient dans le fichier, mais n'en revenaient pas (02/01/2027)
   if (!w || typeof w !== 'object') return;
   const d = new Set(wish.folders.map(f => f.id)), i = new Set(wish.items.map(x => x.id)); let n = 0;
@@ -193,7 +199,9 @@ function importCol(file) {
     j.collection = cleanList(j.collection, 'card'); j.sealed = cleanList(j.sealed, 'sealed'); j.decks = cleanList(j.decks, 'deck');
     const known = j.collection.filter(it => it && knownKey(it.key)); const ids = new Set(collection.map(x => x.id));
     const add = known.filter(it => !ids.has(it.id));
-    const reste = !add.length && Array.isArray(j.suivi) && j.suivi.length; // toutes les cartes sont déjà là : il peut manquer un classeur ou une vente
+    // Toutes les cartes sont déjà là : il peut manquer un classeur, une vente, une envie… Sinon on le dit, sans demander « Ajouter 0 carte » (02/01/2027)
+    const reste = !add.length && !!(suivieManque(j.suivi) || enviesManquent(j.wish) || manqueUn(j.sealed, sealedCol, 'pid') || manqueUn(j.decks, myDecks, 'id'));
+    if (!add.length && !reste && known.length === j.collection.length) { toast('Tout est déjà dans ta collection'); return; }
     ask(reste ? 'Reprendre ce qui manque depuis cette sauvegarde ?' : `Ajouter ${pl(add.length, 'carte', 'cartes')} à ta collection ?` + (j.collection.length - known.length ? ` (${pl(j.collection.length - known.length, 'non reconnue ignorée', 'non reconnues ignorées')})` : ''), 'Ajouter', () => {
     const quand = Date.now(); add.forEach(it => { it.m = quand; }); // restaurée exprès : passe devant une suppression faite ailleurs
     collection.push(...add); saveCol(); importEnvies(j.wish, quand); restaurerSuivie(j.suivi); if (Array.isArray(j.sealed)) { const sid = new Set(sealedCol.map(x => x.id)); sealedCol.push(...j.sealed.filter(x => x && x.pid && !sid.has(x.id))); saveSealed(); } if (Array.isArray(j.decks)) { const dd = new Set(myDecks.map(x => x.id)); myDecks.push(...j.decks.filter(x => x && x.id && !dd.has(x.id))); saveDecks(); } (j.anyLang || []).forEach(k => anyLang.add(k)); save('anyLang', [...anyLang]); toast(reste ? 'Sauvegarde reprise' : pl(add.length, 'carte importée', 'cartes importées')); render(); });

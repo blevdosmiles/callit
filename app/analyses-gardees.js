@@ -103,12 +103,12 @@ const sauvePut = (sid, corps, jeton) => fetch(`${SHARE_API}/api/compte/sauvegard
 async function ctrSauver() {
   const rec = sauveRec(); if (!rec || sauveBusy) return;
   const sid = sauveSid(rec), sig = sauveSig(rec), p = sauvePhotos(rec), c = rec.key && BYKEY.get(rec.key), sc = !c && window.CallItSport ? CallItSport.agInfo(rec.key) : null;
-  const seul = recSeul(rec), face = agFace('recto') || agFace('verso'), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, def = nbDefauts(), l = lienPour();
+  const seul = recSeul(rec), face = agFace('recto') || agFace('verso'), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, def = nbDefauts(), vols = [...(CTR.liensVol || new Map()).values()];
   const usure = seul && window.CallItUsure ? CallItUsure.de(rec).then(CallItUsure.lettres).catch(() => null) : null; // usure vue sur les bordures : dite dans la liste
-  const corps = Promise.all([sauveMini(rec.recto || rec.verso), usure]).then(([mini, us]) => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, def, cen: seul && face ? [face.lr, face.tb] : null, mesure: mesaCotes(agFace('recto'), agFace('verso')), usure: us, code: l ? l.code : '', mini, rec }));
+  const corps = Promise.all([sauveMini(rec.recto || rec.verso), usure, ...vols]).then(([mini, us]) => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, def, cen: seul && face ? [face.lr, face.tb] : null, mesure: mesaCotes(agFace('recto'), agFace('verso')), usure: us, code: (lienDe(p.filter(Boolean), true) || {}).code || '', mini, rec }));
   const sansCompte = () => sauveSansCompte(sid, corps, () => { CTR.sauve = { sid, sig, p }; render(); }, seul);
   if (!me && !hadSession()) { sansCompte(); return; }
-  sauveBusy = true; render();
+  sauveBusy = true; render(); let vol; CTR.sauveVol = new Promise(ok => { vol = ok; });
   try {
     if (!me) await supa().catch(() => null);
     const jeton = await jetonCompte();
@@ -116,7 +116,7 @@ async function ctrSauver() {
     if (!jeton) { await sansCompte(); return; }
     if (!await sauvePut(sid, await corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
     CTR.sauve = { sid, sig, p }; mesaPerime(); mesaCharger(); toast(sauveDit(seul)); // relue tout de suite : « Mes analyses » s'ouvre avec
-  } catch (e) { toast(F('Envoi impossible, réessaie.')); } finally { sauveBusy = false; render(); }
+  } catch (e) { toast(F('Envoi impossible, réessaie.')); } finally { sauveBusy = false; CTR.sauveVol = null; vol(); render(); }
 }
 // Sans compte : la feuille du compte s'ouvre tout de suite, l'analyse attend sur l'appareil et part dès que le compte est ouvert.
 // faite : la suite une fois sauvegardée, sur la même page
