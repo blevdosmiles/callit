@@ -9,11 +9,17 @@
 let pret = null;
 const COTE = 224, L = 160, H = 224, GRIS = 110;
 // vendor/ est gardé tel quel sur l'appareil (sw.js) : un nouveau modèle change de nom (carte-2.onnx), ici et dans outils/signatures.mjs
-async function preparer(base) {
+/* bases : où lire ces fichiers. Sur le site, une seule adresse. Dans l'appli du téléphone, [l'appli, le site] : les modèles livrés avec
+   l'appli s'ils y sont (à partir de la 0.15), sinon ceux du site ; les signatures du site d'abord, pour les cartes sorties depuis. */
+async function preparer(bases) {
+  let err; for (const b of bases) try { return await preparerDe(b, [...new Set([bases[bases.length - 1], b])]); } catch (e) { err = e; }
+  throw err;
+}
+async function preparerDe(base, sigs) {
   importScripts(base + 'vendor/ort/ort.wasm.min.js');
   ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = base + 'vendor/ort/';
-  const o = { executionProviders: ['wasm'] }, lire = f => fetch(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); });
-  const [a, b, e, u, s] = await Promise.all(['vendor/signature/coins-1.onnx', 'vendor/signature/carte-1.onnx', 'vendor/signature/ecriture-1.onnx', 'vendor/signature/numero-1.onnx', 'data/signatures.bin'].map(lire));
+  const o = { executionProviders: ['wasm'] }, lireDe = (b, f) => fetch(b + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }), lire = f => lireDe(base, f);
+  const [a, b, e, u, s] = await Promise.all(['vendor/signature/coins-1.onnx', 'vendor/signature/carte-1.onnx', 'vendor/signature/ecriture-1.onnx', 'vendor/signature/numero-1.onnx'].map(lire).concat(lireDe(sigs[0], 'data/signatures.bin').catch(e => { if (!sigs[1]) throw e; return lireDe(sigs[1], 'data/signatures.bin'); })));
   const n = new DataView(s).getUint32(0, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(s, 4, n))), k = [];
   for (const [set, nums] of j.k) for (const x of nums.split('|')) k.push(set + ':' + x);
   const [coins, carte, ecrit, chiffres] = [await ort.InferenceSession.create(a, o), await ort.InferenceSession.create(b, o), await ort.InferenceSession.create(e, o), await ort.InferenceSession.create(u, o)];
@@ -90,7 +96,7 @@ async function numero(im) {
 let file = Promise.resolve();
 self.onmessage = ({ data: { id, prep, im, texte, num } }) => {
   file = file.then(async () => {
-    try { if (prep) { pret = pret || await preparer(prep); self.postMessage({ id, r: { n: pret.k.length } }); } else { const r = await (num ? numero(im) : texte ? ecriture(im) : lire(im)); im.close(); self.postMessage({ id, r }); } }
+    try { if (prep) { pret = pret || await preparer([].concat(prep)); self.postMessage({ id, r: { n: pret.k.length } }); } else { const r = await (num ? numero(im) : texte ? ecriture(im) : lire(im)); im.close(); self.postMessage({ id, r }); } }
     catch (e) { self.postMessage({ id, err: String(e && e.message || e) }); }
   });
 };

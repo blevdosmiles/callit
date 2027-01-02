@@ -148,6 +148,7 @@
     if (!cadre) return;
     // la page de la salle dit « prête » dès qu'elle est lue (avant son gros script) : sans nouvelles, c'est le réseau
     attente = setTimeout(() => { if (!pret && root) { cadre = null; root.querySelector('.sl-cadre').innerHTML = message('reseau'); } }, 20000);
+    if (!NATIF && !visiteDe() && typeof salleOuverte === 'function') salleOuverte(GAME); // ses classeurs suivent le compte (app/synchro.js)
     preparer(cadre);
   }
   async function preparer(moi) {
@@ -362,7 +363,7 @@
       monter();
       return true;
     }
-    if (root) quitter();
+    if (root) { quitter(); salleFermee(); }
   });
   if (isHere()) render();
 })();

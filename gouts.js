@@ -2,7 +2,7 @@
    - data/styles.json : le style de chaque illustration, relevé à l'œil. Une lettre pour le style principal, parfois une deuxième.
    - Une seule carte ne juge pas un style : il faut 3 cartes différentes. Le test montre donc 10 cartes variées, puis 5 autres pour vérifier ce qui a plu.
    - Un style surtout présent dans la collection et les envies remonte un peu.
-   - Les notes restent sur l'appareil. Pokémon seulement.
+   - Les notes sont sur l'appareil et dans le compte (app/synchro.js). Pokémon seulement.
    - #/style/sombre, #/style/pastel… : toutes les cartes d'un style. La fiche d'une carte y mène (onglet Infos), avec un crayon pour proposer
      un autre style ; la proposition part dans « retours », data/styles.json est corrigé à la main ensuite. */
 (function () {
@@ -21,6 +21,7 @@
   const liens = codes => [...codes].map(lien).join(', ');
 
   let notes = load('style', {}); if (!notes || typeof notes !== 'object' || Array.isArray(notes)) notes = {};
+  addEventListener('callit:recu', () => { const n = load('style', {}); if (n && typeof n === 'object' && !Array.isArray(n)) notes = n; });
   let DATA = null, attente = null, serie = null, total = 0, pose = false;
   const charge = () => attente || (attente = fetch('data/styles.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
     if (!d || !d.cartes) { attente = null; return; } // sans réseau : on réessaiera à la prochaine ouverture

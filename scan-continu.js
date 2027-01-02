@@ -343,7 +343,7 @@
   const getOcrCode = () => ocrCodeP || (ocrCodeP = (async () => {
     if (!window.Tesseract) await loadScript('vendor/ocr/tesseract.min.js');
     const base = new URL('vendor/ocr/', location.href).href;
-    return Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
+    return Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: OCR_GZ });
   })().catch(e => { ocrCodeP = null; throw e; }));
   const besoinCode = im => !!(im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length))) || gemVersions(im).length >= 2;
   /* Gem Pack chinoises en vrai (16/12/2026, 4 vraies photos en pochette, lumière basse) : toutes brillantes, les reflets

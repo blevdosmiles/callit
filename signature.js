@@ -7,13 +7,20 @@
   let ouvrier = null, pretP = null, pret = false, n = 0; const attente = new Map(), lus = new WeakMap();
   const envoyer = (m, t) => new Promise((ok, ko) => { const id = ++n; attente.set(id, [ok, ko]); ouvrier.postMessage({ id, ...m }, t || []); });
   const possible = () => typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof WebAssembly !== 'undefined' && typeof createImageBitmap === 'function' && !((navigator.connection || {}).saveData);
+  /* Appli du téléphone avec le code du site : un Worker ne s'ouvre pas sur l'adresse du site. On lit le fichier, puis on l'ouvre d'ici
+     (comme controle-images.js). Jusqu'au 02/01/2027 il était cherché sur le téléphone, et la signature n'y démarrait jamais. */
+  async function ouvrierAppli() {
+    const r = await fetch(surSite('signature-ouvrier.js')); if (!r.ok) throw new Error('signature-ouvrier.js ' + r.status);
+    return URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' }));
+  }
   function load() {
     if (!possible()) return Promise.reject(new Error('signature impossible sur cet appareil'));
     return pretP = pretP || (async () => {
-      ouvrier = new Worker('signature-ouvrier.js');
+      const ici = new URL('./', location.href).href, appli = NATIF && window.CALLIT_CODE === 'en-ligne';
+      ouvrier = new Worker(appli ? await ouvrierAppli() : 'signature-ouvrier.js');
       ouvrier.onmessage = ({ data: { id, r, err } }) => { const a = attente.get(id); attente.delete(id); if (a) err ? a[1](new Error(err)) : a[0](r); };
       ouvrier.onerror = () => { for (const [, ko] of attente.values()) ko(new Error('signature')); attente.clear(); };
-      await envoyer({ prep: new URL('./', location.href).href }); pret = true;
+      await envoyer({ prep: appli ? [ici, surSite('./')] : [ici] }); pret = true;
     })().catch(e => { if (ouvrier) ouvrier.terminate(); ouvrier = pretP = null; throw e; });
   }
   /* { q : les coins de la carte (parts de la photo), top : [[clé, ressemblance, ressemblance de l'image officielle avec la 1re]…] },

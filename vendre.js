@@ -260,10 +260,42 @@
       ${open ? `<div class="vd-body stack${anim ? ' anim' : ''}">${body}${next ? `<button type="button" class="btn go" data-vd="step" data-v="${n + 1}" style="align-self:flex-end">${F('Continuer')}</button>` : ''}</div>` : ''}
     </section>`;
   }
+  /* ---------- Quelle carte ? ----------
+     02/01/2027 (« c'est pas intuitif, il faut rendre ça naturel ») : les cartes de la collection sont ici, en toucher une ouvre son annonce.
+     Avant, « Choisir dans ma collection » menait à Ma collection, sans dire la suite : cinq touchers jusqu'à l'annonce.
+     Les cartes gradées n'y sont pas : l'annonce ne sait écrire que l'état d'une carte nue. */
+  const CH = { q: '', n: 48 };
+  const miennes = () => (window.CallItColScreen ? CallItColScreen.cartes() : []).filter(r => !r.it.grader);
+  function choixListe() {
+    const C = window.CallItColScreen, toutes = miennes(), m = C && C.cherche(CH.q);
+    const l = (m ? toutes.filter(m) : toutes.slice()).sort((a, b) => !!b.it.sell - !!a.it.sell || (b.e ? b.e.u : 0) - (a.e ? a.e.u : 0)); // « À revendre » d'abord, puis les plus chères
+    // Une carte pas encore rangée dans la collection se trouve avec la même recherche
+    const deja = new Set(l.map(r => r.c.key)), autres = CH.q.trim().length > 1 ? (searchCards(new URLSearchParams({ q: CH.q })) || []).filter(c => !deja.has(c.key)).slice(0, 12) : [];
+    const bloc = (t, h) => `<section class="ce-s"><h2 class="h2 vd-h">${esc(t)}</h2><div class="grid ce-grid">${h}</div></section>`, suite = l.length - CH.n;
+    const h = (l.length ? bloc(F('Quelle carte ?'), l.slice(0, CH.n).map(r => C.tuile(r, `#/vendre/${encodeURIComponent(r.c.key)}?ex=${encodeURIComponent(r.it.id)}`)).join('')) : '')
+      + (suite > 0 ? `<div class="ce-more"><button type="button" class="btn small" data-vd="suite">${esc(F(suite > 1 ? 'Voir les {0} cartes suivantes' : 'Voir la carte suivante', suite.toLocaleString(LOCALE)))}</button></div>` : '')
+      + (autres.length ? bloc(F(toutes.length ? 'Pas dans ma collection' : 'Quelle carte ?'), autres.map(c => `<a class="tile ce-t" href="#/vendre/${encodeURIComponent(c.key)}">${cimg(c)}<span class="nm">${esc(cardName(c))}</span><span class="ce-l"><b class="ce-v num">${price(c) > 0 ? eurC(price(c)) : '—'}</b><span>${esc(numCode(c))}</span></span></a>`).join('')) : '');
+    if (h) return h;
+    return CH.q.trim() ? `<div class="pad"><div class="panel"><b>${esc(F('Aucune carte ne correspond'))}</b></div></div>`
+      : videRiche({ demo: 'vendre', titre: F('Vends ta carte au bon prix'), texte: F('On prépare le prix conseillé, le texte de l’annonce et les sites où la vendre.') });
+  }
+  function choixCarte() {
+    const nom = esc(F('Chercher une carte'));
+    return colLigne(collection.filter(it => !it.grader).map(it => [gameOf(it.key), it.qty || 1]), `<label class="ce-q"><span class="sr">${nom}</span>${icon('search', 18)}<input id="vd-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${nom}" value="${esc(CH.q)}"><button type="button" class="ce-clear" data-vd="efface" aria-label="${esc(F('Effacer'))}"${CH.q ? '' : ' hidden'}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>`)
+      + `<div id="vd-choix">${choixListe()}</div>`;
+  }
+  // Seule la liste est refaite : le champ garde le clavier
+  function choixRefait() {
+    const b = document.getElementById('vd-choix'), x = app.querySelector('[data-vd="efface"]');
+    if (b) b.innerHTML = choixListe(); if (x) x.hidden = !CH.q;
+  }
+  let frappe = 0;
+  document.addEventListener('input', ev => { if (ev.target.id !== 'vd-q') return; CH.q = ev.target.value; CH.n = 48; clearTimeout(frappe); frappe = setTimeout(choixRefait, 120); });
+  document.addEventListener('keydown', ev => { if (ev.target.id === 'vd-q' && ev.key === 'Enter') ev.target.blur(); });
   function view(c) {
     const top = `<div class="top">${backBtn()}<h1 class="title">${F('Vendre ma carte')}</h1></div>`;
 
-    if (!c) return `${top}${videRiche({ demo: 'vendre', titre: F('Vends ta carte au bon prix'), texte: F('On prépare le prix conseillé, le texte de l’annonce et les sites où la vendre.'), actions: [['#/collection', F('Choisir dans ma collection'), true]] })}`;
+    if (!c) return top + choixCarte();
     if (!V.lang || !(c.langs || []).includes(V.lang)) V.lang = (c.langs && c.langs[0]) || null;
     if (!['ebay', 'fb', 'vinted', 'autre'].includes(V.where) && !paList().includes(V.where)) V.where = 'ebay';
     if (V.where !== 'ebay') V.fmt = 'fixe';
@@ -328,7 +360,9 @@
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('[data-vd]'); if (!b || !isHere()) return;
     const k = b.dataset.vd, v = b.dataset.v;
-    if (k === 'cond') { V.cond = v; saveV(); render(); }
+    if (k === 'suite') { CH.n += 48; choixRefait(); }
+    else if (k === 'efface') { ev.preventDefault(); CH.q = ''; const q = document.getElementById('vd-q'); if (q) { q.value = ''; q.focus(); } choixRefait(); }
+    else if (k === 'cond') { V.cond = v; saveV(); render(); }
     else if (k === 'where') { V.where = v; saveV(); render(); }
     else if (k === 'lang') { V.lang = v; render(); }
     else if (k === 'seller') { V.seller = v; saveV(); render(); }
@@ -353,20 +387,21 @@
   ecran(function () {
     if (isHere()) {
       const c = BYKEY.get(keyOf());
-      const sur = new URLSearchParams(ADR.hash.split('?')[1] || '').get('sur');
+      const P = new URLSearchParams(ADR.hash.split('?')[1] || ''), sur = P.get('sur'), ex = P.get('ex') || ''; // ex : l'exemplaire touché dans « Quelle carte ? »
       if (sur && surVu !== ADR.hash) { V.where = sur; saveV(); } // un site inconnu est remis sur eBay dans view()
       surVu = ADR.hash;
-      if (c && c.key !== lastKey) {
-        lastKey = c.key; step = 1;
+      if (c && c.key + '|' + ex !== lastKey) {
+        lastKey = c.key + '|' + ex; step = 1;
         // l'annonce part de MON exemplaire : sa langue et son état (celui marqué « À revendre » d'abord)
-        const mien = collection.filter(x => x.key === c.key && !x.grader).sort((a, b) => !!b.sell - !!a.sell)[0];
+        const mien = collection.filter(x => x.key === c.key && !x.grader).sort((a, b) => (b.id === ex) - (a.id === ex) || !!b.sell - !!a.sell)[0];
         if (mien) { if ((c.langs || []).includes(mien.lang)) V.lang = mien.lang; if (COND_DEF[mien.cond]) V.cond = mien.cond; }
       }
-      app.innerHTML = view(c) + tabs('collection'); document.title = tr('Vendre ma carte') + ' · CallIt!';
+      const tape = document.activeElement && document.activeElement.id === 'vd-q';
+      app.innerHTML = view(c) + tabs('collection'); if (tape) { const q = document.getElementById('vd-q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } document.title = tr('Vendre ma carte') + ' · CallIt!';
       return true;
     }
     return () => { // une fois l'écran dessiné
-      const r = route();
+      const r = route(); CH.q = ''; CH.n = 48;
       // Fiche carte : un bouton « Vendre sur eBay » sous « Ajouter à ma collection »
       if (DB && S.face && r === 'carte') {
         const key = decodeURIComponent((ADR.hash.split('/')[2] || '').split('?')[0]), btns = app.querySelector('.pad.btns');

@@ -158,10 +158,10 @@
   }
 
   /* ---------- Une carte : tuile (grille) ou ligne (liste) ---------- */
-  function cardHtml(r) {
-    const { it, c, e, n } = r, href = `#/carte/${encodeURIComponent(c.key)}?lang=${encodeURIComponent(it.lang)}`;
+  function cardHtml(r, vers) { // vers : une tuile qui mène ailleurs qu'à la fiche (« Vendre ma carte »)
+    const { it, c, e, n } = r, href = vers || `#/carte/${encodeURIComponent(c.key)}?lang=${encodeURIComponent(it.lang)}`;
     const val = e ? ownMoney(e.u * n) : '—';
-    if (viewMode() === 'grille') {
+    if (vers || viewMode() === 'grille') {
       return `<a class="tile ce-t" href="${href}">${cimg(c, { lang: it.lang, it, badge: it.lang })}${n > 1 ? `<span class="ce-qty num">×${n}</span>` : ''}<span class="nm">${esc(cardName(c))}</span><span class="ce-l"><b class="ce-v num">${val}</b><span>${exEtatH(it)}</span></span></a>`;
     }
     const pd = ownPaid(it), g = e && pd != null && e.how !== 'paye' ? (e.u - toUser(pd)) * n : null;
@@ -520,6 +520,7 @@
   window.CallItColScreen = {
     view: () => { const h = screen(); setTimeout(watchMore, 0); return h; },
     haut, moveVitrine, avance: setProgress,
+    cartes: allRows, cherche: matcher, tuile: cardHtml, // « Vendre ma carte » choisit parmi les mêmes cartes, avec la même recherche (vendre.js)
     reset: () => { V.rows = null; V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; }
   };
   // Les cartes ont pu finir de charger avant ce fichier : on refait alors l'affichage

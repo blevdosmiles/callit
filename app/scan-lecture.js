@@ -8,11 +8,13 @@ const scanInput = () => `<input type="file" accept="image/*" capture="environmen
 const scanBtn = (cls = 'iconbtn', label = '') => `<label class="${cls}" for="scanfile" role="button" aria-label="Scanner une carte avec l’appareil photo" title="Scanner une carte">${icon('camera', label ? 18 : 20)}${label ? ' <span>' + esc(label) + '</span>' : ''}</label>${scanInput()}`;
 let ocrWorker = null;
 function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+// Android déplie les fichiers .gz en fabriquant l'appli : eng.traineddata.gz y devient eng.traineddata. Le lecteur de texte cherchait le .gz et n'y démarrait jamais (02/01/2027)
+const OCR_GZ = !(NATIF && window.Capacitor.getPlatform() === 'android');
 async function getOcr() {
   if (ocrWorker) return ocrWorker;
   if (!window.Tesseract) await loadScript('vendor/ocr/tesseract.min.js');
   const base = new URL('vendor/ocr/', location.href).href;
-  ocrWorker = await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
+  ocrWorker = await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: OCR_GZ });
   return ocrWorker;
 }
 /* Plusieurs lecteurs de texte à la fois (31/12/2026 : « comment c'est possible que le nom, l'image et le numéro ne soient
@@ -26,7 +28,7 @@ function lecteurs() {
   return lecteursP || (lecteursP = getOcr().then(w => {
     LECTEURS.push({ w });
     const base = new URL('vendor/ocr/', location.href).href;
-    (async () => { while (LECTEURS.length < lecteursMax()) { LECTEURS.push({ w: await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true }) }); lireSuivant(); } })().catch(() => { /* un seul lecteur suffit */ });
+    (async () => { while (LECTEURS.length < lecteursMax()) { LECTEURS.push({ w: await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: OCR_GZ }) }); lireSuivant(); } })().catch(() => { /* un seul lecteur suffit */ });
   }).catch(e => { lecteursP = null; throw e; }));
 }
 // Une lecture à la fois par lecteur : réglage, lecture, réglage remis (le réglage et l'image n'arrivent au lecteur que l'un après l'autre)
@@ -84,7 +86,7 @@ let ocrJaP = null;
 const getOcrJa = () => ocrJaP || (ocrJaP = (async () => {
   if (!window.Tesseract) await loadScript('vendor/ocr/tesseract.min.js');
   const base = new URL('vendor/ocr/', location.href).href;
-  return Tesseract.createWorker('jpn', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
+  return Tesseract.createWorker('jpn', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: OCR_GZ });
 })().catch(e => { ocrJaP = null; throw e; }));
 // Nom japonais réduit à ce que la lecture distingue bien : sans espaces ni lettres latines (ex, V, VMAX), hiragana écrits en katakana,
 // sans ゛ ni ゜ (バ, パ et ハ comptent pareil), petits signes en grand (ィ = イ), et les signes que la lecture confond (ー/一, ロ/口, カ/力…).
