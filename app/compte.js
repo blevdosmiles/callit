@@ -72,31 +72,11 @@ const pushActiver = () => window.CallItNatif.notifications.activer().then(r => {
 const hadSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token/.test(k)); } catch (e) { return false; } };
 function syncSoon() { // après chaque changement de la collection, des envies ou des decks
   const L = window.CallItListeEnvies; if (L) L.arrivees();
-  if (me) { clearTimeout(syncT); syncT = setTimeout(() => syncNow(false), 1500); }
+  synchroBientot();
   if (L) L.suivre();
 }
-async function syncNow(full) {
-  if (!me || syncing) return; syncing = true;
-  try {
-    const rows = [...collection.map(it => ({ id: it.id, kind: 'card', data: it, deleted: false })), ...sealedCol.map(it => ({ id: it.id, kind: 'sealed', data: it, deleted: false })), ...wish.items.map(it => ({ id: it.id, kind: 'wish', data: it, deleted: false })), ...wish.folders.map(f => ({ id: f.id, kind: 'folder', data: f, deleted: false })), ...myDecks.map(d => ({ id: d.id, kind: 'deck', data: d, deleted: false })), ...deletedIds.map(d => ({ id: d.id, kind: d.kind, data: {}, deleted: true }))]
-      .map(r => Object.assign(r, { user_id: me.id, updated_at: new Date().toISOString() }));
-    if (full) {
-      // À la connexion : on récupère le compte et on fusionne (rien n'est perdu d'un côté ni de l'autre)
-      const { data, error } = await sb.from('collection_items').select('id,kind,data,deleted'); if (error) throw error;
-      const gone = new Set(data.filter(r => r.deleted).map(r => r.id)), haveC = new Set(collection.map(x => x.id)), haveS = new Set(sealedCol.map(x => x.id));
-      let added = 0;
-      for (const r0 of data) { if (r0.deleted) continue; const r = Object.assign({}, r0, { data: cleanRow(r0.data, r0.kind) }); if (!r.data) continue; if (r.kind === 'card' && !haveC.has(r.id) && knownKey(r.data.key)) { collection.push(r.data); added++; } if (r.kind === 'sealed' && !haveS.has(r.id)) { sealedCol.push(r.data); added++; } if (r.kind === 'folder' && !wish.folders.some(f => f.id === r.id)) wish.folders.push(r.data); if (r.kind === 'deck' && !myDecks.some(d => d.id === r.id)) { myDecks.push(r.data); added++; } if (r.kind === 'wish' && !wish.items.some(x => x.id === r.id && x.key)) { if (!wish.items.some(x => x.key === r.data.key)) { wish.items.push(r.data); added++; } } }
-      wish.items = wish.items.filter(x => !gone.has(x.id)); wish.folders = wish.folders.filter(f => f.id === 'f0' || !gone.has(f.id)); save('wish', wish);
-      collection = collection.filter(x => !gone.has(x.id)); sealedCol = sealedCol.filter(x => !gone.has(x.id));
-      myDecks = myDecks.filter(x => !gone.has(x.id)); save('decks', myDecks); save('collection', collection); save('sealed', sealedCol);
-      if (added) toast(pl(added, 'élément récupéré', 'éléments récupérés') + ' depuis ton compte');
-    }
-    if (rows.length) { const { error } = await sb.from('collection_items').upsert(rows); if (error) throw error; }
-    deletedIds = []; save('deletedIds', []); lastSync = new Date().toISOString(); save('lastSync', lastSync);
-  } catch (e) { toast('Synchronisation impossible pour le moment'); }
-  syncing = false; render();
-}
-const markDeleted = (id, kind) => { deletedIds.push({ id, kind }); save('deletedIds', deletedIds); };
+// Une suppression se dit toujours ici ; sans elle, la ligne revient du compte (app/synchro.js)
+const markDeleted = (id, kind) => { deletedIds.push({ id, kind, t: Date.now() }); save('deletedIds', deletedIds); };
 /* Compte des examinateurs de Google et d'Apple : ils ne reçoivent pas nos e-mails, il leur faut un accès qui marche à chaque fois.
    Pour cette seule adresse, aucun e-mail ne part et le champ du code attend le mot de passe du compte, vérifié par Supabase
    (jamais écrit ici ; il est dans la Play Console et App Store Connect). Supprimer le compte dans Supabase ferme l'accès. */

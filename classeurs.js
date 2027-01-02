@@ -25,20 +25,15 @@
   function lire(g) {
     let e = {};
     try { e = JSON.parse(localStorage.getItem(cle(g)) || '{}') || {}; } catch (er) { e = {}; }
-    const vus = new Set();
-    const liste = (Array.isArray(e.mesClasseurs) ? e.mesClasseurs : [])
-      .filter(n => n && typeof n.id === 'string' && /^m[0-9a-z]{1,16}$/.test(n.id) && !vus.has(n.id) && vus.add(n.id)).slice(0, MAX)
-      .map(n => ({ id: n.id, nom: String(n.nom || '').slice(0, 28), couleur: /^#[0-9a-f]{6}$/i.test(n.couleur) ? n.couleur : '#1b1c20', format: FORMATS[n.format] ? n.format : '3x3',
-        cartes: (Array.isArray(n.cartes) ? n.cartes : []).filter(s => typeof s === 'string' && s.length < 80).slice(0, MAX_CARTES) }));
+    const liste = clLire(g); // app/synchro.js : au-delà de 21 (venus d'un autre appareil), ils sont rangés à côté de ceux de la salle
     return { brut: e, liste };
   }
   function ecrire(liste) {
     const { brut } = lire();
-    brut.mesClasseurs = liste;
-    // un classeur supprimé ne reste pas posé sur la table basse de la salle
-    if (brut.classeur && /^m/.test(brut.classeur.nom || '') && !liste.some(x => x.id === brut.classeur.nom)) brut.classeur = null;
-    try { localStorage.setItem(cle(), JSON.stringify(brut)); return true; } catch (er) { toast(tr('Enregistrement impossible sur cet appareil.')); return false; }
+    if (!clEcrire(GAME, liste, brut)) { toast(tr('Enregistrement impossible sur cet appareil.')); return false; }
+    synchroBientot(); return true;
   }
+  const oublier = ids => ids.forEach(id => markDeleted('c:' + GAME + ':' + id, 'suivi')); // supprimé ici : supprimé du compte aussi
 
   /* ---------- Les cartes ---------- */
   const parId = () => new Map(collection.map(it => [String(it.id), it]));
@@ -166,7 +161,7 @@
     const a = id && /^[kn]:/.test(id) ? id[0] : id ? 'moi' : (collection.some(x => x.key === c.key) ? 'moi' : '');
     const tog = id && /^[kn]:/.test(id) ? `<button type="button" class="mc-tog${a === 'n' ? ' on' : ''}" data-mct="${esc(c.key)}" aria-pressed="${a === 'n'}">${bi(a === 'n', esc(T('À trouver')), esc(T('Je l’ai')))}</button>` : '';
     const etat = !id && a === 'moi' ? `<span class="small mc-amoi">${esc(T('dans ta collection'))}</span>` : '';
-    return `<div class="mc-ch-w"><button type="button" class="mc-dess${n ? ' on' : ''}" data-mck="${esc(c.key)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(c)}</span><span class="mc-txt"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span>${etat}</span><span class="mc-num">${n || ''}</span></button>${tog}</div>`;
+    return `<div class="mc-ch-w"><button type="button" class="mc-choix${n ? ' on' : ''}" data-mck="${esc(c.key)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(c)}</span><span class="mc-txt"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span>${etat}</span><span class="mc-num">${n || ''}</span></button>${tog}</div>`;
   }
   function choixHtml() {
     const q = norm(edQ.trim());
@@ -185,7 +180,7 @@
     const pos = new Map(); let k = 0; ed.cartes.forEach(id => { if (id !== '-') pos.set(id, ++k); });
     const l = items.filter(x => !q || norm(cardName(x.c) + ' ' + setName(x.c.set) + ' ' + x.c.num + ' ' + numCode(x.c)).includes(q)).slice(0, 300);
     if (!l.length) return `<p class="small mc-note">${esc(items.length ? T('Aucune carte de ta collection ne correspond.') : T('Ta collection est vide : choisis dans « Mes envies » ou « Toutes ».'))}</p>`;
-    return l.map(x => { const id = String(x.it.id), n = pos.get(id); return `<button type="button" class="mc-dess${n ? ' on' : ''}" data-mcid="${esc(id)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(x.c, { it: x.it })}</span><span class="mc-txt"><b>${esc(cardName(x.c))}</b><span class="small">${esc(setName(x.c.set))} · ${esc(numCode(x.c))}</span></span><span class="mc-num">${n || ''}</span></button>`; }).join('')
+    return l.map(x => { const id = String(x.it.id), n = pos.get(id); return `<button type="button" class="mc-choix${n ? ' on' : ''}" data-mcid="${esc(id)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(x.c, { it: x.it })}</span><span class="mc-txt"><b>${esc(cardName(x.c))}</b><span class="small">${esc(setName(x.c.set))} · ${esc(numCode(x.c))}</span></span><span class="mc-num">${n || ''}</span></button>`; }).join('')
       + (l.length === 300 ? `<p class="small mc-note">${esc(T('Cherche une carte pour voir les autres.'))}</p>` : '');
   }
   /* Suggestions pendant qu'on remplit (demande du 15/12/2026 : « faire des suggestions au fur et à mesure ») :
@@ -269,7 +264,7 @@
         <div class="face mc-src" role="group" aria-label="${esc(T('Choisir dans'))}">${SOURCES.map(([k, l]) => `<button type="button" data-mcs="${k}" aria-pressed="${edSrc === k}">${esc(T(l))}</button>`).join('')}</div>
         <label class="ce-q mc-q"><span class="sr">${esc(T('Chercher une carte'))}</span>${typeof icon === 'function' ? icon('search', 18) : ''}<input id="mc-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(T(edSrc === 'toutes' ? 'Chercher une carte du jeu…' : 'Chercher…'))}" value="${esc(edQ)}"></label>
         <div id="mc-sugg">${suggHtml()}</div>
-        <div class="mc-dess-liste" id="mc-dess">${choixHtml()}</div>
+        <div class="mc-choix-liste" id="mc-choix">${choixHtml()}</div>
         ${suppr}
       </div>
       <div class="mc-pied"><span id="mc-pied-txt">${esc(piedTxt())}</span><button type="button" class="btn primary" data-mc="ok">${esc(T(id ? 'Enregistrer' : 'Créer le classeur'))}</button></div>`;
@@ -383,7 +378,7 @@
     let o = {}; try { o = JSON.parse(localStorage.getItem(clePages()) || '{}') || {}; } catch (e) { o = {}; }
     const m = o[id] || {}; if (nom) m[p] = String(nom).slice(0, 40); else delete m[p];
     if (Object.keys(m).length) o[id] = m; else delete o[id];
-    try { localStorage.setItem(clePages(), JSON.stringify(o)); } catch (e) { /* rien */ }
+    try { localStorage.setItem(clePages(), JSON.stringify(o)); synchroBientot(); } catch (e) { /* rien */ }
   }
 
   // Couleur dominante d'une carte, lue sur son image (l'illustration compte double), gardée sur l'appareil
@@ -549,7 +544,7 @@
       const v = d.returnValue; d.remove();
       if (v === 'autre') { brouillon(cl.id); edSrc = 'toutes'; location.hash = '#/classeurs/' + cl.id + '/modifier'; return; }
       if (v === 'liberer') { garderPage(cl.id, p, null); toast(T('Page libérée')); render(); return; }
-      const o = ps[+v]; if (!o) return;
+      const o = v && ps[+v]; if (!o) return; // Retour ou Échap : v est vide, et +'' vaut 0, la première idée (02/01/2027)
       const l = lire().liste, c2 = l.find(x => x.id === cl.id); if (!c2) return;
       if (o.ens) { // le groupe à sa place sur la page ; les cartes déplacées vont dans les cases libres de la page, sinon à la fin
         const idDe = id => id && id !== '-' ? (id.startsWith('k:') ? id.slice(2) : ((collection.find(it => String(it.id) === id) || {}).key)) : null;
@@ -748,7 +743,7 @@
     return ecrire(liste) ? id : null;
   }
   const libres = () => Math.max(0, MAX - lire().liste.length);
-  function supprimer(ids) { const l = lire().liste.filter(x => !ids.includes(x.id)); ecrire(l); if (window.CallItDessin) ids.forEach(id => CallItDessin.garder(id, null)); }
+  function supprimer(ids) { const l = lire().liste.filter(x => !ids.includes(x.id)); oublier(ids); ecrire(l); if (window.CallItDessin) ids.forEach(id => CallItDessin.garder(id, null)); }
   Object.assign(window.CallItClasseurs, { choisirScan, poserScan, feuilleScan, pour, FORMATS, creer, libres, supprimer, ouEst, feuilleRanger });
 
   /* ---------- Gestes ---------- */
@@ -758,7 +753,7 @@
     if (!ici()) return;
     const t = e.target.closest('[data-mc],[data-mcf],[data-mcc],[data-mcid],[data-mck],[data-mct],[data-mcs],[data-mcsug]'); if (!t || !app.contains(t)) return;
     const majListe = () => {
-      const box = document.getElementById('mc-dess'), y = box ? box.scrollTop : 0;
+      const box = document.getElementById('mc-choix'), y = box ? box.scrollTop : 0;
       if (box) { box.innerHTML = choixHtml(); box.scrollTop = y; }
       const p = document.getElementById('mc-pied-txt'); if (p) p.textContent = piedTxt();
       const sg = document.getElementById('mc-sugg'); if (sg) sg.innerHTML = suggHtml();
@@ -821,7 +816,7 @@
     if (a === 'non') { edConf = false; redessine(); return; }
     if (a === 'oui') {
       const l = lire().liste.filter(x => x.id !== ed.id);
-      if (ecrire(l)) { const n = ed.nom; if (window.CallItDessin) CallItDessin.garder(ed.id, null); ed = null; location.hash = '#/classeurs'; toast(F('Classeur « {0} » supprimé', n || T('Mon classeur'))); }
+      if (ecrire(l)) { oublier([ed.id]); const n = ed.nom; if (window.CallItDessin) CallItDessin.garder(ed.id, null); ed = null; location.hash = '#/classeurs'; toast(F('Classeur « {0} » supprimé', n || T('Mon classeur'))); }
       return;
     }
     if (a === 'ok') {
@@ -848,7 +843,7 @@
   document.addEventListener('input', e => {
     if (!ici() || !ed) return;
     if (e.target.id === 'mc-nom') { ed.nom = e.target.value; return; }
-    if (e.target.id === 'mc-q') { edQ = e.target.value; const box = document.getElementById('mc-dess'); if (box) { box.innerHTML = choixHtml(); box.scrollTop = 0; } }
+    if (e.target.id === 'mc-q') { edQ = e.target.value; const box = document.getElementById('mc-choix'); if (box) { box.innerHTML = choixHtml(); box.scrollTop = 0; } }
   });
   document.addEventListener('change', e => {
     if (!ici() || !ed || !e.target.matches('[data-mc-photo]') || !e.target.files[0]) return;
