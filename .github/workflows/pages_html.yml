@@ -17,9 +17,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: pages-html-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   pages:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5

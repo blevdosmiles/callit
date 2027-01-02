@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   controle:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
