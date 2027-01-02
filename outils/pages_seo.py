@@ -632,8 +632,21 @@ def img_url(k, l, q='low'):
     return db['imageBase'].replace('{lang}', order[0]).replace('{serie}', k.set['serie']).replace('{set}', k.set['id']).replace('{num}', k.num).replace('high.webp', q + '.webp')
 
 
-# Langues dans lesquelles chaque set a une page (au moins une carte au nom officiel)
-set_langs = {si: [l for l in LANGS if any(l in k.page_langs for k in ks)] for si, ks in by_set.items()}
+# Sets sortis dans la langue (Bulbapedia, recoupé avec WikiDex et TCGdex, 02/01/2027) mais sans aucun nom officiel dans la base :
+# leur page montre les noms déduits du Pokémon, et le nom anglais avec « EN » pour les autres cartes.
+SETS_SORTIS = {
+    'it': '''base3 base5 dv1 col1 dp1 dp4 dp6 dp5 dp2 dp3 dp7 ecard2 ecard1 ecard3 ex14 ex11 ex8 ex15 ex3 ex9 ex6 ex5 ex13 ex12 ex1
+           ex2 ex4 ex10 hgss1 hgss4 hgss3 hgss2 neo4 neo2 neo1 neo3 pl4 pl1 pl2 sm115 g1 sma exu cel25cc'''.split(),
+    'es': 'sm115 sma exu cel25cc'.split(),
+    'de': ['cel25cc'],
+}
+# Langues dans lesquelles chaque set a une page (au moins une carte au nom officiel, ou set de la liste ci-dessus)
+set_langs = {si: [l for l in LANGS if any(l in k.page_langs for k in ks) or SETS[si]['id'] in SETS_SORTIS.get(l, [])] for si, ks in by_set.items()}
+
+
+def nom_local(k, l):
+    """Nom de la carte dans la langue : officiel, ou déduit pour un set de SETS_SORTIS. None si on ne l'a pas."""
+    return k.names.get(l) or (k.raw['n'].get(l) if k.set['id'] in SETS_SORTIS.get(l, []) else None)
 
 # Pokémon : nom dans chaque langue = nom le plus fréquent parmi ses cartes (souvent le nom simple)
 species = {}
@@ -1157,10 +1170,13 @@ def corps_set(si, ks, l, sn, tot, note):
     ordre = {id(k): i for i, k in enumerate(ks)}
     li = ''
     for k in sorted(ks, key=lambda k: (-(k.cote or 0), ordre[id(k)])):
-        nom, href = (k.names[l], card_path(k, l)) if l in k.page_langs else (k.names.get('en') or next(iter(k.names.values()), k.num), card_path(k, 'en') if 'en' in k.page_langs else None)
-        etr = l not in k.page_langs and l != 'en'
+        loc = nom_local(k, l)
+        nom = loc or k.names.get('en') or next(iter(k.names.values()), k.num)
+        vers = l if l in k.page_langs else 'en'   # un nom déduit n'a pas de fiche à lui : lien vers la fiche anglaise
+        href = card_path(k, vers) if vers in k.page_langs else None
+        etr = not loc and l != 'en'
         im, r, sym = img_url(k, l), rar_txt(k.rar, l), logo(k)
-        a = (f'<a class="nm" href="{href}"' + (' hreflang="en" lang="en"' if etr else '') + f'>{e(nom)}</a>') if href else f'<span class="nm">{e(nom)}</span>'
+        a = (f'<a class="nm" href="{href}"' + (' hreflang="en"' if vers != l else '') + (' lang="en"' if etr else '') + f'>{e(nom)}</a>') if href else f'<span class="nm">{e(nom)}</span>'
         li += (f'<li data-p="{k.cote or 0}" data-n="{ordre[id(k)]}" data-r="{num[r or ""]}"><span class="im">' + (f'<img loading="lazy" src="{e(im)}" width="245" height="342" alt="" onerror="this.remove()">' if im else '') + '</span>'
                f'<span class="nl">{a}' + (f'<span class="rs-s" role="img" aria-label="{e(r)}" title="{e(r)}">{sym}</span>' if sym and r else '')
                + (f' <abbr class="en" title="{e(t["en_only"])}">EN</abbr>' if etr else '') + '</span>'
@@ -1201,7 +1217,7 @@ for si in order_sets:
         desc = sx['d' if cotees else 'd0'].format(set=f'{sn} ({par})' if par else sn)
         if cotees:
             top = max(cotees, key=lambda k: k.cote)
-            desc += ' ' + sx['top'].format(name=top.names.get(l) or top.names.get('en') or '', num=top.numlabel, cote=euros(top.cote, l))
+            desc += ' ' + sx['top'].format(name=nom_local(top, l) or top.names.get('en') or '', num=top.numlabel, cote=euros(top.cote, l))
         cles = [x for x in SCELLES.get(si, []) if x[2]]
         cles = [x for x in cles if x[0] in ('etb', 'display')] or cles[:1]
         if cles:
