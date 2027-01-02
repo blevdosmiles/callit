@@ -85,8 +85,8 @@ async function sendTester(f) {
   try { await inscrireTesteur(email, testerOs, true); } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard ou écris à request@callitcards.com')); }
   testerBusy = false; render();
 }
-// Enregistre une demande testeur (table « testeurs », écriture seule). Aussi appelée depuis la création de compte (case à cocher) :
-// là, une erreur ne bloque pas le compte, elle est seulement dite.
+// Enregistre une demande testeur (table « testeurs », écriture seule). Aussi appelée depuis la création de compte (case à cocher), une fois
+// le code accepté (testerSuit, app/compte.js) : là, une erreur ne bloque pas le compte, elle est seulement dite.
 async function inscrireTesteur(email, os, lever) {
   const pays = /^[A-Z]{2}$/.test(S.country || '') ? S.country : null;
   try {
@@ -94,8 +94,9 @@ async function inscrireTesteur(email, os, lever) {
     const { error } = await c.from('testeurs').insert({ email, plateforme: os, langue: UI, pays });
     if (error && error.code !== '23505') throw error; // 23505 : déjà inscrit, c'est bon aussi
     const m = load('testeurInscrit', {}) || {}; m[os] = email; save('testeurInscrit', m);
-    if (!lever) render(); // depuis le compte : la case disparaît, la confirmation le dit
+    if (!lever) { render(); toast(tr(os === 'ios' ? (TESTFLIGHT_LIEN ? 'Ton inscription au test est faite : le lien iPhone arrive par e-mail.' : 'Tu es aussi sur la liste d’attente de l’appli iPhone.') : 'Ton inscription au test est faite : le lien arrive par e-mail sous 48 h.')); } // depuis le compte
     if (!error) fetch(SHARE_API + '/api/alerte', { method: 'POST', keepalive: true }).catch(() => {}); // prévient l'équipe sur son téléphone
   } catch (er) { if (lever) throw er; toast(tr('Inscription au test impossible pour le moment. Réessaie depuis « Devenir testeur ».')); }
 }
-function testerOsAppareil() { return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android'; }
+// Vide sur ordinateur : rien n'y dit quel téléphone a la personne
+function testerOsAppareil() { return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : ''; }
