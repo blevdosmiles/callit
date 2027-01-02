@@ -155,7 +155,7 @@
       const ids = new Set(parties.map(x => x.id)); deletedIds = deletedIds.filter(x => !ids.has(x.id)); save('deletedIds', deletedIds);
       wish.items.push(...parties.filter(x => !wished(x.key))); saveWish(); render(true);
     }, 5000), 60);
-    if (/^#\/envies/.test(location.hash)) render(true);
+    if (/^#\/envies/.test(ADR.hash)) render(true);
   }
 
   /* ---------- La page des proches ---------- */
@@ -611,6 +611,6 @@
   // 29/12/2026 : ce nom-là, pas « CallItListe » : Mes cartes, la recherche et quatre autres écrans y rangent déjà leur liste de cartes
   // (carte-suivante.js). L'un effaçait l'autre, et « Mes envies » ne s'ouvrait plus en venant de « Mes cartes » (LC.bouton is not a function).
   window.CallItListeEnvies = { bouton, panneau, arrivees, suivre }; // les deux derniers : syncSoon (app/compte.js)
-  if (DB && (ici() || /^#\/envies/.test(location.hash))) render();
+  if (DB && (ici() || /^#\/envies/.test(ADR.hash))) render();
   setTimeout(suivre, 8000);
 })();

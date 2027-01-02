@@ -14,7 +14,7 @@
   const saveB = () => save('bulle', B), pctB = () => CallItMax.pct(); // le même pourcentage que partout (mon-max.js)
   const st = { q: '', key: null, lang: null, results: [], cfg: false, promo: false };
   window.addEventListener('callit:jeu', () => { Object.assign(st, { q: '', key: null, lang: null, results: [] }); }); // changement de jeu
-  const isBulle = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'bulle';
+  const isBulle = () => ADR.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'bulle';
   const nat = (f, ...a) => { try { if (N && typeof N[f] === 'function') N[f](...a); } catch (e) {} };
   // Appli Android 0.9 et plus : la bulle peut prendre une image de l'écran (partage d'écran accordé par l'utilisateur)
   const peutCapturer = () => { try { return !!(N && typeof N.capturer === 'function' && N.peutCapturer()); } catch (e) { return false; } };
@@ -471,7 +471,7 @@
     else if (a === 'note' || a === 'eunote') { lv.note = +v; draw(); }
     else if (a === 'eucond') { lv.euCond = v; draw(); }
     else if (a === 'lvstop') liveOn(false);
-    else if (a === 'fiche' && (lv.etat !== 'off' ? lv.key : st.key)) { const h = '#/carte/' + encodeURIComponent(lv.etat !== 'off' ? lv.key : st.key); if (N) nat('ouvrirAppli', h); else location.hash = h; }
+    else if (a === 'fiche' && (lv.etat !== 'off' ? lv.key : st.key)) { const h = '#/carte/' + encodeURIComponent(lv.etat !== 'off' ? lv.key : st.key); if (N) nat('ouvrirAppli', h); else ADR.hash = h; }
   });
   // Appelé par l'appli quand on rouvre la bulle : le curseur revient dans la recherche, texte sélectionné
   window.CallItBulle = {

@@ -156,5 +156,5 @@
     if (DB && h.parts[0] === 'cherche') // sans visage choisi aussi : la personne qui ouvre le lien ne connaît pas encore CallIt!
       { if (ouvreJeu(jeuDeCle(h.parts[1]))) return true; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return true; }
   });
-  if (DB && /^#\/cherche\//.test(location.hash)) render();
+  if (DB && /^#\/cherche\//.test(ADR.hash)) render();
 })();

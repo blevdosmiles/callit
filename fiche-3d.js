@@ -94,8 +94,8 @@
   // Une ligne du dos touchée : aller à sa partie de la fiche
   function aller(go, c) {
     const lisse = reduit() ? 'auto' : 'smooth';
-    if (go === 'ill') location.hash = artistHref(ill(c));
-    else if (go === 'set') location.hash = '#/recherche?set=' + c.s;
+    if (go === 'ill') ADR.hash = artistHref(ill(c));
+    else if (go === 'set') ADR.hash = '#/recherche?set=' + c.s;
     else if (go === 'ajout') openItemSheet(c.key);
     else if (go === 'col' || go === 'prix') { const v = go === 'col' ? 'infos' : 'prix', t = document.querySelector(`.fc-tabs [data-v="${v}"]`); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); const b = document.querySelector('.fc-tabs'); if (b) b.scrollIntoView({ behavior: lisse, block: 'start' }); }
   }
@@ -302,7 +302,7 @@
     h.dataset.f3d = '1';
     if (K && K.passe && document.documentElement.classList.contains('vt-fiche')) K = null; // passage resté en route, fiche rouverte depuis une liste
     if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
-    const m = location.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
+    const m = ADR.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
     const img = h.querySelector(':scope > .cimg img'); if (!img) { if (K && K.passe) K = null; return; } // pas d'image : la fiche garde son cadre « image indisponible »
     // La même carte, écran redessiné (langue, état, tri, cœur, données qui arrivent) : sa scène revient tout de suite. Avant, on attendait
     // que l'image recréée soit chargée : le petit cadre plat passait 0,2 s, et toute la page remontait de 61 px puis redescendait (25/12/2026).

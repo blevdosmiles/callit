@@ -22,7 +22,7 @@
   }
   function retenir(a) {
     const k = cleDe(a.getAttribute('href')), V = window.CallItListe, liens = new Map(); let cles = null, page = '';
-    if (V && V.page === location.hash && !a.closest('.hrow')) { const l = V.cles(); if (l.includes(k)) { cles = [...new Set(l)]; page = V.page; } }
+    if (V && V.page === ADR.hash && !a.closest('.hrow')) { const l = V.cles(); if (l.includes(k)) { cles = [...new Set(l)]; page = V.page; } }
     const vus = autour(a); if (!cles) cles = [...new Set(vus.map(x => cleDe(x.getAttribute('href'))))];
     vus.concat(a).forEach(x => liens.set(cleDe(x.getAttribute('href')), x.getAttribute('href')));
     listes.push({ cles, page, liens }); if (listes.length > 12) listes.shift();
@@ -38,7 +38,7 @@
     const i = L.cles.indexOf(c.key), v = d => BYKEY.get(L.cles[i + d]) || null;
     return { prev: v(-1), next: v(1) };
   }
-  const ici = () => BYKEY.get(cleDe(location.hash));
+  const ici = () => BYKEY.get(cleDe(ADR.hash));
   function cible(sens) {
     const c = ici(); if (!c) return null;
     const v = voisines(c); if (v) return sens > 0 ? v.next : v.prev;
@@ -53,7 +53,7 @@
     for (const s of [1, -1]) { const v = image(s); if (!v) continue;
       const t = document.createElement('template'); t.innerHTML = v.html; const im = t.content.querySelector('img'); if (im) new Image().src = im.src; }
   }
-  let prepT = 0; const bientot = () => { clearTimeout(prepT); if (FICHE.test(location.hash)) prepT = setTimeout(() => { if (ici()) preparer(); }, 350); };
+  let prepT = 0; const bientot = () => { clearTimeout(prepT); if (FICHE.test(ADR.hash)) prepT = setTimeout(() => { if (ici()) preparer(); }, 350); };
   addEventListener('hashchange', bientot);
 
   let passe = null; // le passage en cours : { sens }
@@ -121,7 +121,7 @@
   function suivre(dessiner) {
     if (!passe) return false; const { sens } = passe; passe = null; const y = window.scrollY;
     const avant = releve(); dessiner(); window.scrollTo(0, y);
-    const L = listeDe(cleDe(location.hash)), rang = L && L.page ? L.cles.indexOf(cleDe(location.hash)) + 1 : 0;
+    const L = listeDe(cleDe(ADR.hash)), rang = L && L.page ? L.cles.indexOf(cleDe(ADR.hash)) + 1 : 0;
     changer(avant, sens);
     return { rang, page: L ? L.page : '' };
   }
@@ -132,7 +132,7 @@
   addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') return;
     if (e.isPrimary) doigts.clear(); doigts.add(e.pointerId); g = null;
-    if (doigts.size > 1 || !FICHE.test(location.hash) || e.clientX < 24 || e.clientX > innerWidth - 24) return;
+    if (doigts.size > 1 || !FICHE.test(ADR.hash) || e.clientX < 24 || e.clientX > innerWidth - 24) return;
     const z = e.target.closest && e.target.closest('.fiche-a, .fc-top'); if (!z || z.querySelector('.f3d-zoom')) return;
     g = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
   }, true);
@@ -145,7 +145,7 @@
   addEventListener('pointercancel', e => { doigts.delete(e.pointerId); g = null; }, true);
   addEventListener('keydown', e => {
     const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!s || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented || !FICHE.test(location.hash) || document.querySelector('dialog[open]')) return;
+    if (!s || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented || !FICHE.test(ADR.hash) || document.querySelector('dialog[open]')) return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], [role="tablist"], [role="slider"], .hrow, .scroll')) return;
     e.preventDefault(); passer(s);
   });

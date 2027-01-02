@@ -225,7 +225,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   function scene() {
     noms();
     const h = document.querySelector('.seal-hero.ph'); if (!h || !window.CallItAttente || !CallItAttente.nebuleuse) return;
-    const cle = location.hash.split('?')[0]; h.classList.add('neb');
+    const cle = ADR.hash.split('?')[0]; h.classList.add('neb');
     const ph = h.querySelector('.seal-photo'), src = ph && ph.getAttribute('src') || ph && (/url\(["']?([^"')]+)/.exec(ph.style.backgroundImage) || [])[1];
     const suite = window.CallItScelleSuivant; if (suite) suite.poser(h);
     if (N && N.cle === cle && !N.dort) { h.prepend(N.el); return; }
@@ -239,5 +239,5 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
 
   window.CallItSet = { ligne: ligneNum, prixNum, signe, enSet, noms, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
   // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
-  if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
+  if (DB && S.face && /^#\/(recherche|scelle)\b/.test(ADR.hash)) render(true);
 })();

@@ -63,7 +63,7 @@ while (await page.$('.pc-q') && tours++ < 20) {
 ok('questions : choisir, puis chercher par son nom', vues.includes('Laquelle est-ce ?') && vues.includes('Carte pas trouvée'), vues);
 await page.waitForSelector('[data-sc=ajouter], .sc-total'); e = await etat(); ok('tout est confirmé', e.every(p => p.e === 'vvvvvxvvv'), e);
 await page.waitForTimeout(300); ok('photos des pages effacées', (await cles()) === 0, await cles());
-await page.evaluate(() => [...document.querySelectorAll('#app button')].find(x => /^Ajouter/.test(x.textContent.trim())).click()); await page.waitForFunction(() => /classeurs\//.test(location.hash));
+await page.evaluate(() => [...document.querySelectorAll('#app button')].find(x => /^Ajouter/.test(x.textContent.trim())).click()); await page.waitForFunction(() => /classeurs\//.test(ADR.hash));
 const cl = await page.evaluate(() => { const id = location.hash.split('/').pop(), c = JSON.parse(localStorage.getItem('callit-salle-3d-appli')).mesClasseurs.find(x => x.id === id); return c && c.cartes.map(x => (x === '-' ? '-' : (collection.find(i => i.id === x) || {}).key)); });
 ok('classeur : 17 cases, même ordre que les pages, poches vides gardées', cl && cl.length === 18 && cl[5] === '-' && cl[14] === '-' && cl[0] === KEYS[0] && cl[9] === KEYS[0] && cl[4] === KEYS[4] && cl[6] === KEYS[5], cl);
 ok('aucune erreur dans la page', !errs.length, errs);

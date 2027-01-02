@@ -24,6 +24,8 @@ on:
       - app.js
       - app/**
       - index.html
+      - adresses.js
+      - outils/test_adresses.mjs
       - outils/test_synchro.mjs
       - outils/recoller.mjs
       - data/cards.json
@@ -96,9 +98,13 @@ jobs:
             /app
             /app.js
             /index.html
+            /*.js
             outils/recoller.mjs
+            outils/test_adresses.mjs
             outils/test_synchro.mjs
           sparse-checkout-cone-mode: false
+      - name: Adresses des écrans en anglais, anciens liens acceptés
+        run: node outils/test_adresses.mjs
       - name: Classeurs, ventes, enchères et collection d'un appareil à l'autre
         run: node outils/test_synchro.mjs
       - name: Les fichiers de app/ se recollent en un seul app.js, comme à la mise en ligne

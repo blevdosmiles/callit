@@ -135,7 +135,7 @@
   const ligne = (l, v) => `<div class="row" style="justify-content:space-between;gap:12px"><span>${l}</span><b class="num">${v}</b></div>`;
   function bloc() {
     if (!uid() || absent) return '';
-    if (!etat || etatUid !== uid()) { statut().then(e => e && typeof render === 'function' && location.hash.startsWith('#/reglages') && render()); return ''; }
+    if (!etat || etatUid !== uid()) { statut().then(e => e && typeof render === 'function' && ADR.hash.startsWith('#/reglages') && render()); return ''; }
     const e = etat, k = couts(), url = e.code ? 'https://callitcards.com/?p=' + e.code : '';
     const sous = e.bonus > 0 ? T('Dont {0} gagnés, valables jusqu’au {1}.', e.bonus, dateCourte(e.bonus_expire)) : T('Renouvelés le {0}.', dateCourte(e.renouvelle));
     return rgPli('credits', RG.eclair, '#a87412', T('Mes crédits'), `<b class="num">${e.reste}</b>`, `<div class="small">${sous}</div>

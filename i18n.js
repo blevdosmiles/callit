@@ -3,11 +3,13 @@
    Le texte de l'appli est écrit en français dans app/ et les autres fichiers. Ce fichier le traduit à l'affichage, avec les
    dictionnaires i18n/<langue>.json (clé = texte français, valeur = traduction).
    Les nombres et les prix sont remplacés par {#} dans les clés, puis remis à leur place dans la traduction. */
+// Appli du téléphone, si adresses.js n'est pas arrivé (réseau coupé au mauvais moment) : les adresses restent en français, l'appli marche
+window.ADR = window.ADR || { get hash() { return location.hash; }, set hash(h) { location.hash = h; }, fr: String, en: String };
 const UI_LANGS = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano' };
 const LOCALES = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES', it: 'it-IT' };
 function pickUiLang() {
   try { const s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}'); if (s.ui && UI_LANGS[s.ui]) return s.ui; } catch (e) { /* stockage indisponible */ }
-  const lien = /^#\/(?:centrage|defauts)\?lien=.*&lang=([a-z]{2})/.exec(location.hash); if (lien && UI_LANGS[lien[1]]) return lien[1]; // venu de la page d'un lien : la même langue
+  const lien = /^#\/(?:centrage|defauts)\?lien=.*&lang=([a-z]{2})/.exec(ADR.hash); if (lien && UI_LANGS[lien[1]]) return lien[1]; // venu de la page d'un lien : la même langue
   const pref = (navigator.languages || [navigator.language || 'en']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => UI_LANGS[x]);
   return pref || 'en';
 }
@@ -15,7 +17,7 @@ const UI = pickUiLang();
 const LOCALE = LOCALES[UI];
 // Lien de l'appli à partager : « ?l= » met l'aperçu (Facebook, WhatsApp…) dans la langue de celui qui partage ; sans lui, il est
 // en anglais. Celui qui l'ouvre garde l'appli dans sa langue à lui (APERCU dans cloudflare/worker.js).
-const lienLangue = url => { try { const u = new URL(url); u.searchParams.set('l', UI); return u.href; } catch (e) { return url; } };
+const lienLangue = url => { try { const u = new URL(url); u.searchParams.set('l', UI); return ADR.en(u.href); } catch (e) { return url; } };
 const DEUXP = UI === 'fr' ? ' : ' : ': '; // l'espace avant les deux-points n'existe qu'en français
 document.documentElement.lang = UI;
 // « 1er décembre » : le navigateur écrit « 1 décembre » (31/12/2026). Une seule règle, pour toutes les dates en toutes lettres de l'appli

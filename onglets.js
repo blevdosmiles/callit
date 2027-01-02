@@ -34,18 +34,18 @@
       if (el.scrollWidth - el.clientWidth < 4) return;
       const g = sorte(el), l = [...app.querySelectorAll(g)]; x = { g, i: l.indexOf(el), n: l.length, d: premier(el), b: !el.querySelector('.cimg') }; LONGS.set(el, x);
     }
-    x.x = el.scrollLeft; x.h = location.hash;
+    x.x = el.scrollLeft; x.h = ADR.hash;
   }, { capture: true, passive: true });
   const remets = () => {
     const app = document.getElementById('app');
     for (const [el, x] of [...LONGS]) {
       if (el.isConnected) continue;
       LONGS.delete(el); const t = performance.now(); x.t = x.t || t;
-      const meme = x.h === location.hash, touchee = x.c && t - x.c < 1500;
-      if (!x.x || t - x.t > 1500 || !(meme || (x.b && (touchee || page(x.h) === page(location.hash))))) continue;
+      const meme = x.h === ADR.hash, touchee = x.c && t - x.c < 1500;
+      if (!x.x || t - x.t > 1500 || !(meme || (x.b && (touchee || page(x.h) === page(ADR.hash))))) continue;
       const l = [...app.querySelectorAll(x.g)], p = l.filter(r => premier(r) === x.d), n = p.length === 1 ? p[0] : p.includes(l[x.i]) || (x.b && l.length === x.n) ? l[x.i] : null;
       if (!n) { LONGS.set(el, x); continue; } // l'écran arrive en deux fois : elle vient peut-être juste après
-      n.scrollTo({ left: x.x, behavior: 'instant' }); LONGS.set(n, { ...x, h: location.hash, t: 0 });
+      n.scrollTo({ left: x.x, behavior: 'instant' }); LONGS.set(n, { ...x, h: ADR.hash, t: 0 });
     }
   };
   /* L'onglet touché reste sous le doigt (25/12/2026). Un contenu plus court (un dossier de « Mes envies »), « Mes decks » ou un autre jeu rouvraient
@@ -53,7 +53,7 @@
      courte, la page garde sa hauteur jusqu'à ce qu'on remonte ou qu'on change d'écran. */
   let tenue = null, geste = 0; // geste : la personne fait défiler elle-même pendant que l'écran change, on ne la ramène pas
   for (const t of ['touchmove', 'wheel']) addEventListener(t, () => { geste = performance.now(); }, { passive: true, capture: true });
-  const ecran = () => page(location.hash) || '#/', lache = () => { tenue = null; document.body.style.minHeight = ''; };
+  const ecran = () => page(ADR.hash) || '#/', lache = () => { tenue = null; document.body.style.minHeight = ''; };
   function tiens(el, haut, y0, t0) {
     if (geste > t0) return;
     const y = el ? Math.min(y0, scrollY + el.getBoundingClientRect().top - haut) : 0; if (y - scrollY < 1) return;
@@ -532,7 +532,7 @@
   };
   // posés hors de #app : l'écran peut être refait pendant le passage (la liste des decks qui arrive) ; un autre écran les retire
   const balaie = () => document.querySelectorAll('.og-scene, .og-vol').forEach(x => x.remove());
-  let pour = ''; addEventListener('hashchange', () => { if (location.hash !== pour) balaie(); }); // il arrive après le passage
+  let pour = ''; addEventListener('hashchange', () => { if (ADR.hash !== pour) balaie(); }); // il arrive après le passage
   // ce qui voyage : la même carte des deux côtés, ou les cartes qui entrent dans le classeur ou en sortent (pas les vignettes des decks)
   const partants = (o, n, cl, cl0) => {
     const l = x => x.filter(e => !e.k), grand = x => l(x).filter(e => !e.c.closest('.thumb'));
@@ -572,12 +572,12 @@
       }
       fenetre(x, tout);
     }
-    balaie(); pour = location.hash; document.body.append(scene);
+    balaie(); pour = ADR.hash; document.body.append(scene);
     cales.map(([c, d]) => [c, c.firstElementChild ? c.firstElementChild.getBoundingClientRect().top - c.getBoundingClientRect().top - d : 0]).forEach(([c, e]) => { if (Math.abs(e) > .5) c.style.top = parseFloat(c.style.top) - e + 'px'; }); // une marge qui débordait du bloc
     const FIN = PASSE_MS; const apresScene = [], vu = { l: !!li, h: h1, hl: [], b: blocs(h1), bl: [], c: N0 };
     const leve = () => {
       if (!scene.isConnected) return; scene.remove(); apresScene.splice(0).forEach(f => f());
-      const b2 = bord(); if (!b2 || location.hash !== pour || h1.every(x => x.el.isConnected)) return; // l'écran a été refait pendant ce temps (les decks du moment sont arrivés) : même mouvement
+      const b2 = bord(); if (!b2 || ADR.hash !== pour || h1.every(x => x.el.isConnected)) return; // l'écran a été refait pendant ce temps (les decks du moment sont arrivés) : même mouvement
       if (blocs(hauts(suivants(b2))).map(x => x.cle).join() !== vu.b.map(x => x.cle).join()) passage(vu);
     }, posee = f => scene.isConnected ? apresScene.push(f) : f(); if (!(cl && O.length)) setTimeout(leve, FIN + 20);
     const vol = document.createElement('div'); vol.className = 'og-vol'; vol.setAttribute('aria-hidden', 'true'); document.body.append(vol); setTimeout(() => vol.remove(), 1400);
